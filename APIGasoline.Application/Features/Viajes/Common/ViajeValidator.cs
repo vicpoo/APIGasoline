@@ -60,17 +60,43 @@ internal static class ViajeValidator
         {
             // Con el UUID del cliente un reintento ya no llega aquí (se reconoce antes), así que este
             // sí es OTRO viaje. Se mandan sus datos para que la app (o un supervisor) sepa cuál cerrar.
-            throw new ConflictException(
-                $"El carro {carro.Placas} ya tiene otro viaje en curso (iniciado el {enCurso.FechaInicio:dd/MM/yyyy HH:mm}). Pide a tu supervisor que lo cierre.",
-                CodigosConflicto.ViajeEnCurso,
-                new Dictionary<string, object?>
-                {
-                    ["viajeId"] = enCurso.ViajeId,
-                    ["empleadoOperadorId"] = enCurso.EmpleadoOperadorId,
-                    ["fechaInicio"] = enCurso.FechaInicio
-                });
+            throw OtroViajeEnCurso(carro, enCurso);
         }
 
         return carro;
     }
+
+    /// <summary>
+    /// Se llama cuando el guardado de un viaje nuevo chocó con otra petición simultánea (el índice único
+    /// lo rechazó o SQL Server la eligió en un interbloqueo). Los cambios pendientes ya se descartaron.
+    /// - Si ya existe un viaje con ese mismo id, el otro guardado era el mismo viaje (dos reintentos al
+    ///   mismo tiempo): se regresa para responder como reintento.
+    /// - Si el carro ya tiene otro viaje en curso, 409 VIAJE_EN_CURSO con los datos de ese viaje (H-20:
+    ///   antes salía el 409 genérico del índice, sin código ni id).
+    /// - Cualquier otro choque es temporal: 503 para que la app repita la petición.
+    /// </summary>
+    public static async Task<Viaje> ResolverChoqueAlRegistrarAsync(IUnitOfWork unitOfWork, Viaje nuevo, Carro carro, CancellationToken cancellationToken)
+    {
+        if (await unitOfWork.Viajes.GetByIdAsync(nuevo.ViajeId, cancellationToken) is { } mismo)
+        {
+            ReintentoRegistro.ValidarViaje(mismo, nuevo.EmpresaId, nuevo.CarroId, nuevo.EmpleadoOperadorId);
+            return mismo;
+        }
+
+        if (nuevo.EstaEnCurso && await unitOfWork.Viajes.GetEnCursoPorCarroAsync(nuevo.CarroId, cancellationToken) is { } enCurso)
+            throw OtroViajeEnCurso(carro, enCurso);
+
+        throw new ReintentarMasTardeException("El viaje chocó con otro registro guardado al mismo tiempo. Vuelve a intentarlo en unos segundos.");
+    }
+
+    private static ConflictException OtroViajeEnCurso(Carro carro, Viaje enCurso)
+        => new(
+            $"El carro {carro.Placas} ya tiene otro viaje en curso (iniciado el {enCurso.FechaInicio:dd/MM/yyyy HH:mm}). Pide a tu supervisor que lo cierre.",
+            CodigosConflicto.ViajeEnCurso,
+            new Dictionary<string, object?>
+            {
+                ["viajeId"] = enCurso.ViajeId,
+                ["empleadoOperadorId"] = enCurso.EmpleadoOperadorId,
+                ["fechaInicio"] = enCurso.FechaInicio
+            });
 }

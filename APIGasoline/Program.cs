@@ -4,6 +4,7 @@ using System.Threading.RateLimiting;
 using System.Text.Json.Serialization;
 using System.Text;
 using APIGasoline.Application;
+using APIGasoline.Application.Common.Exceptions;
 using APIGasoline.Application.Common.Interfaces;
 using APIGasoline.Application.Common.Outbox;
 using APIGasoline.Application.Common.Sesiones;
@@ -38,13 +39,16 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
 var connectionStringMigraciones = builder.Configuration.GetConnectionString("Migraciones");
 
 builder.Services
-    .AddControllers()
+    .AddControllers(ValidacionModelo.Configurar)
     .AddJsonOptions(options =>
     {
         options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase));
         // A001: una fecha con "Z" se pasa a la hora local del servidor, igual que las que traen offset
         options.JsonSerializerOptions.Converters.Add(new FechaHoraLocalJsonConverter());
-    });
+        ValidacionModelo.ConfigurarJson(options);
+    })
+    // H-19: el 400 automático (modelo inválido, JSON mal formado) con el mismo formato que los demás errores
+    .ConfigureApiBehaviorOptions(options => options.InvalidModelStateResponseFactory = ValidacionModelo.CrearRespuesta);
 
 builder.Services.AddOpenApi();
 
@@ -146,16 +150,14 @@ builder.Services.AddRateLimiter(options =>
 
         context.HttpContext.Response.Headers.RetryAfter = segundos.ToString();
 
-        await context.HttpContext.Response.WriteAsJsonAsync(
-            new ProblemDetails
-            {
-                Status = StatusCodes.Status429TooManyRequests,
-                Title = "Demasiadas solicitudes",
-                Detail = $"Hiciste demasiados intentos. Espera {segundos} segundos e inténtalo de nuevo."
-            },
-            options: (JsonSerializerOptions?)null,
-            contentType: "application/problem+json",
-            cancellationToken: cancellationToken);
+        await RespuestaProblema.EscribirAsync(
+            context.HttpContext,
+            RespuestaProblema.Crear(
+                StatusCodes.Status429TooManyRequests,
+                "Demasiadas solicitudes",
+                $"Hiciste demasiados intentos. Espera {segundos} segundos e inténtalo de nuevo.",
+                CodigosError.DemasiadasSolicitudes),
+            cancellationToken);
     };
 });
 

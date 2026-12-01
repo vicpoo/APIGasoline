@@ -91,21 +91,30 @@ DTO (AutoMapper) → respuesta JSON
 
 ### Respuestas de error
 
-| Código | Cuándo |
-|---|---|
-| 400 | Regla de negocio no cumplida (`DomainException`) o datos inválidos (`BadRequestException`). |
-| 401 | Sin sesión o token inválido. |
-| 403 | Sin el privilegio, o el registro es de otro empleado u otra empresa. El mensaje dice qué privilegio falta. |
-| 404 | El registro no existe. |
-| 409 | Conflicto: duplicado, registro en uso, o dos personas modificaron lo mismo al mismo tiempo. Algunos traen `codigo` en el cuerpo para la app: `VIAJE_EN_CURSO` (con `viajeId`, `empleadoOperadorId`, `fechaInicio` del otro viaje), `ID_DUPLICADO` (con `id`) y `CARGA_MISMA_FECHA`. |
-| 413 | El cuerpo de la petición pasa de 6 MB (límite del servidor). Un archivo de más de 5 MB pero de menos de 6 MB responde **400** (lo rechaza la validación del archivo). |
-| 503 | El almacenamiento de archivos (MinIO) no está disponible, o la operación chocó con otra simultánea (interbloqueo de SQL Server) y hay que repetirla: trae `Retry-After`. La app lo trata como error temporal y reintenta sola. |
-
-Todas las respuestas de error usan este formato:
+Todas las respuestas de error usan el mismo formato (`application/problem+json`), con `detail` en español y **siempre** con `codigo`. La app decide con `codigo`, nunca leyendo el texto (que puede cambiar):
 
 ```json
-{ "status": 403, "title": "Acceso denegado", "detail": "Necesitas el privilegio 'carro.crear'." }
+{ "status": 403, "title": "Acceso denegado", "detail": "Necesitas el privilegio 'carro.crear'.", "codigo": "ACCESO_DENEGADO" }
 ```
+
+| Código | `codigo` general | Cuándo |
+|---|---|---|
+| 400 | `VALIDACION` | La validación automática rechazó el cuerpo, la ruta o la consulta: campo obligatorio, longitud, rango, JSON mal formado, tipo o enum desconocido. `detail` trae el primer error y `errors` todos, con el nombre del campo como en el JSON (`kilometrajeActual`). |
+| 400 | `SOLICITUD_NO_VALIDA` | Datos que dependen de otras entidades (`BadRequestException`), o un cuerpo o formulario multipart mal formado o incompleto. |
+| 400 | `REGLA_NEGOCIO` | Una regla del dominio no se cumple (`DomainException`). |
+| 401 | `NO_AUTENTICADO` | Sin sesión, token inválido o credenciales incorrectas. |
+| 403 | `ACCESO_DENEGADO` | Sin el privilegio, o el registro es de otro empleado u otra empresa. El mensaje dice qué privilegio falta. |
+| 404 | `NO_ENCONTRADO` | El registro no existe. |
+| 409 | `CONFLICTO` | Registro en uso o estado que no permite la operación. Los que la app interpreta traen su propio código: `VIAJE_EN_CURSO` (con `viajeId`, `empleadoOperadorId`, `fechaInicio` del otro viaje), `ID_DUPLICADO` (con `id`), `CARGA_MISMA_FECHA` y `CAMBIO_MAS_RECIENTE`. |
+| 409 | `DUPLICADO` | Un índice único rechazó el dato (placas, correo, etc.). |
+| 409 | `MODIFICADO_POR_OTRO` | Dos personas modificaron lo mismo al mismo tiempo. |
+| 413 | `ARCHIVO_DEMASIADO_GRANDE` | El cuerpo de la petición pasa de 6 MB (límite del servidor). Un archivo de más de 5 MB pero de menos de 6 MB responde **400** (lo rechaza la validación del archivo). |
+| 429 | `DEMASIADAS_SOLICITUDES` | Demasiados intentos de login o refresh; trae `Retry-After`. |
+| 503 | `REINTENTAR` | La operación chocó con otra simultánea (interbloqueo de SQL Server o un registro guardado al mismo tiempo) y hay que repetirla: trae `Retry-After`. La app lo trata como error temporal y reintenta sola. |
+| 503 | `ALMACENAMIENTO_NO_DISPONIBLE` | El almacenamiento de archivos (MinIO) no responde. |
+| 500 | `ERROR_INTERNO` | Error no controlado. |
+
+Las constantes están en `Application/Common/Exceptions/CodigosError.cs` (generales) y `CodigosConflicto` (los 409 con significado propio). Una petición que el cliente cancela (cerró la conexión) no se registra como error ni recibe respuesta.
 
 ---
 
@@ -491,9 +500,9 @@ Operador                         API                                  Supervisor
 | Proyecto | Qué prueba | Cómo correrlo |
 |---|---|---|
 | `tests/APIGasoline.Domain.Tests` | Reglas de las entidades. | `dotnet test tests/APIGasoline.Domain.Tests` |
-| `tests/APIGasoline.Application.Tests` | Reglas de Application (cálculos, sesiones, alcance, paginación, periodos, perfiles de AutoMapper). | `dotnet test tests/APIGasoline.Application.Tests` |
+| `tests/APIGasoline.Application.Tests` | Reglas de Application (cálculos, sesiones, alcance, paginación, periodos, perfiles de AutoMapper) y handlers con `UnidadDeTrabajoEnMemoria` (carpeta `EnMemoria`: repositorios en memoria tipados, sin base de datos). | `dotnet test tests/APIGasoline.Application.Tests` |
 | `tests/APIGasoline.Architecture.Tests` | Capas, Commands/Queries sealed y que ninguna tabla quede fuera del aislamiento por empresa. | `dotnet test tests/APIGasoline.Architecture.Tests` |
-| `tests/APIGasoline.Api.IntegrationTests` | La API completa contra un SQL Server real en Docker (Testcontainers): matriz de fugas entre empresas, lo propio y techo de privilegios, Row-Level Security, empresa inactiva, concurrencia y paginación. Requiere Docker Desktop. | `dotnet test tests/APIGasoline.Api.IntegrationTests` |
+| `tests/APIGasoline.Api.IntegrationTests` | La API completa contra un SQL Server real en Docker (Testcontainers): matriz de fugas entre empresas, lo propio y techo de privilegios, Row-Level Security, empresa inactiva, concurrencia y paginación. Requiere Docker Desktop. La carpeta `Errores` (formato de los errores y validación automática) corre sin Docker. | `dotnet test tests/APIGasoline.Api.IntegrationTests` (sin Docker: `--filter "FullyQualifiedName~Errores"`) |
 
 - **Postman:**
   - `postman/APIGasoline.postman_collection.json`: pruebas por módulo.

@@ -1,6 +1,7 @@
 ﻿using APIGasoline.Application.Common.Exceptions;
 using APIGasoline.Application.Common.Sesiones;
 using APIGasoline.Application.Features.Auth.Commands;
+using APIGasoline.Application.Tests.EnMemoria;
 using APIGasoline.Domain.Entities;
 using APIGasoline.Domain.Enums;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -18,14 +19,12 @@ public class RefrescarSesionCommandTests
 
     private readonly RelojFijo _reloj = new(Inicio);
     private readonly JwtFalso _jwt = new();
-    private readonly UnidadFalsa _uow;
+    private readonly UnidadDeTrabajoEnMemoria _uow = new();
     private readonly RefrescarSesionCommandHandler _handler;
 
     public RefrescarSesionCommandTests()
     {
-        var (unitOfWork, estado) = UnidadFalsa.Crear();
-        _uow = estado;
-        _handler = new RefrescarSesionCommandHandler(unitOfWork, _jwt, _reloj, Settings, NullLogger<RefrescarSesionCommandHandler>.Instance);
+        _handler = new RefrescarSesionCommandHandler(_uow, _jwt, _reloj, Settings, NullLogger<RefrescarSesionCommandHandler>.Instance);
     }
 
     [Fact]

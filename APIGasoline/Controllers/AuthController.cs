@@ -1,4 +1,5 @@
-﻿using APIGasoline.Application.Common.Sesiones;
+﻿using APIGasoline.Application.Common.Exceptions;
+using APIGasoline.Application.Common.Sesiones;
 using APIGasoline.Application.Features.Auth.Commands;
 using APIGasoline.Application.Features.Auth.DTOs;
 using APIGasoline.Application.Features.Auth.Queries;
@@ -77,8 +78,7 @@ public class AuthController : ControllerBase
     [HttpGet("perfil")]
     public async Task<ActionResult<PerfilUsuarioDto>> Perfil(CancellationToken cancellationToken)
     {
-        if (UsuarioDelToken() is not { } usuarioId)
-            return Unauthorized();
+        var usuarioId = UsuarioDelToken();
 
         var perfil = await _sender.Send(new GetPerfilQuery(usuarioId), cancellationToken);
         return Ok(perfil);
@@ -96,8 +96,7 @@ public class AuthController : ControllerBase
     [ProducesResponseType(StatusCodes.Status304NotModified)]
     public async Task<ActionResult<PrivilegiosUsuarioDto>> Privilegios(CancellationToken cancellationToken)
     {
-        if (UsuarioDelToken() is not { } usuarioId)
-            return Unauthorized();
+        var usuarioId = UsuarioDelToken();
 
         var privilegios = await _sender.Send(new GetPrivilegiosUsuarioQuery(usuarioId), cancellationToken);
 
@@ -120,8 +119,7 @@ public class AuthController : ControllerBase
     [HttpGet("sesiones")]
     public async Task<ActionResult<IReadOnlyList<SesionUsuarioDto>>> MisSesiones(CancellationToken cancellationToken)
     {
-        if (UsuarioDelToken() is not { } usuarioId)
-            return Unauthorized();
+        var usuarioId = UsuarioDelToken();
 
         var sesiones = await _sender.Send(new GetSesionesUsuarioQuery(usuarioId), cancellationToken);
         return Ok(sesiones);
@@ -132,8 +130,7 @@ public class AuthController : ControllerBase
     [HttpDelete("sesiones/{sesionId:guid}")]
     public async Task<IActionResult> CerrarMiSesion(Guid sesionId, CancellationToken cancellationToken)
     {
-        if (UsuarioDelToken() is not { } usuarioId)
-            return Unauthorized();
+        var usuarioId = UsuarioDelToken();
 
         await _sender.Send(new CerrarSesionUsuarioCommand(usuarioId, sesionId), cancellationToken);
         return NoContent();
@@ -144,15 +141,17 @@ public class AuthController : ControllerBase
     [HttpPost("sesiones/cerrar-otras")]
     public async Task<ActionResult<SesionesCerradasResponse>> CerrarMisOtrasSesiones(CancellationToken cancellationToken)
     {
-        if (UsuarioDelToken() is not { } usuarioId)
-            return Unauthorized();
+        var usuarioId = UsuarioDelToken();
 
         var cerradas = await _sender.Send(new CerrarSesionesUsuarioCommand(usuarioId, ConservarActual: true), cancellationToken);
         return Ok(new SesionesCerradasResponse(cerradas));
     }
 
-    private Guid? UsuarioDelToken()
-        => Guid.TryParse(User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value, out var id) ? id : null;
+    /// <summary>Usuario del token; un token sin "sub" válido responde 401 con el formato de error de la API.</summary>
+    private Guid UsuarioDelToken()
+        => Guid.TryParse(User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value, out var id)
+            ? id
+            : throw new UnauthorizedException("El token no identifica a un usuario.");
 
     /// <summary>Datos informativos del dispositivo (IP, user agent, plataforma) para la lista de sesiones.</summary>
     private DatosClienteSesion DatosCliente(PlataformaDispositivo? plataforma = null, string? nombreDispositivo = null)

@@ -1,0 +1,144 @@
+﻿using APIGasoline.Domain.Interfaces;
+
+namespace APIGasoline.Application.Tests.EnMemoria;
+
+/// <summary>
+/// <see cref="IUnitOfWork"/> en memoria y tipado, para probar handlers sin base de datos (H-12).
+/// - Los repositorios que ya tienen versión en memoria están listos (Sesiones, Usuarios, Empleados,
+///   Roles, Privilegios, Viajes).
+/// - Los demás se asignan en la prueba con una implementación propia; si un handler usa uno que la
+///   prueba no asignó, falla con un mensaje que dice cuál falta.
+/// Al ser una clase normal (no un proxy), renombrar o cambiar un método de un repositorio rompe la
+/// compilación de las pruebas en lugar de fallar en ejecución.
+/// </summary>
+internal sealed class UnidadDeTrabajoEnMemoria : IUnitOfWork
+{
+    public SesionesEnMemoria Sesiones { get; } = new();
+    public UsuariosEnMemoria Usuarios { get; } = new();
+    public EmpleadosEnMemoria Empleados { get; } = new();
+    public RolesEnMemoria Roles { get; } = new();
+    public PrivilegiosEnMemoria Privilegios { get; } = new();
+    public ViajesEnMemoria Viajes { get; } = new();
+
+    public IUsuarioRolRepository? UsuarioRoles { get; set; }
+    public IRolPrivilegioRepository? RolPrivilegios { get; set; }
+    public ICorporativoRepository? Corporativos { get; set; }
+    public IDivisionRepository? Divisiones { get; set; }
+    public ICorporativoDivisionRepository? CorporativoDivisiones { get; set; }
+    public IEmpresaRepository? Empresas { get; set; }
+    public ICentroCostoRepository? CentrosCosto { get; set; }
+    public ICarroRepository? Carros { get; set; }
+    public ISolicitudReservaRepository? SolicitudesReserva { get; set; }
+    public IViajePausaRepository? ViajePausas { get; set; }
+    public IPuntoRutaRepository? PuntosRuta { get; set; }
+    public IRutaProcesadaRepository? RutasProcesadas { get; set; }
+    public ICargaCombustibleRepository? CargasCombustible { get; set; }
+    public ICambioEstatusCarroRepository? CambiosEstatusCarro { get; set; }
+    public INotificacionRepository? Notificaciones { get; set; }
+    public IOutboxMensajeRepository? OutboxMensajes { get; set; }
+    public IDispositivoEmpleadoRepository? Dispositivos { get; set; }
+    public IAuditoriaEventoRepository? AuditoriaEventos { get; set; }
+    public IRevisionAuditoriaRepository? RevisionesAuditoria { get; set; }
+    public IRevisionCombustibleRepository? RevisionCombustible { get; set; }
+    public IReporteFlotaRepository? ReportesFlota { get; set; }
+
+    /// <summary>Veces que se guardó con éxito (SaveChanges o SaveChangesSalvoConcurrencia).</summary>
+    public int Guardados { get; private set; }
+
+    /// <summary>Si se asigna, el siguiente SaveChangesAsync lanza esta excepción (una sola vez).</summary>
+    public Exception? FallarAlGuardar { get; set; }
+
+    /// <summary>
+    /// Si es true, el siguiente SaveChangesSalvoConcurrenciaAsync devuelve false (una sola vez), como
+    /// cuando otra petición simultánea ganó el índice único o hubo un interbloqueo.
+    /// </summary>
+    public bool ChocarAlGuardar { get; set; }
+
+    public bool TransaccionAbierta { get; private set; }
+
+    IUsuarioRepository IUnitOfWork.Usuarios => Usuarios;
+    IRolRepository IUnitOfWork.Roles => Roles;
+    IPrivilegioRepository IUnitOfWork.Privilegios => Privilegios;
+    IUsuarioRolRepository IUnitOfWork.UsuarioRoles => Requerido(UsuarioRoles);
+    IRolPrivilegioRepository IUnitOfWork.RolPrivilegios => Requerido(RolPrivilegios);
+    ICorporativoRepository IUnitOfWork.Corporativos => Requerido(Corporativos);
+    IDivisionRepository IUnitOfWork.Divisiones => Requerido(Divisiones);
+    ICorporativoDivisionRepository IUnitOfWork.CorporativoDivisiones => Requerido(CorporativoDivisiones);
+    IEmpresaRepository IUnitOfWork.Empresas => Requerido(Empresas);
+    ICentroCostoRepository IUnitOfWork.CentrosCosto => Requerido(CentrosCosto);
+    IEmpleadoRepository IUnitOfWork.Empleados => Empleados;
+    ICarroRepository IUnitOfWork.Carros => Requerido(Carros);
+    ISolicitudReservaRepository IUnitOfWork.SolicitudesReserva => Requerido(SolicitudesReserva);
+    IViajeRepository IUnitOfWork.Viajes => Viajes;
+    IViajePausaRepository IUnitOfWork.ViajePausas => Requerido(ViajePausas);
+    IPuntoRutaRepository IUnitOfWork.PuntosRuta => Requerido(PuntosRuta);
+    IRutaProcesadaRepository IUnitOfWork.RutasProcesadas => Requerido(RutasProcesadas);
+    ICargaCombustibleRepository IUnitOfWork.CargasCombustible => Requerido(CargasCombustible);
+    ICambioEstatusCarroRepository IUnitOfWork.CambiosEstatusCarro => Requerido(CambiosEstatusCarro);
+    INotificacionRepository IUnitOfWork.Notificaciones => Requerido(Notificaciones);
+    IOutboxMensajeRepository IUnitOfWork.OutboxMensajes => Requerido(OutboxMensajes);
+    IDispositivoEmpleadoRepository IUnitOfWork.Dispositivos => Requerido(Dispositivos);
+    ISesionUsuarioRepository IUnitOfWork.Sesiones => Sesiones;
+    IAuditoriaEventoRepository IUnitOfWork.AuditoriaEventos => Requerido(AuditoriaEventos);
+    IRevisionAuditoriaRepository IUnitOfWork.RevisionesAuditoria => Requerido(RevisionesAuditoria);
+    IRevisionCombustibleRepository IUnitOfWork.RevisionCombustible => Requerido(RevisionCombustible);
+    IReporteFlotaRepository IUnitOfWork.ReportesFlota => Requerido(ReportesFlota);
+
+    public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+    {
+        if (FallarAlGuardar is { } ex)
+        {
+            FallarAlGuardar = null;
+            return Task.FromException<int>(ex);
+        }
+
+        Guardados++;
+        return Task.FromResult(1);
+    }
+
+    public Task<bool> SaveChangesSalvoConcurrenciaAsync(CancellationToken cancellationToken = default)
+    {
+        if (ChocarAlGuardar)
+        {
+            ChocarAlGuardar = false;
+            return Task.FromResult(false);
+        }
+
+        Guardados++;
+        return Task.FromResult(true);
+    }
+
+    public Task BeginTransactionAsync(CancellationToken cancellationToken = default)
+    {
+        TransaccionAbierta = true;
+        return Task.CompletedTask;
+    }
+
+    public Task CommitTransactionAsync(CancellationToken cancellationToken = default)
+    {
+        TransaccionAbierta = false;
+        Guardados++;
+        return Task.CompletedTask;
+    }
+
+    public Task RollbackTransactionAsync(CancellationToken cancellationToken = default)
+    {
+        TransaccionAbierta = false;
+        return Task.CompletedTask;
+    }
+
+    public void Dispose()
+    {
+    }
+
+    private static T Requerido<T>(T? repositorio) where T : class
+        => repositorio ?? throw new InvalidOperationException(
+            $"La prueba no asignó {typeof(T).Name} en {nameof(UnidadDeTrabajoEnMemoria)}.");
+}
+
+/// <summary>Para los métodos que una versión en memoria no implementa (todavía ninguna prueba los usa).</summary>
+internal static class NoImplementado
+{
+    public static NotSupportedException En(string repositorio, string metodo)
+        => new($"{repositorio}.{metodo} no está implementado en memoria. Impleméntalo si una prueba lo necesita.");
+}

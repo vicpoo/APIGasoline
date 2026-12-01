@@ -12,6 +12,11 @@
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.0" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- H-12: las pruebas de Application usan helpers internos sin obligar a hacerlos públicos -->
+    <InternalsVisibleTo Include="APIGasoline.Application.Tests" />
+  </ItemGroup>
+
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>

@@ -1,6 +1,7 @@
 ﻿using APIGasoline.Application.Common.Exceptions;
 using APIGasoline.Application.Common.Sesiones;
 using APIGasoline.Application.Features.Auth.Commands;
+using APIGasoline.Application.Tests.EnMemoria;
 using APIGasoline.Application.Features.Sesiones.Commands;
 using APIGasoline.Application.Features.Sesiones.Queries;
 using APIGasoline.Domain.Entities;
@@ -16,11 +17,11 @@ public class SesionesHandlersTests
 
     private readonly RelojFijo _reloj = new(Ahora);
     private readonly Domain.Interfaces.IUnitOfWork _unitOfWork;
-    private readonly UnidadFalsa _uow;
+    private readonly UnidadDeTrabajoEnMemoria _uow = new();
 
     public SesionesHandlersTests()
     {
-        (_unitOfWork, _uow) = UnidadFalsa.Crear();
+        _unitOfWork = _uow;
     }
 
     [Fact]
@@ -92,7 +93,7 @@ public class SesionesHandlersTests
     public async Task CerrarTodas_DeUnUsuarioConMasPrivilegios_Lanza403()
     {
         UsuarioVisible(Id(1));
-        _uow.ClavesPorUsuario[_uow.Usuarios[Id(1)].UsuarioId] = ["usuario.gestionar", "viaje.eliminar"];
+        _uow.Privilegios.ClavesPorUsuario[_uow.Usuarios[Id(1)].UsuarioId] = ["usuario.gestionar", "viaje.eliminar"];
         var (sesion, _) = Sesion(Id(1));
         var handler = new CerrarSesionesUsuarioCommandHandler(_unitOfWork, new UsuarioActualFalso(Id(9), null, "usuario.gestionar"), _reloj);
 

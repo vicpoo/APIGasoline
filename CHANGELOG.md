@@ -4,6 +4,25 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y l
 
 ## [Sin publicar]
 
+### Revisión de arquitectura y contrato HTTP (2026-11-28)
+
+#### Fase 1: formato único de errores y pruebas sin base de datos
+
+- **Todos los errores llevan `codigo` (H-20).** Además de los códigos que ya existían (`VIAJE_EN_CURSO`, `ID_DUPLICADO`, `CARGA_MISMA_FECHA`, `CAMBIO_MAS_RECIENTE`), cada error trae un código general de su tipo: `VALIDACION`, `SOLICITUD_NO_VALIDA`, `REGLA_NEGOCIO`, `NO_AUTENTICADO`, `ACCESO_DENEGADO`, `NO_ENCONTRADO`, `CONFLICTO`, `DUPLICADO`, `MODIFICADO_POR_OTRO`, `ARCHIVO_DEMASIADO_GRANDE`, `DEMASIADAS_SOLICITUDES`, `REINTENTAR`, `ALMACENAMIENTO_NO_DISPONIBLE` y `ERROR_INTERNO` (`CodigosError`). Los 401, 403 y 429 ya responden con `application/problem+json`.
+- **400 de validación automática en el mismo formato (H-19).** `[Required]`, `[StringLength]`, `[Range]`, JSON mal formado o un enum desconocido responden con `detail` en español (el primer error), `codigo: "VALIDACION"` y `errors` con los nombres de campo del JSON (`kilometrajeActual`, no `KilometrajeActual`). Ya no salen los textos en inglés de ASP.NET.
+- **Dos viajes al mismo tiempo en el mismo carro (H-20).** Si dos `POST /api/viajes` (o `/sincronizar`) chocan en el índice único, la segunda petición responde como reintento (mismo `viajeId`), como `409 VIAJE_EN_CURSO` con el id del otro viaje, o como `503 REINTENTAR`. Antes salía el 409 genérico del índice, sin código ni id.
+- **Cuerpo o formulario mal formado (H-20).** Un multipart roto o un cuerpo cortado responde 400 `SOLICITUD_NO_VALIDA` (o 413 si excede el límite) en lugar de 500.
+- **Peticiones canceladas por el cliente (H-18).** Ya no se registran como "Error no controlado" ni intentan escribir un 500 a una conexión cerrada.
+- **`DomainException` acepta un código** y se agrega `ConflictoDominioException` (409) para las reglas que chocan con el estado actual de la entidad. La usan las fases siguientes.
+
+#### Pruebas
+
+- `UnidadDeTrabajoEnMemoria` (H-12): `IUnitOfWork` en memoria y tipado, con repositorios en memoria para sesiones, usuarios, empleados, roles, privilegios y viajes. Reemplaza el `DispatchProxy` con nombres de método como texto: renombrar un método rompe la compilación de la prueba, no su ejecución. `Application` expone sus tipos internos a `APIGasoline.Application.Tests` (`InternalsVisibleTo`).
+- `ExceptionHandlingMiddlewareTests` y `RespuestasDeErrorHttpTests` (carpeta `Errores`): corren sin Docker con `ApiSinBaseDatosFactory`.
+- `ChoqueAlRegistrarViajeTests`.
+
+### Revisiones anteriores (A001 a A009, N001 a N006)
+
 Correcciones de las revisiones de aislamiento multiempresa (A001 a A009) y de correcciones (N001 a N006). HTTPS (A004) queda pendiente.
 
 ### ⚠️ Cambios que pueden afectar a los clientes
