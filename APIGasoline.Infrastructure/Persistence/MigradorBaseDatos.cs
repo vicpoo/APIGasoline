@@ -25,22 +25,27 @@ public class MigradorBaseDatos : IMigradorBaseDatos
     public async Task<IReadOnlyList<string>> ObtenerPendientesAsync(CancellationToken cancellationToken = default)
     {
         await using var contexto = CrearContextoDeMigracion();
-        return (await (contexto ?? _context).Database.GetPendingMigrationsAsync(cancellationToken)).ToList();
+        return (await contexto.Database.GetPendingMigrationsAsync(cancellationToken)).ToList();
     }
 
     public async Task AplicarPendientesAsync(CancellationToken cancellationToken = default)
     {
         await using var contexto = CrearContextoDeMigracion();
-        await (contexto ?? _context).Database.MigrateAsync(cancellationToken);
+        await contexto.Database.MigrateAsync(cancellationToken);
     }
 
     /// <summary>
-    /// Contexto aparte, con el login de migraciones y sin interceptores (no hay usuario: el filtro por
-    /// empresa no aplica, y las migraciones que tocan tablas con Row-Level Security fijan su propio
-    /// SESSION_CONTEXT). null = usar el contexto normal.
+    /// Contexto aparte, SIEMPRE sin interceptores: con el login de migraciones si se configuró, o con la misma
+    /// cadena de conexión de la API. No hay usuario (el filtro por empresa no aplica) y las migraciones que
+    /// tocan tablas con Row-Level Security fijan su propio SESSION_CONTEXT, que chocaría con el de solo
+    /// lectura que pone <see cref="ContextoSesionSqlInterceptor"/> (H-34).
     /// </summary>
-    private AppDbContext? CrearContextoDeMigracion()
-        => _connectionStringMigraciones is null
-            ? null
-            : new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlServer(_connectionStringMigraciones).Options);
+    private AppDbContext CrearContextoDeMigracion()
+    {
+        var cadena = _connectionStringMigraciones
+            ?? _context.Database.GetConnectionString()
+            ?? throw new InvalidOperationException("No hay cadena de conexión para aplicar las migraciones.");
+
+        return new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlServer(cadena).Options);
+    }
 }

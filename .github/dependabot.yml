@@ -1,0 +1,41 @@
+# H-35: Dependabot abre un PR cuando hay una versión nueva (o una corrección de seguridad) de:
+#  - los paquetes NuGet de la solución,
+#  - las acciones de GitHub del CI (que van fijadas por SHA),
+#  - las imágenes base del Dockerfile.
+# Cada PR corre el CI completo antes de mergearse.
+version: 2
+
+updates:
+  - package-ecosystem: nuget
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "08:00"
+      timezone: America/Mexico_City
+    open-pull-requests-limit: 5
+    groups:
+      # EF Core, ASP.NET y los demás de Microsoft suben juntos (comparten versión)
+      microsoft:
+        patterns: ["Microsoft.*", "System.*", "Aspire.*"]
+      pruebas:
+        patterns: ["xunit*", "coverlet.*", "Testcontainers*", "Microsoft.NET.Test.Sdk"]
+    ignore:
+      # Licencia comercial desde estas versiones (H-36): se decide aparte
+      - dependency-name: "AutoMapper"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "MediatR"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      acciones:
+        patterns: ["*"]
+
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly

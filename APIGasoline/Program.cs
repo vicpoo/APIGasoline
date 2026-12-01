@@ -94,6 +94,10 @@ var seguridadSettings = builder.Configuration.GetSection(SeguridadSettings.Secti
 var baseDatosSettings = builder.Configuration.GetSection(BaseDatosSettings.SectionName).Get<BaseDatosSettings>()
     ?? new BaseDatosSettings();
 
+// H-11: fuera de Development y Pruebas no se arranca con la llave JWT de ejemplo, MinIO en "auto", AllowedHosts "*"
+// ni una contraseña de administrador que no cumpla la política
+ValidacionProduccion.Exigir(builder.Configuration, builder.Environment, minioSettings, jwtSettings.Key);
+
 builder.Services.AddInfrastructure(connectionString, jwtSettings, sesionesSettings, minioSettings, outboxSettings, pushSettings, connectionStringMigraciones);
 
 // Autenticación con JWT (el token lo emite POST /api/auth/login)
@@ -182,9 +186,16 @@ if (seguridadSettings.SembrarAlIniciar)
         var sender = scope.ServiceProvider.GetRequiredService<MediatR.ISender>();
         await sender.Send(new SembrarSeguridadCommand(seguridadSettings.AdminEmail, seguridadSettings.AdminPassword));
     }
-    catch (Exception ex)
+    catch (Exception ex) when (!ValidacionProduccion.Aplica(app.Environment))
     {
         app.Logger.LogError(ex, "No se pudo sembrar la seguridad (¿la BD está arriba y con las migraciones aplicadas?).");
+    }
+    // H-17: en producción, sin catálogo de privilegios ni administrador la API no sirve; igual que con las
+    // migraciones, no arranca (el contenedor se reinicia y el error queda en el log).
+    catch (Exception ex)
+    {
+        app.Logger.LogCritical(ex, "No se pudo sembrar la seguridad: la API no arranca.");
+        throw;
     }
 }
 
@@ -224,13 +235,31 @@ app.UseMiddleware<ContextoEmpresaMiddleware>(); // aislamiento entre empresas (a
 app.UseAuthorization();
 app.MapControllers();
 
-// Público: para saber que la API está arriba y qué versión corre (despliegue, monitoreo).
-// No toca la base de datos ni dice nada del entorno.
+// Público: para saber que la API está arriba, que alcanza su base de datos y qué versión corre (despliegue,
+// healthcheck de Docker, monitoreo). H-35: si la BD no responde en 3 s, 503 (el contenedor se marca "unhealthy").
+// No dice nada del entorno ni del error.
 var versionApi = typeof(Program).Assembly
     .GetCustomAttributes(typeof(System.Reflection.AssemblyInformationalVersionAttribute), false)
     .OfType<System.Reflection.AssemblyInformationalVersionAttribute>().FirstOrDefault()?.InformationalVersion.Split('+')[0]
     ?? "desconocida";
-app.MapGet("/salud", () => Results.Ok(new { estado = "ok", version = versionApi }))
+app.MapGet("/salud", async (APIGasoline.Infrastructure.Persistence.AppDbContext contexto, CancellationToken cancellationToken) =>
+    {
+        using var limite = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        limite.CancelAfter(TimeSpan.FromSeconds(3));
+
+        bool baseDatos;
+        try
+        {
+            baseDatos = await contexto.Database.CanConnectAsync(limite.Token);
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            baseDatos = false;
+        }
+
+        var cuerpo = new { estado = baseDatos ? "ok" : "degradado", version = versionApi, baseDatos = baseDatos ? "ok" : "sin conexión" };
+        return baseDatos ? Results.Ok(cuerpo) : Results.Json(cuerpo, statusCode: StatusCodes.Status503ServiceUnavailable);
+    })
     .AllowAnonymous()
     .ExcludeFromDescription();
 

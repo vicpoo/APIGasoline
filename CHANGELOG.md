@@ -43,8 +43,29 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y l
 - `ICarroRepository.PlacasExistsAsync` y `ISolicitudReservaRepository.ExistePendienteAsync` pasan a `GetIdPorPlacasAsync` y `GetIdPendienteAsync` (devuelven el id para el 409).
 - Postman: 15.4 revisa `PLACAS_DUPLICADAS` y 15.5 espera 200 con el kilometraje conservado.
 
+#### Fase 5: configuración de producción, Docker y CI (H-11, H-17, H-34, H-35)
+
+- **⚠️ La API no arranca en Production con valores inseguros (H-11).** Revisa el `.env` antes de desplegar (ver `docs/Despliegue-AWS.md`). Se rechazan: la `JWT_KEY` de ejemplo, corta o predecible; `MINIO_PUBLIC_ENDPOINT=auto` o vacío; `ALLOWED_HOSTS=*` o vacío; y una `ADMIN_PASSWORD` de ejemplo o que no cumpla la política. Se listan todos los problemas juntos. No aplica en Development ni en Pruebas.
+- **El administrador inicial pasa por la política de contraseñas** al crearse (antes se hasheaba sin revisar).
+- **Si la siembra de seguridad falla en producción, la API no arranca (H-17)**, igual que con las migraciones. En Development solo se registra el error.
+- **`docker-compose.prod.yml` (H-11, H-35):**
+  - Variables obligatorias con `${VAR:?mensaje}`: si falta una, el compose se detiene y dice cuál.
+  - Healthcheck de la API y límites de memoria y CPU para la API y SQL Server (`MSSQL_MEMORY_LIMIT_MB`).
+  - Imagen de la API etiquetada con `API_VERSION` (para volver atrás), e imágenes de SQL Server y MinIO configurables (`MSSQL_IMAGE`, `MINIO_IMAGE`) para fijarlas por etiqueta o digest.
+  - Volumen `api-llaves` para las llaves de Data Protection (H-02).
+- **Dockerfile (H-35):** la API corre como usuario sin privilegios (`USER $APP_UID`), con `HEALTHCHECK` y la versión en una etiqueta de la imagen.
+- **`/salud` revisa la base de datos:** responde `503` con `"baseDatos": "sin conexión"` si no la alcanza en 3 s (lo usa el healthcheck).
+- **`SESSION_CONTEXT` de solo lectura (H-34 a):** la empresa y `ve_todas` se fijan con `@read_only = 1`; una inyección SQL futura no podría cambiarlos en esa conexión. Las migraciones usan siempre un contexto propio sin interceptores (las de datos fijan su propio contexto).
+- **CI (H-35):**
+  - Las acciones van fijadas por SHA, con la versión en un comentario.
+  - Paquetes con vulnerabilidad alta o crítica: el paso falla (antes solo avisaba). `Directory.Build.props` activa NuGetAudit con NU1903 y NU1904 como error al restaurar.
+  - Cobertura de las pruebas unitarias (Cobertura XML en los artefactos).
+  - Job nuevo `imagen`: construye la imagen, revisa que no corra como root y la escanea con Trivy (falla con vulnerabilidades críticas que ya tienen parche).
+  - `.github/dependabot.yml` para NuGet, acciones y la imagen base (sin subir de mayor a AutoMapper ni a MediatR, H-36).
+
 #### Pruebas
 
+- `ValidacionProduccionTests` y `SaludSinBaseDatosTests` (sin Docker); `SaludTests` revisa `baseDatos`.
 - `LotePuntosRutaParcialTests`, `CarrosOfflineTests`, `CrearSolicitudOfflineTests`, `ReservaVigenteAlRegistrarViajeTests` y pruebas de dominio de `PermitiaIniciarViajeEn` y de los UUID del teléfono.
 - Refresh: reintento dentro de la gracia, llaves perdidas, usuario desactivado durante el reintento, choque de dos renovaciones y códigos de los 401 (`RefrescarSesionCommandTests`); `SesionUsuarioTests`; `CambiarPasswordTests`; `CifradoTokensTests` (sin Docker) y `RefreshReintentoTests` (integración).
 - `EstadosViajeIdempotentesTests` y `LiberarReservaIdempotenteTests` (handlers con `UnidadDeTrabajoEnMemoria`), pruebas de dominio de los reintentos e `IdempotenciaViajesTests` (integración, requiere Docker).

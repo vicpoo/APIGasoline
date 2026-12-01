@@ -77,6 +77,29 @@ Desde tu computadora: entra a la app o a Postman con el administrador y prueba l
 - **Apps:** los listados ahora llegan paginados (50 por defecto) y los reportes sin fechas son del último mes. Revisa que la app móvil y el panel web pidan `?pagina=` o usen `X-Total-Count`.
 - Guarda el respaldo `~/respaldo-antes-v2-*.bak` fuera del servidor (por ejemplo con `scp`).
 
+## Siguiente versión: configuración que exige la revisión de 2026-11-28 (H-11, H-35)
+
+Desde esta versión la API **no arranca** en Production con valores de ejemplo, y el compose se detiene si falta una variable obligatoria. Antes de desplegarla, revisa el `.env` del servidor contra `.env.production.example`:
+
+| Variable | Qué poner |
+|---|---|
+| `JWT_KEY` | Una llave real: `openssl rand -base64 48`. La de ejemplo, una corta o una muy repetitiva se rechaza. Al cambiarla, los JWT de acceso vigentes dejan de servir (duran 15 min); los refresh no se afectan y la app renueva sola. |
+| `ADMIN_PASSWORD` | Vacía si el administrador ya existe. Si se usa, debe cumplir la política (8 a 100 caracteres, con letras y números) y no ser la de ejemplo. |
+| `MINIO_PUBLIC_ENDPOINT` | La IP pública o el dominio con el puerto (`3.140.10.20:9000`). `auto` ya no se acepta. |
+| `ALLOWED_HOSTS` | Los hosts de la API separados por `;` (`3.140.10.20;localhost`). `*` ya no se acepta. |
+| `API_VERSION` | Nueva. La etiqueta de la imagen de la API (la versión o el commit). |
+| `MSSQL_IMAGE`, `MINIO_IMAGE` | Nuevas. Fíjalas a la etiqueta o al digest que ya corre: `docker image inspect --format '{{index .RepoDigests 0}}' <imagen>`. |
+| `API_MEM_LIMIT`, `API_CPUS`, `DB_MEM_LIMIT`, `MSSQL_MEMORY_LIMIT_MB` | Nuevas, con valores por defecto para un servidor de 4 GB. SQL Server Express necesita al menos 2 GB. |
+
+Otros cambios en el servidor:
+
+- **La API ya no corre como root** (usuario 1654 de la imagen de .NET). El archivo de Firebase en `./secrets` debe poder leerlo ese usuario: `chmod 644 secrets/apigasoline-firebase.json` (la carpeta sigue montada como solo lectura).
+- **Volumen nuevo `api-llaves`** para las llaves de Data Protection (cifran el refresh vigente, H-02). Lo crea el compose; no hay que hacer nada.
+- **Healthcheck:** `docker compose ps` muestra `healthy` cuando `/salud` responde 200. `/salud` ahora también revisa la base de datos: responde `503` con `"baseDatos": "sin conexión"` si la API no la alcanza.
+- **Si la siembra de seguridad falla** (por ejemplo, `ADMIN_PASSWORD` no cumple la política), la API no arranca; el motivo está en `docker compose -f docker-compose.prod.yml logs api`.
+
+**Volver a la imagen anterior sin recompilar** (si no hubo migraciones nuevas): pon en `.env` la `API_VERSION` anterior y corre `docker compose -f docker-compose.prod.yml up -d api` (sin `--build`).
+
 ## Si algo sale mal (volver atrás)
 
 Las migraciones cambian la base, así que volver solo el código no basta: hay que restaurar el respaldo.

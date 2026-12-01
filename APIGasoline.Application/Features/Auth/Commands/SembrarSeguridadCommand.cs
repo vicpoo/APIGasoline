@@ -124,6 +124,9 @@ public sealed class SembrarSeguridadCommandHandler : ICommandHandler<SembrarSegu
 
         if (usuario is null)
         {
+            // H-11: la misma política que cualquier otra contraseña (antes se hasheaba sin revisarla)
+            PasswordPolicy.Validar(request.AdminPassword);
+
             usuario = Usuario.Crear(email, _passwordHasher.Hash(request.AdminPassword));
 
             await _unitOfWork.Usuarios.AddAsync(usuario, cancellationToken);

@@ -1,0 +1,16 @@
+<Project>
+
+  <!--
+    Se aplica a todos los proyectos del repositorio.
+    H-35: NuGetAudit revisa también las dependencias transitivas al restaurar, y una vulnerabilidad
+    alta (NU1903) o crítica (NU1904) es error: no se compila con un paquete vulnerable. Las bajas y
+    moderadas (NU1901, NU1902) quedan como advertencia.
+  -->
+  <PropertyGroup>
+    <NuGetAudit>true</NuGetAudit>
+    <NuGetAuditMode>all</NuGetAuditMode>
+    <NuGetAuditLevel>low</NuGetAuditLevel>
+    <WarningsAsErrors>$(WarningsAsErrors);NU1903;NU1904</WarningsAsErrors>
+  </PropertyGroup>
+
+</Project>
