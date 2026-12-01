@@ -6,7 +6,7 @@ namespace APIGasoline.Application.Tests.EnMemoria;
 /// <see cref="IUnitOfWork"/> en memoria y tipado, para probar handlers sin base de datos (H-12).
 /// - Los repositorios que ya tienen versión en memoria están listos (Sesiones, Usuarios, Empleados,
 ///   Roles, Privilegios, Viajes, ViajePausas, Carros, SolicitudesReserva, CambiosEstatusCarro, Empresas,
-///   PuntosRuta).
+///   PuntosRuta, OutboxMensajes).
 /// - Los demás se asignan en la prueba con una implementación propia; si un handler usa uno que la
 ///   prueba no asignó, falla con un mensaje que dice cuál falta.
 /// Al ser una clase normal (no un proxy), renombrar o cambiar un método de un repositorio rompe la
@@ -26,6 +26,7 @@ internal sealed class UnidadDeTrabajoEnMemoria : IUnitOfWork
     public CambiosEstatusCarroEnMemoria CambiosEstatusCarro { get; } = new();
     public EmpresasEnMemoria Empresas { get; } = new();
     public PuntosRutaEnMemoria PuntosRuta { get; } = new();
+    public OutboxMensajesEnMemoria OutboxMensajes { get; } = new();
 
     public IUsuarioRolRepository? UsuarioRoles { get; set; }
     public IRolPrivilegioRepository? RolPrivilegios { get; set; }
@@ -36,7 +37,6 @@ internal sealed class UnidadDeTrabajoEnMemoria : IUnitOfWork
     public IRutaProcesadaRepository? RutasProcesadas { get; set; }
     public ICargaCombustibleRepository? CargasCombustible { get; set; }
     public INotificacionRepository? Notificaciones { get; set; }
-    public IOutboxMensajeRepository? OutboxMensajes { get; set; }
     public IDispositivoEmpleadoRepository? Dispositivos { get; set; }
     public IAuditoriaEventoRepository? AuditoriaEventos { get; set; }
     public IRevisionAuditoriaRepository? RevisionesAuditoria { get; set; }
@@ -61,6 +61,12 @@ internal sealed class UnidadDeTrabajoEnMemoria : IUnitOfWork
     /// </summary>
     public bool ChocarAlGuardar { get; set; }
 
+    /// <summary>
+    /// Se ejecuta al chocar. Simula que la unidad de trabajo real descarta los cambios pendientes (por ejemplo,
+    /// quitar de los repositorios lo que se agregó en ese intento).
+    /// </summary>
+    public Action? AlChocar { get; set; }
+
     public bool TransaccionAbierta { get; private set; }
 
     IUsuarioRepository IUnitOfWork.Usuarios => Usuarios;
@@ -83,7 +89,7 @@ internal sealed class UnidadDeTrabajoEnMemoria : IUnitOfWork
     ICargaCombustibleRepository IUnitOfWork.CargasCombustible => Requerido(CargasCombustible);
     ICambioEstatusCarroRepository IUnitOfWork.CambiosEstatusCarro => CambiosEstatusCarro;
     INotificacionRepository IUnitOfWork.Notificaciones => Requerido(Notificaciones);
-    IOutboxMensajeRepository IUnitOfWork.OutboxMensajes => Requerido(OutboxMensajes);
+    IOutboxMensajeRepository IUnitOfWork.OutboxMensajes => OutboxMensajes;
     IDispositivoEmpleadoRepository IUnitOfWork.Dispositivos => Requerido(Dispositivos);
     ISesionUsuarioRepository IUnitOfWork.Sesiones => Sesiones;
     IAuditoriaEventoRepository IUnitOfWork.AuditoriaEventos => Requerido(AuditoriaEventos);
@@ -96,8 +102,10 @@ internal sealed class UnidadDeTrabajoEnMemoria : IUnitOfWork
         if (FallarAlGuardar is { } ex)
         {
             FallarAlGuardar = null;
-            AlFallarAlGuardar?.Invoke();
+
+            var alFallar = AlFallarAlGuardar;
             AlFallarAlGuardar = null;
+            alFallar?.Invoke();
             return Task.FromException<int>(ex);
         }
 
@@ -110,6 +118,11 @@ internal sealed class UnidadDeTrabajoEnMemoria : IUnitOfWork
         if (ChocarAlGuardar)
         {
             ChocarAlGuardar = false;
+
+            // Se limpia antes de llamarlo: el callback puede programar otro choque
+            var alChocar = AlChocar;
+            AlChocar = null;
+            alChocar?.Invoke();
             return Task.FromResult(false);
         }
 

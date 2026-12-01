@@ -17,8 +17,17 @@ internal sealed class PuntosRutaEnMemoria : IPuntoRutaRepository
     public Task<PaginaDe<PuntoRuta>> GetPaginaByViajeAsync(Guid viajeId, Paginacion pagina, CancellationToken cancellationToken = default)
         => throw NoImplementado.En(nameof(PuntosRutaEnMemoria), nameof(GetPaginaByViajeAsync));
 
-    public Task<HashSet<DateTime>> GetTimestampsByViajeAsync(Guid viajeId, CancellationToken cancellationToken = default)
-        => Task.FromResult(Puntos.Where(p => p.ViajeId == viajeId).Select(p => p.TimestampCaptura).ToHashSet());
+    /// <summary>Rangos consultados (para revisar que no se lea toda la ruta).</summary>
+    public List<(DateTime Desde, DateTime Hasta)> RangosLeidos { get; } = [];
+
+    public Task<HashSet<DateTime>> GetTimestampsByViajeAsync(Guid viajeId, DateTime desde, DateTime hasta, CancellationToken cancellationToken = default)
+    {
+        RangosLeidos.Add((desde, hasta));
+        return Task.FromResult(Puntos
+            .Where(p => p.ViajeId == viajeId && p.TimestampCaptura >= desde && p.TimestampCaptura <= hasta)
+            .Select(p => p.TimestampCaptura)
+            .ToHashSet());
+    }
 
     public Task AddRangeAsync(IEnumerable<PuntoRuta> puntos, CancellationToken cancellationToken = default)
     {

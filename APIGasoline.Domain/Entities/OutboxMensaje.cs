@@ -26,7 +26,11 @@ public class OutboxMensaje
     {
     }
 
-    public static OutboxMensaje Crear(Guid empresaId, string tipo, Guid agregadoId, string payload, DateTime ahora)
+    /// <param name="procesarDesde">
+    /// Cuándo puede tomarlo el worker (null = de inmediato). Sirve para juntar varios avisos del mismo registro
+    /// en uno solo (por ejemplo, los lotes GPS de una sincronización, H-04).
+    /// </param>
+    public static OutboxMensaje Crear(Guid empresaId, string tipo, Guid agregadoId, string payload, DateTime ahora, DateTime? procesarDesde = null)
     {
         if (empresaId == Guid.Empty)
             throw new DomainException("El id de la empresa es obligatorio.");
@@ -48,6 +52,9 @@ public class OutboxMensaje
         if (ahora == default)
             throw new DomainException("La fecha de creación es obligatoria.");
 
+        if (procesarDesde < ahora)
+            throw new DomainException("El mensaje no se puede programar antes de su creación.");
+
         return new OutboxMensaje
         {
             EmpresaId = empresaId,
@@ -55,7 +62,7 @@ public class OutboxMensaje
             AgregadoId = agregadoId,
             Payload = payload,
             Estado = EstadoOutbox.Pendiente,
-            ProximoIntento = ahora,
+            ProximoIntento = procesarDesde ?? ahora,
             FechaCreacion = ahora
         };
     }

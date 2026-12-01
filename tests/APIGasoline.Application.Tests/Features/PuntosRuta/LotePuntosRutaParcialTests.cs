@@ -1,4 +1,5 @@
-﻿using APIGasoline.Application.Features.PuntosRuta.Commands;
+﻿using APIGasoline.Application.Common.Outbox;
+using APIGasoline.Application.Features.PuntosRuta.Commands;
 using APIGasoline.Application.Features.PuntosRuta.DTOs;
 using APIGasoline.Application.Tests.EnMemoria;
 using APIGasoline.Application.Tests.Features.Auth;
@@ -79,7 +80,7 @@ public class LotePuntosRutaParcialTests
     }
 
     private Task<LotePuntosRutaResultadoDto> Registrar(params PuntoRutaNuevoDto[] puntos)
-        => new RegistrarLotePuntosRutaCommandHandler(_uow, new RelojFijo(Fin.AddHours(3)), _publicador, _operador)
+        => new RegistrarLotePuntosRutaCommandHandler(_uow, new RelojFijo(Fin.AddHours(3)), _publicador, _operador, new EsperaInstantanea(), new OutboxSettings { Habilitado = false })
             .Handle(new RegistrarLotePuntosRutaCommand(_viaje.ViajeId, puntos), CancellationToken.None);
 
     private static PuntoRutaNuevoDto Punto(DateTime momento) => new(16.75m, -93.12m, momento, 5m);

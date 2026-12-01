@@ -17,6 +17,12 @@ public class OutboxSettings
     /// <summary>Si el worker se cae a la mitad, después de este tiempo otro vuelve a tomar el mensaje.</summary>
     public int BloqueoSegundos { get; set; } = 120;
 
+    /// <summary>
+    /// H-04: segundos que espera el recálculo de la ruta de un viaje cerrado al que le llegan puntos GPS tarde.
+    /// Los lotes que llegan en ese lapso (una sincronización completa) se juntan en un solo recálculo.
+    /// </summary>
+    public int RetrasoRutaSegundos { get; set; } = 15;
+
     public void Validar()
     {
         if (IntervaloSegundos is < 1 or > 3600)
@@ -27,5 +33,8 @@ public class OutboxSettings
 
         if (BloqueoSegundos is < 10 or > 3600)
             throw new InvalidOperationException("Outbox:BloqueoSegundos debe estar entre 10 y 3600.");
+
+        if (RetrasoRutaSegundos is < 0 or > 600)
+            throw new InvalidOperationException("Outbox:RetrasoRutaSegundos debe estar entre 0 y 600.");
     }
 }

@@ -51,6 +51,11 @@ public class OutboxMensajeRepository : IOutboxMensajeRepository
                 """)
             .ToListAsync(cancellationToken);
 
+    public Task<bool> ExistePendienteAsync(string tipo, Guid agregadoId, CancellationToken cancellationToken = default)
+        => _context.OutboxMensajes.AnyAsync(
+            m => m.Tipo == tipo && m.AgregadoId == agregadoId && m.Estado == EstadoOutbox.Pendiente,
+            cancellationToken);
+
     public async Task AddAsync(OutboxMensaje mensaje, CancellationToken cancellationToken = default)
         => await _context.OutboxMensajes.AddAsync(mensaje, cancellationToken);
 }

@@ -63,8 +63,17 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y l
   - Job nuevo `imagen`: construye la imagen, revisa que no corra como root y la escanea con Trivy (falla con vulnerabilidades críticas que ya tienen parche).
   - `.github/dependabot.yml` para NuGet, acciones y la imagen base (sin subir de mayor a AutoMapper ni a MediatR, H-36).
 
+#### Fase 6: costo de la ruta GPS (H-04, H-33, H-28)
+
+- **Deduplicar un lote GPS lee solo su rango (H-04).** Antes cada lote cargaba TODOS los momentos de captura del viaje (unas 28 800 filas en 8 h a 1 punto por segundo), en cada reintento. Ahora lee solo los puntos guardados entre el primer y el último momento del lote, con el índice único (viaje, momento).
+- **La ruta de un viaje cerrado se recalcula en segundo plano, una vez por sincronización (H-04).** Antes, cada lote que llegaba después de cerrar el viaje recalculaba la ruta completa (distancia, Douglas-Peucker, polilínea) dentro de la petición, y el costo de una sincronización crecía de forma cuadrática. Ahora cada lote programa en el outbox un mensaje `ruta.procesar` para `Outbox:RetrasoRutaSegundos` después (15 por defecto), salvo que ya haya uno esperando. Se guarda en la misma transacción que los puntos, y el worker lo procesa en su propio scope. Con el worker apagado se recalcula como antes.
+- **`punto_ruta` sin índices redundantes (H-33).** La migración `PuntoRutaSinIndicesRedundantes` quita `ix_punto_ruta_empresa_id` (lo cubre `ix_punto_ruta_empresa_id_viaje_id`) y `uq_punto_ruta_empresa_id_punto_ruta_id` (ninguna tabla apunta a un punto GPS).
+- **Espera entre reintentos inyectable (H-28).** El lote GPS ya no usa `Task.Delay` ni `Random.Shared` directamente: `IEsperaReintentos` (Infrastructure: 50, 100, 200 ms con azar). Las pruebas la reemplazan por una que no espera.
+- `OutboxMensaje.Crear` acepta `procesarDesde`; `IOutboxMensajeRepository.ExistePendienteAsync`; `IPuntoRutaRepository.GetTimestampsByViajeAsync` recibe el rango.
+
 #### Pruebas
 
+- `CostoLoteGpsTests` (rango leído, un solo recálculo por sincronización, reintentos sin esperar) y `ProcesadorOutboxRutaTests`.
 - `ValidacionProduccionTests` y `SaludSinBaseDatosTests` (sin Docker); `SaludTests` revisa `baseDatos`.
 - `LotePuntosRutaParcialTests`, `CarrosOfflineTests`, `CrearSolicitudOfflineTests`, `ReservaVigenteAlRegistrarViajeTests` y pruebas de dominio de `PermitiaIniciarViajeEn` y de los UUID del teléfono.
 - Refresh: reintento dentro de la gracia, llaves perdidas, usuario desactivado durante el reintento, choque de dos renovaciones y códigos de los 401 (`RefrescarSesionCommandTests`); `SesionUsuarioTests`; `CambiarPasswordTests`; `CifradoTokensTests` (sin Docker) y `RefreshReintentoTests` (integración).

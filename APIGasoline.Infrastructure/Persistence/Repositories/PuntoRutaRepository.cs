@@ -30,11 +30,12 @@ public class PuntoRutaRepository : IPuntoRutaRepository
             .OrderBy(p => p.TimestampCaptura)
             .ThenBy(p => p.PuntoRutaId);
 
-    public async Task<HashSet<DateTime>> GetTimestampsByViajeAsync(Guid viajeId, CancellationToken cancellationToken = default)
+    public async Task<HashSet<DateTime>> GetTimestampsByViajeAsync(Guid viajeId, DateTime desde, DateTime hasta, CancellationToken cancellationToken = default)
     {
+        // Usa el índice único (viaje_id, timestamp_captura): lee solo el rango del lote
         var timestamps = await _context.PuntosRuta
             .AsNoTracking()
-            .Where(p => p.ViajeId == viajeId)
+            .Where(p => p.ViajeId == viajeId && p.TimestampCaptura >= desde && p.TimestampCaptura <= hasta)
             .Select(p => p.TimestampCaptura)
             .ToListAsync(cancellationToken);
 

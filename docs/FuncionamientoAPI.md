@@ -274,7 +274,7 @@ La sesión dura un mes sin bajar la seguridad porque se usan **dos tokens**:
 
 | Método | Ruta | Privilegio | Qué hace |
 |---|---|---|---|
-| POST | `/api/viajes/{id}/puntos-ruta` | `viaje.registrar` | Lote de hasta 1000 puntos. Se puede reenviar sin duplicar; descarta los que caen en una pausa y los que caen fuera del periodo del viaje (con 5 min de tolerancia) en lugar de rechazar el lote. La respuesta cuenta `insertados`, `duplicados`, `enPausa` y `fueraDeVentana`. Coordenadas inválidas: `400`. |
+| POST | `/api/viajes/{id}/puntos-ruta` | `viaje.registrar` | Lote de hasta 1000 puntos. Si el viaje ya está cerrado, la ruta procesada se recalcula en segundo plano unos segundos después (sección 5.7). Se puede reenviar sin duplicar; descarta los que caen en una pausa y los que caen fuera del periodo del viaje (con 5 min de tolerancia) en lugar de rechazar el lote. La respuesta cuenta `insertados`, `duplicados`, `enPausa` y `fueraDeVentana`. Coordenadas inválidas: `400`. |
 | GET | `/api/viajes/{id}/puntos-ruta` | `viaje.ver_detalle`, `viaje.registrar` | Ruta cruda en orden de captura. |
 | GET | `/api/viajes/{id}/puntos-ruta/gpx` | `viaje.ver_detalle`, `viaje.registrar` | La misma ruta como archivo GPX (hora en UTC), para compararla con Strava, GPX Studio o Google Earth. |
 | GET | `/api/puntos-ruta/{id}` | `viaje.ver_detalle`, `viaje.registrar` | Un punto. |
@@ -466,6 +466,8 @@ Operador                         API                                  Supervisor
 3. Los mensajes fallidos se reintentan con `POST /outbox/{id}/reintentar`.
 4. La bandeja siempre está disponible con `GET /notificaciones`, aunque el push no llegue.
 
+El mismo worker recalcula la ruta procesada cuando llegan puntos GPS a un viaje ya cerrado (H-04, tipo `ruta.procesar`). Cada lote programa un recálculo para `Outbox:RetrasoRutaSegundos` después, salvo que ya haya uno esperando, así que una sincronización completa se recalcula una sola vez y fuera de la petición HTTP. Mientras tanto, `GET …/ruta-procesada` devuelve el cálculo anterior. Si el worker está apagado (`Outbox:Habilitado = false`), la ruta se recalcula dentro de la petición, como antes.
+
 ---
 
 ## 6. Procesos en segundo plano
@@ -508,7 +510,7 @@ Operador                         API                                  Supervisor
 | `Sesiones` | Refresh token: `RefreshDias` (30), `RefreshMaxDias` (90), `GraciaReusoSegundos` (30), `MaxSesionesPorUsuario` (10), `DirectorioLlaves` (carpeta persistente para las llaves de Data Protection que cifran el refresh vigente; vacío = la de ASP.NET) y limpieza (`LimpiezaHabilitada`, `LimpiezaIntervaloHoras`, `LimpiezaRetencionDias`). |
 | `LimiteAuth` | Límite por IP: `LoginPorMinuto` (10), `RefreshPorMinuto` (60). `Habilitado: false` para pruebas de carga. |
 | `Minio` | Endpoint, credenciales y bucket de archivos. |
-| `Outbox` | Intervalo, tamaño de lote y bloqueo del worker. |
+| `Outbox` | Intervalo, tamaño de lote y bloqueo del worker; `RetrasoRutaSegundos` (15): cuánto espera el recálculo de la ruta de un viaje cerrado para juntar los lotes GPS de una sincronización. |
 | `Push` | Proveedor `NoOp` (simulado) o `Firebase`, con su archivo de credenciales. |
 | `Seguridad` | `SembrarAlIniciar`, `AdminEmail` y `AdminPassword` del administrador inicial; `SembrarDemo` (solo Development) crea las empresas demo. |
 

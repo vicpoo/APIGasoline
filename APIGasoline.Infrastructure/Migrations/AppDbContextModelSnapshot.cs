@@ -982,13 +982,6 @@ namespace APIGasoline.Infrastructure.Migrations
 
                     b.HasKey("PuntoRutaId");
 
-                    b.HasIndex("EmpresaId")
-                        .HasDatabaseName("ix_punto_ruta_empresa_id");
-
-                    b.HasIndex("EmpresaId", "PuntoRutaId")
-                        .IsUnique()
-                        .HasDatabaseName("uq_punto_ruta_empresa_id_punto_ruta_id");
-
                     b.HasIndex("EmpresaId", "ViajeId")
                         .HasDatabaseName("ix_punto_ruta_empresa_id_viaje_id");
 

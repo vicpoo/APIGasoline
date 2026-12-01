@@ -56,3 +56,15 @@ internal sealed class HasherFalso : IPasswordHasher
 
     public bool Verify(string password, string passwordHash) => passwordHash == Hash(password);
 }
+
+/// <summary>Reintentos sin esperar: anota cada espera pedida.</summary>
+internal sealed class EsperaInstantanea : IEsperaReintentos
+{
+    public List<int> Intentos { get; } = [];
+
+    public Task EsperarAsync(int intento, CancellationToken cancellationToken)
+    {
+        Intentos.Add(intento);
+        return Task.CompletedTask;
+    }
+}

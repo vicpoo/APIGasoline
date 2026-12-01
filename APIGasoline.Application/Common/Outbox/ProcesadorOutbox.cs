@@ -1,13 +1,20 @@
-﻿using APIGasoline.Application.Common.Interfaces;
+﻿using APIGasoline.Application.Common.Exceptions;
+using APIGasoline.Application.Common.Interfaces;
+using APIGasoline.Application.Features.RutasProcesadas.Commands;
+using APIGasoline.Application.Features.RutasProcesadas.Common;
 using APIGasoline.Domain.Entities;
+using APIGasoline.Domain.Exceptions;
 using APIGasoline.Domain.Interfaces;
 using APIGasoline.Domain.Outbox;
+using MediatR;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
 namespace APIGasoline.Application.Common.Outbox;
 
 /// <summary>
-/// Una vuelta del worker: aparta un lote de mensajes pendientes, los envía y guarda el resultado de cada uno.
+/// Una vuelta del worker: aparta un lote de mensajes pendientes, los procesa y guarda el resultado de cada uno.
+/// Tipos: notificaciones push y (H-04) el recálculo de la ruta de un viaje cerrado.
 /// </summary>
 public class ProcesadorOutbox
 {
@@ -15,6 +22,7 @@ public class ProcesadorOutbox
     private readonly IPushNotificationService _push;
     private readonly IDateTimeProvider _dateTime;
     private readonly OutboxSettings _settings;
+    private readonly IServiceScopeFactory _scopes;
     private readonly ILogger<ProcesadorOutbox> _logger;
 
     public ProcesadorOutbox(
@@ -22,12 +30,14 @@ public class ProcesadorOutbox
         IPushNotificationService push,
         IDateTimeProvider dateTime,
         OutboxSettings settings,
+        IServiceScopeFactory scopes,
         ILogger<ProcesadorOutbox> logger)
     {
         _unitOfWork = unitOfWork;
         _push = push;
         _dateTime = dateTime;
         _settings = settings;
+        _scopes = scopes;
         _logger = logger;
     }
 
@@ -74,45 +84,20 @@ public class ProcesadorOutbox
     {
         try
         {
-            if (mensaje.Tipo != TiposOutbox.NotificacionPush)
+            switch (mensaje.Tipo)
             {
-                mensaje.RegistrarFallo($"Tipo de mensaje desconocido: {mensaje.Tipo}.", _dateTime.Now);
-                return;
+                case TiposOutbox.NotificacionPush:
+                    await EnviarPushAsync(mensaje, cancellationToken);
+                    break;
+
+                case TiposOutbox.ProcesarRuta:
+                    await ProcesarRutaAsync(mensaje, cancellationToken);
+                    break;
+
+                default:
+                    mensaje.RegistrarFallo($"Tipo de mensaje desconocido: {mensaje.Tipo}.", _dateTime.Now);
+                    break;
             }
-
-            var payload = MensajesPush.Leer(mensaje.Payload);
-            var dispositivos = await _unitOfWork.Dispositivos.GetActivosByEmpleadoAsync(payload.EmpleadoDestinatarioId, cancellationToken);
-
-            if (dispositivos.Count == 0)
-            {
-                // La notificación sigue en la bandeja de la app; solo no hay a qué celular mandarla
-                mensaje.MarcarEnviado(_dateTime.Now, "Sin dispositivos activos.");
-                return;
-            }
-
-            var resultado = await _push.EnviarAsync(
-                new MensajePush(
-                    dispositivos.Select(d => d.TokenFcm).ToList(),
-                    payload.Titulo,
-                    payload.Cuerpo,
-                    MensajesPush.Datos(payload)),
-                cancellationToken);
-
-            var ahora = _dateTime.Now;
-            var invalidos = resultado.TokensInvalidos.ToHashSet();
-
-            foreach (var dispositivo in dispositivos)
-            {
-                if (invalidos.Contains(dispositivo.TokenFcm))
-                    dispositivo.Desactivar();
-                else if (resultado.Error is null)
-                    dispositivo.RegistrarUso(ahora);
-            }
-
-            if (resultado.Error is not null)
-                mensaje.RegistrarFallo(resultado.Error, ahora);
-            else
-                mensaje.MarcarEnviado(ahora, resultado.Enviados == 0 ? "Ningún token válido." : null);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -121,8 +106,65 @@ public class ProcesadorOutbox
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "No se pudo enviar el mensaje del outbox {OutboxMensajeId}.", mensaje.OutboxMensajeId);
+            _logger.LogWarning(ex, "No se pudo procesar el mensaje del outbox {OutboxMensajeId} ({Tipo}).", mensaje.OutboxMensajeId, mensaje.Tipo);
             mensaje.RegistrarFallo(ex.Message, _dateTime.Now);
         }
+    }
+
+    /// <summary>
+    /// H-04: recalcula la ruta en un scope propio (otro DbContext): si el cálculo falla a la mitad, sus cambios
+    /// no se mezclan con el estado del mensaje. Un viaje que ya no existe o que se reabrió no se reintenta.
+    /// </summary>
+    private async Task ProcesarRutaAsync(OutboxMensaje mensaje, CancellationToken cancellationToken)
+    {
+        var viajeId = ProgramacionRuta.LeerViajeId(mensaje.Payload);
+
+        try
+        {
+            using var scope = _scopes.CreateScope();
+            await scope.ServiceProvider.GetRequiredService<ISender>().Send(new ProcesarRutaViajeCommand(viajeId), cancellationToken);
+            mensaje.MarcarEnviado(_dateTime.Now);
+        }
+        catch (Exception ex) when (ex is NotFoundException or DomainException or BadRequestException)
+        {
+            mensaje.MarcarEnviado(_dateTime.Now, $"Sin recalcular: {ex.Message}");
+        }
+    }
+
+    private async Task EnviarPushAsync(OutboxMensaje mensaje, CancellationToken cancellationToken)
+    {
+        var payload = MensajesPush.Leer(mensaje.Payload);
+        var dispositivos = await _unitOfWork.Dispositivos.GetActivosByEmpleadoAsync(payload.EmpleadoDestinatarioId, cancellationToken);
+
+        if (dispositivos.Count == 0)
+        {
+            // La notificación sigue en la bandeja de la app; solo no hay a qué celular mandarla
+            mensaje.MarcarEnviado(_dateTime.Now, "Sin dispositivos activos.");
+            return;
+        }
+
+        var resultado = await _push.EnviarAsync(
+            new MensajePush(
+                dispositivos.Select(d => d.TokenFcm).ToList(),
+                payload.Titulo,
+                payload.Cuerpo,
+                MensajesPush.Datos(payload)),
+            cancellationToken);
+
+        var ahora = _dateTime.Now;
+        var invalidos = resultado.TokensInvalidos.ToHashSet();
+
+        foreach (var dispositivo in dispositivos)
+        {
+            if (invalidos.Contains(dispositivo.TokenFcm))
+                dispositivo.Desactivar();
+            else if (resultado.Error is null)
+                dispositivo.RegistrarUso(ahora);
+        }
+
+        if (resultado.Error is not null)
+            mensaje.RegistrarFallo(resultado.Error, ahora);
+        else
+            mensaje.MarcarEnviado(ahora, resultado.Enviados == 0 ? "Ningún token válido." : null);
     }
 }

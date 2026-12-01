@@ -50,6 +50,7 @@ public static class DependencyInjection
         // Migraciones: con "ConnectionStrings:Migraciones" usan su propio login (F013); si no, el de la API
         services.AddScoped<IMigradorBaseDatos>(sp => new MigradorBaseDatos(sp.GetRequiredService<AppDbContext>(), connectionStringMigraciones));
         services.AddSingleton<IDateTimeProvider, DateTimeProvider>();
+        services.AddSingleton<IEsperaReintentos, EsperaReintentosExponencial>();
 
         // Seguridad
         jwtSettings.Validar();

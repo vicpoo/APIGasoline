@@ -1,5 +1,7 @@
 ﻿using APIGasoline.Application.Common.Exceptions;
 using APIGasoline.Application.Common.Interfaces;
+using APIGasoline.Application.Common.Outbox;
+using APIGasoline.Application.Features.RutasProcesadas.Common;
 using APIGasoline.Application.Features.PuntosRuta.Common;
 using APIGasoline.Application.Features.Viajes.Common;
 using APIGasoline.Application.Features.PuntosRuta.DTOs;
@@ -28,6 +30,9 @@ namespace APIGasoline.Application.Features.PuntosRuta.Commands;
 ///   grabando sin red, o con el reloj del teléfono adelantado; los demás puntos del lote no se pierden.
 /// - Los puntos que caen dentro de una pausa del viaje se descartan (la app apaga el GPS en pausa;
 ///   esto es solo la red de seguridad para que la ruta no cuente el tiempo detenido).
+/// - Costo por lote (H-04): para deduplicar se leen solo los puntos del viaje en el rango de fechas del lote
+///   (no toda la ruta). Si el viaje ya está cerrado, el recálculo de la ruta se programa en el outbox y se
+///   guarda junto con los puntos; el worker lo corre una vez para todos los lotes de la sincronización.
 /// </summary>
 public sealed record RegistrarLotePuntosRutaCommand(
     Guid ViajeId,
@@ -44,13 +49,23 @@ public sealed class RegistrarLotePuntosRutaCommandHandler : ICommandHandler<Regi
     private readonly IDateTimeProvider _dateTime;
     private readonly IPublisher _publisher;
     private readonly IUsuarioActual _usuarioActual;
+    private readonly IEsperaReintentos _espera;
+    private readonly OutboxSettings _outbox;
 
-    public RegistrarLotePuntosRutaCommandHandler(IUnitOfWork unitOfWork, IDateTimeProvider dateTime, IPublisher publisher, IUsuarioActual usuarioActual)
+    public RegistrarLotePuntosRutaCommandHandler(
+        IUnitOfWork unitOfWork,
+        IDateTimeProvider dateTime,
+        IPublisher publisher,
+        IUsuarioActual usuarioActual,
+        IEsperaReintentos espera,
+        OutboxSettings outbox)
     {
         _unitOfWork = unitOfWork;
         _dateTime = dateTime;
         _publisher = publisher;
         _usuarioActual = usuarioActual;
+        _espera = espera;
+        _outbox = outbox;
     }
 
     public async Task<LotePuntosRutaResultadoDto> Handle(RegistrarLotePuntosRutaCommand request, CancellationToken cancellationToken)
@@ -98,15 +113,19 @@ public sealed class RegistrarLotePuntosRutaCommandHandler : ICommandHandler<Regi
         var fueraDePausa = puntos.Where(p => !pausas.Any(pausa => pausa.Contiene(p.TimestampCaptura))).ToList();
         var enPausa = puntos.Count - fueraDePausa.Count;
 
-        var nuevos = await GuardarNuevosAsync(viaje.ViajeId, fueraDePausa, cancellationToken);
+        // Puntos que llegan después de cerrar el viaje (sincronización offline): con el worker del outbox
+        // encendido, la ruta se recalcula en segundo plano, una vez por sincronización (H-04)
+        var programarRuta = !viaje.EstaEnCurso && _outbox.Habilitado;
+
+        var nuevos = await GuardarNuevosAsync(viaje, fueraDePausa, programarRuta, ahora, cancellationToken);
 
         if (nuevos.Count > 0)
         {
-            // Puntos que llegan después de cerrar el viaje (por ejemplo, sincronización offline)
-            if (!viaje.EstaEnCurso)
+            // Sin worker (pruebas, herramientas): se recalcula aquí mismo, como antes
+            if (!viaje.EstaEnCurso && !programarRuta)
                 await _publisher.Publish(new RutaViajeModificadaNotification(viaje.ViajeId), cancellationToken);
             // Viaje en curso: con los puntos nuevos se pueden ubicar cargas que llegaron sin GPS
-            else
+            else if (viaje.EstaEnCurso)
                 await _publisher.Publish(new UbicacionCargasPendienteNotification(viaje.ViajeId), cancellationToken);
         }
 
@@ -124,11 +143,23 @@ public sealed class RegistrarLotePuntosRutaCommandHandler : ICommandHandler<Regi
     /// (índice único o interbloqueo de SQL Server), vuelve a leer y lo intenta otra vez solo con los
     /// que siguen faltando. Entre intentos espera un poco más cada vez para no volver a chocar.
     /// </summary>
-    private async Task<IReadOnlyList<PuntoRuta>> GuardarNuevosAsync(Guid viajeId, IReadOnlyList<PuntoRuta> candidatos, CancellationToken cancellationToken)
+    private async Task<IReadOnlyList<PuntoRuta>> GuardarNuevosAsync(
+        Viaje viaje,
+        IReadOnlyList<PuntoRuta> candidatos,
+        bool programarRuta,
+        DateTime ahora,
+        CancellationToken cancellationToken)
     {
+        if (candidatos.Count == 0)
+            return [];
+
+        // H-04: solo hace falta saber qué hay guardado en el rango del lote
+        var desde = candidatos.Min(p => p.TimestampCaptura);
+        var hasta = candidatos.Max(p => p.TimestampCaptura);
+
         for (var intento = 1; intento <= MaxIntentosGuardar; intento++)
         {
-            var existentes = await _unitOfWork.PuntosRuta.GetTimestampsByViajeAsync(viajeId, cancellationToken);
+            var existentes = await _unitOfWork.PuntosRuta.GetTimestampsByViajeAsync(viaje.ViajeId, desde, hasta, cancellationToken);
             var nuevos = DeduplicadorPuntosRuta.FiltrarNuevos(candidatos, existentes);
 
             if (nuevos.Count == 0)
@@ -136,18 +167,18 @@ public sealed class RegistrarLotePuntosRutaCommandHandler : ICommandHandler<Regi
 
             await _unitOfWork.PuntosRuta.AddRangeAsync(nuevos, cancellationToken);
 
+            // El recálculo se programa en el mismo guardado: si los puntos no se guardan, tampoco él
+            if (programarRuta)
+                await ProgramacionRuta.ProgramarAsync(_unitOfWork, viaje, ahora, _outbox, cancellationToken);
+
             if (await _unitOfWork.SaveChangesSalvoConcurrenciaAsync(cancellationToken))
                 return nuevos;
 
             if (intento < MaxIntentosGuardar)
-                await Task.Delay(EsperaAntesDe(intento + 1), cancellationToken);
+                await _espera.EsperarAsync(intento + 1, cancellationToken);
         }
 
         throw new ReintentarMasTardeException(
             "El lote de puntos chocó con otro envío simultáneo del mismo viaje. Vuelve a intentarlo en unos segundos.");
     }
-
-    /// <summary>50, 100, 200 ms... con algo de azar para que dos peticiones no reintenten al mismo tiempo.</summary>
-    private static TimeSpan EsperaAntesDe(int intento)
-        => TimeSpan.FromMilliseconds(25 * Math.Pow(2, intento - 1) + Random.Shared.Next(0, 25));
 }
