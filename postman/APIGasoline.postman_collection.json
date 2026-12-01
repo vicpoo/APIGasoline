@@ -2659,7 +2659,7 @@
           ]
         },
         {
-          "name": "10.4 Liberar otra vez (400)",
+          "name": "10.4 Liberar otra vez (reintento: 200)",
           "request": {
             "method": "POST",
             "header": [
@@ -2695,8 +2695,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Código de estado 400', () => pm.response.to.have.status(400));",
-                  "pm.test('Respuesta con formato ProblemDetails', () => { const j = pm.response.json(); pm.expect(j).to.have.property('title'); pm.expect(j).to.have.property('detail'); });"
+                  "pm.test('Un reintento sin fecha responde 200 (H-05)', () => pm.response.to.have.status(200));",
+                  "pm.test('La reserva sigue liberada', () => pm.expect(pm.response.json().estado).to.eql('finalizada'));"
                 ]
               }
             }

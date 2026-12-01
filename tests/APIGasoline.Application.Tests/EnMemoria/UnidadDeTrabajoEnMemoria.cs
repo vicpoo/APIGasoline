@@ -5,7 +5,7 @@ namespace APIGasoline.Application.Tests.EnMemoria;
 /// <summary>
 /// <see cref="IUnitOfWork"/> en memoria y tipado, para probar handlers sin base de datos (H-12).
 /// - Los repositorios que ya tienen versión en memoria están listos (Sesiones, Usuarios, Empleados,
-///   Roles, Privilegios, Viajes).
+///   Roles, Privilegios, Viajes, ViajePausas, Carros, SolicitudesReserva, CambiosEstatusCarro).
 /// - Los demás se asignan en la prueba con una implementación propia; si un handler usa uno que la
 ///   prueba no asignó, falla con un mensaje que dice cuál falta.
 /// Al ser una clase normal (no un proxy), renombrar o cambiar un método de un repositorio rompe la
@@ -19,6 +19,10 @@ internal sealed class UnidadDeTrabajoEnMemoria : IUnitOfWork
     public RolesEnMemoria Roles { get; } = new();
     public PrivilegiosEnMemoria Privilegios { get; } = new();
     public ViajesEnMemoria Viajes { get; } = new();
+    public ViajePausasEnMemoria ViajePausas { get; } = new();
+    public CarrosEnMemoria Carros { get; } = new();
+    public SolicitudesReservaEnMemoria SolicitudesReserva { get; } = new();
+    public CambiosEstatusCarroEnMemoria CambiosEstatusCarro { get; } = new();
 
     public IUsuarioRolRepository? UsuarioRoles { get; set; }
     public IRolPrivilegioRepository? RolPrivilegios { get; set; }
@@ -27,13 +31,9 @@ internal sealed class UnidadDeTrabajoEnMemoria : IUnitOfWork
     public ICorporativoDivisionRepository? CorporativoDivisiones { get; set; }
     public IEmpresaRepository? Empresas { get; set; }
     public ICentroCostoRepository? CentrosCosto { get; set; }
-    public ICarroRepository? Carros { get; set; }
-    public ISolicitudReservaRepository? SolicitudesReserva { get; set; }
-    public IViajePausaRepository? ViajePausas { get; set; }
     public IPuntoRutaRepository? PuntosRuta { get; set; }
     public IRutaProcesadaRepository? RutasProcesadas { get; set; }
     public ICargaCombustibleRepository? CargasCombustible { get; set; }
-    public ICambioEstatusCarroRepository? CambiosEstatusCarro { get; set; }
     public INotificacionRepository? Notificaciones { get; set; }
     public IOutboxMensajeRepository? OutboxMensajes { get; set; }
     public IDispositivoEmpleadoRepository? Dispositivos { get; set; }
@@ -67,14 +67,14 @@ internal sealed class UnidadDeTrabajoEnMemoria : IUnitOfWork
     IEmpresaRepository IUnitOfWork.Empresas => Requerido(Empresas);
     ICentroCostoRepository IUnitOfWork.CentrosCosto => Requerido(CentrosCosto);
     IEmpleadoRepository IUnitOfWork.Empleados => Empleados;
-    ICarroRepository IUnitOfWork.Carros => Requerido(Carros);
-    ISolicitudReservaRepository IUnitOfWork.SolicitudesReserva => Requerido(SolicitudesReserva);
+    ICarroRepository IUnitOfWork.Carros => Carros;
+    ISolicitudReservaRepository IUnitOfWork.SolicitudesReserva => SolicitudesReserva;
     IViajeRepository IUnitOfWork.Viajes => Viajes;
-    IViajePausaRepository IUnitOfWork.ViajePausas => Requerido(ViajePausas);
+    IViajePausaRepository IUnitOfWork.ViajePausas => ViajePausas;
     IPuntoRutaRepository IUnitOfWork.PuntosRuta => Requerido(PuntosRuta);
     IRutaProcesadaRepository IUnitOfWork.RutasProcesadas => Requerido(RutasProcesadas);
     ICargaCombustibleRepository IUnitOfWork.CargasCombustible => Requerido(CargasCombustible);
-    ICambioEstatusCarroRepository IUnitOfWork.CambiosEstatusCarro => Requerido(CambiosEstatusCarro);
+    ICambioEstatusCarroRepository IUnitOfWork.CambiosEstatusCarro => CambiosEstatusCarro;
     INotificacionRepository IUnitOfWork.Notificaciones => Requerido(Notificaciones);
     IOutboxMensajeRepository IUnitOfWork.OutboxMensajes => Requerido(OutboxMensajes);
     IDispositivoEmpleadoRepository IUnitOfWork.Dispositivos => Requerido(Dispositivos);

@@ -108,7 +108,12 @@ public class SolicitudReserva
     public void Finalizar(DateTime fechaLiberacion, string? observaciones = null)
     {
         if (!EstaAprobada)
-            throw new DomainException($"Solo se puede liberar una reserva aprobada (estado actual: {Estado}).");
+        {
+            throw new ConflictoDominioException(
+                $"Solo se puede liberar una reserva aprobada (estado actual: {Estado}).",
+                CodigosDominio.ReservaNoAprobada,
+                new Dictionary<string, object?> { ["estado"] = Estado });
+        }
 
         if (fechaLiberacion == default)
             throw new DomainException("La fecha de liberación es obligatoria.");
@@ -122,6 +127,15 @@ public class SolicitudReserva
         FechaLiberacion = fechaLiberacion;
         ObservacionesLiberacion = observacionesNormalizadas;
     }
+
+    /// <summary>
+    /// H-05: true si la reserva ya se liberó en <paramref name="fechaLiberacion"/> (reintento del mismo "Dejar carro").
+    /// Sin fecha (la API usa la hora en que llega) basta con que ya esté liberada.
+    /// </summary>
+    public bool YaLiberadaCon(DateTime? fechaLiberacion)
+        => Estado == EstadoSolicitudReserva.Finalizada
+           && (fechaLiberacion is null
+               || (FechaLiberacion is { } liberada && Math.Abs((liberada - fechaLiberacion.Value).Ticks) < TimeSpan.TicksPerSecond));
 
     private void ValidarResolucion(Guid empleadoConfirmadorId, string accion)
     {

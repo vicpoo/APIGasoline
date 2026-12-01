@@ -37,7 +37,7 @@ public class ExceptionHandlingMiddleware
         }
         catch (ConflictoDominioException ex)
         {
-            await EscribirAsync(context, StatusCodes.Status409Conflict, "Conflicto", ex.Message, ex.Codigo ?? CodigosError.Conflicto);
+            await EscribirAsync(context, StatusCodes.Status409Conflict, "Conflicto", ex.Message, ex.Codigo ?? CodigosError.Conflicto, ex.Datos);
         }
         catch (DomainException ex)
         {

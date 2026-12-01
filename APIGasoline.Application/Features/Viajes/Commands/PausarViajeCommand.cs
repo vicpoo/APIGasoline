@@ -13,6 +13,8 @@ namespace APIGasoline.Application.Features.Viajes.Commands;
 /// Pone en pausa un viaje en curso (comida, carga de gasolina, espera...).
 /// Si no se manda fecha, se usa la hora actual. Las reglas (en curso, sin otra pausa abierta, fechas)
 /// las valida el dominio en <see cref="Domain.Entities.Viaje.Pausar"/>.
+/// Idempotente (H-05): si la última pausa ya empezó en esa misma fecha (la respuesta anterior se perdió),
+/// responde 200 con el viaje sin crear otra. Otra pausa abierta: 409 YA_EN_PAUSA; viaje cerrado: 409 VIAJE_NO_EN_CURSO.
 /// </summary>
 public sealed record PausarViajeCommand(
     Guid ViajeId,
@@ -53,10 +55,16 @@ public sealed class PausarViajeCommandHandler : ICommandHandler<PausarViajeComma
         var ultimaPausa = await _unitOfWork.ViajePausas.GetUltimaByViajeAsync(viaje.ViajeId, cancellationToken);
         var ahora = _dateTime.Now;
 
-        var pausa = viaje.Pausar(ultimaPausa, request.Fecha ?? ahora, request.Motivo, request.UbicacionLat, request.UbicacionLng);
+        var fecha = request.Fecha ?? ahora;
 
-        await _unitOfWork.ViajePausas.AddAsync(pausa, cancellationToken);
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        // Reintento: la pausa ya se guardó (y quizá ya se reanudó o el viaje ya terminó)
+        if (!viaje.EsLaMismaPausa(ultimaPausa, fecha))
+        {
+            var pausa = viaje.Pausar(ultimaPausa, fecha, request.Motivo, request.UbicacionLat, request.UbicacionLng);
+
+            await _unitOfWork.ViajePausas.AddAsync(pausa, cancellationToken);
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
+        }
 
         var dto = await _mapper.Map<ViajeDto>(viaje).ConUrlsAsync(_storage, cancellationToken);
         return await dto.ConPausasAsync(_unitOfWork, _mapper, ahora, cancellationToken);

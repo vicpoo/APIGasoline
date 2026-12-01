@@ -1,4 +1,6 @@
-﻿namespace APIGasoline.Application.Common.Exceptions;
+﻿using APIGasoline.Domain.Exceptions;
+
+namespace APIGasoline.Application.Common.Exceptions;
 
 /// <summary>
 /// 409. <see cref="Codigo"/> y <see cref="Datos"/> viajan en el ProblemDetails (extensiones "codigo" y los
@@ -39,4 +41,22 @@ public static class CodigosConflicto
     /// aplica. La app descarta su cambio y se queda con el del servidor.
     /// </summary>
     public const string CambioMasReciente = "CAMBIO_MAS_RECIENTE";
+
+    // Conflictos de estado que lanza el dominio (ConflictoDominioException); se repiten aquí para tener
+    // el catálogo completo en un solo lugar.
+
+    /// <summary>Finalizar o interrumpir un viaje ya cerrado de otra forma. Datos: estado.</summary>
+    public const string ViajeYaCerrado = CodigosDominio.ViajeYaCerrado;
+
+    /// <summary>Pausar o reanudar un viaje que ya no está en curso. Datos: estado.</summary>
+    public const string ViajeNoEnCurso = CodigosDominio.ViajeNoEnCurso;
+
+    /// <summary>Pausar con OTRA pausa abierta.</summary>
+    public const string YaEnPausa = CodigosDominio.YaEnPausa;
+
+    /// <summary>Reanudar un viaje que no está en pausa.</summary>
+    public const string NoEnPausa = CodigosDominio.NoEnPausa;
+
+    /// <summary>Liberar una reserva que no está aprobada. Datos: estado.</summary>
+    public const string ReservaNoAprobada = CodigosDominio.ReservaNoAprobada;
 }

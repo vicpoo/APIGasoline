@@ -14,6 +14,8 @@ namespace APIGasoline.Application.Features.Viajes.Commands;
 /// <summary>
 /// Finaliza el viaje, calcula la distancia y actualiza el kilometraje del carro.
 /// Si el viaje estaba en pausa, la pausa se cierra a la hora de fin.
+/// Idempotente (H-01): si el viaje ya está finalizado con la misma fecha de fin y kilometraje (la respuesta
+/// anterior se perdió), responde 200 con el viaje sin cambiar nada. Cerrado de otra forma: 409 VIAJE_YA_CERRADO.
 /// </summary>
 public sealed record FinalizarViajeCommand(
     Guid ViajeId,
@@ -54,6 +56,10 @@ public sealed class FinalizarViajeCommandHandler : ICommandHandler<FinalizarViaj
 
         await AccesoViaje.ValidarOperadorAsync(_usuarioActual, viaje, cancellationToken);
 
+        // Reintento: el cierre ya se guardó pero la respuesta no llegó al teléfono
+        if (viaje.YaFinalizadoCon(request.FechaFin, request.KilometrajeFinal))
+            return await DtoAsync(viaje, cancellationToken);
+
         var carro = await _unitOfWork.Carros.GetByIdAsync(viaje.CarroId, cancellationToken)
             ?? throw new NotFoundException($"No existe un carro con el id {viaje.CarroId}.");
 
@@ -67,6 +73,11 @@ public sealed class FinalizarViajeCommandHandler : ICommandHandler<FinalizarViaj
         // El viaje ya quedó cerrado; procesar la ruta no puede deshacerlo
         await _publisher.Publish(new RutaViajeModificadaNotification(viaje.ViajeId), cancellationToken);
 
+        return await DtoAsync(viaje, cancellationToken);
+    }
+
+    private async Task<ViajeDto> DtoAsync(Domain.Entities.Viaje viaje, CancellationToken cancellationToken)
+    {
         var dto = await _mapper.Map<ViajeDto>(viaje).ConUrlsAsync(_storage, cancellationToken);
         return await dto.ConPausasAsync(_unitOfWork, _mapper, _dateTime.Now, cancellationToken);
     }

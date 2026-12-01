@@ -105,7 +105,7 @@ Todas las respuestas de error usan el mismo formato (`application/problem+json`)
 | 401 | `NO_AUTENTICADO` | Sin sesión, token inválido o credenciales incorrectas. |
 | 403 | `ACCESO_DENEGADO` | Sin el privilegio, o el registro es de otro empleado u otra empresa. El mensaje dice qué privilegio falta. |
 | 404 | `NO_ENCONTRADO` | El registro no existe. |
-| 409 | `CONFLICTO` | Registro en uso o estado que no permite la operación. Los que la app interpreta traen su propio código: `VIAJE_EN_CURSO` (con `viajeId`, `empleadoOperadorId`, `fechaInicio` del otro viaje), `ID_DUPLICADO` (con `id`), `CARGA_MISMA_FECHA` y `CAMBIO_MAS_RECIENTE`. |
+| 409 | `CONFLICTO` | Registro en uso o estado que no permite la operación. Los que la app interpreta traen su propio código: `VIAJE_EN_CURSO` (con `viajeId`, `empleadoOperadorId`, `fechaInicio` del otro viaje), `ID_DUPLICADO` (con `id`), `CARGA_MISMA_FECHA`, `CAMBIO_MAS_RECIENTE` y los de estado de la sección 5.4 (`VIAJE_YA_CERRADO`, `VIAJE_NO_EN_CURSO`, `YA_EN_PAUSA`, `NO_EN_PAUSA`, `RESERVA_NO_APROBADA`, con `estado`). |
 | 409 | `DUPLICADO` | Un índice único rechazó el dato (placas, correo, etc.). |
 | 409 | `MODIFICADO_POR_OTRO` | Dos personas modificaron lo mismo al mismo tiempo. |
 | 413 | `ARCHIVO_DEMASIADO_GRANDE` | El cuerpo de la petición pasa de 6 MB (límite del servidor). Un archivo de más de 5 MB pero de menos de 6 MB responde **400** (lo rechaza la validación del archivo). |
@@ -415,6 +415,16 @@ Operador                         API                                  Supervisor
    4. Finalizar, si el viaje ya terminó.
 3. **Reintentos:** los lotes de puntos se pueden reenviar sin duplicarse. Las pausas se validan juntas: no se enciman y deben caer dentro del viaje.
    El viaje y las cargas usan el UUID que genera el teléfono (`viajeId`, `cargaCombustibleId`): si se pierde la respuesta y la app reenvía, la API regresa el registro existente en lugar de un 409.
+
+   **Reintentos de cambios de estado (H-01, H-05).** Si la app reenvía exactamente el mismo cambio, la API responde `200` con el estado actual y no lo vuelve a aplicar (las fechas se comparan al segundo). Si el registro ya está en otro estado, responde `409` con `codigo` y `estado`; el `400` queda solo para datos inválidos.
+
+   | Endpoint | Se reconoce como reintento si… | 409 si… |
+   |---|---|---|
+   | `POST /api/viajes/{id}/finalizar` | ya está finalizado con la misma `fechaFin` y `kilometrajeFinal` | ya está cerrado de otra forma: `VIAJE_YA_CERRADO` |
+   | `POST /api/viajes/{id}/interrumpir` | ya está interrumpido con el mismo `motivo`, `kilometrajeFinal` y `fechaFin` (sin `fechaFin`: basta motivo y kilometraje) | ya está cerrado de otra forma: `VIAJE_YA_CERRADO` |
+   | `POST /api/viajes/{id}/pausar` | la última pausa empezó en esa `fecha` (aunque ya se haya reanudado o el viaje haya terminado) | hay otra pausa abierta: `YA_EN_PAUSA`; el viaje no está en curso: `VIAJE_NO_EN_CURSO` |
+   | `POST /api/viajes/{id}/reanudar` | la última pausa se cerró en esa `fecha` | no hay pausa abierta: `NO_EN_PAUSA`; el viaje no está en curso: `VIAJE_NO_EN_CURSO` |
+   | `POST /api/solicitudes-reserva/{id}/liberar` | ya está liberada con esa `fechaLiberacion` (o la petición no trae fecha) | la reserva no está aprobada: `RESERVA_NO_APROBADA` |
 4. **Fecha de recepción:** la BD guarda en `fecha_recepcion` cuándo llegó cada registro. Así se sabe cuánto tiempo estuvo sin sincronizar.
 
 ### 5.5 Correcciones (kilometraje y cargas)

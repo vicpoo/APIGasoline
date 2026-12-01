@@ -11,6 +11,8 @@ namespace APIGasoline.Application.Features.Viajes.Commands;
 
 /// <summary>
 /// Reanuda un viaje en pausa (cierra la pausa abierta). Si no se manda fecha, se usa la hora actual.
+/// Idempotente (H-05): si la última pausa ya se cerró en esa misma fecha (la respuesta anterior se perdió),
+/// responde 200 con el viaje. Sin pausa abierta: 409 NO_EN_PAUSA; viaje cerrado: 409 VIAJE_NO_EN_CURSO.
 /// </summary>
 public sealed record ReanudarViajeCommand(Guid ViajeId, DateTime? Fecha) : ICommand<ViajeDto>;
 
@@ -43,12 +45,17 @@ public sealed class ReanudarViajeCommandHandler : ICommandHandler<ReanudarViajeC
 
         await AccesoViaje.ValidarOperadorAsync(_usuarioActual, viaje, cancellationToken);
 
-        var pausaAbierta = await _unitOfWork.ViajePausas.GetAbiertaByViajeAsync(viaje.ViajeId, cancellationToken);
+        // La pausa abierta, si hay, es siempre la más reciente
+        var ultimaPausa = await _unitOfWork.ViajePausas.GetUltimaByViajeAsync(viaje.ViajeId, cancellationToken);
         var ahora = _dateTime.Now;
+        var fecha = request.Fecha ?? ahora;
 
-        viaje.Reanudar(pausaAbierta, request.Fecha ?? ahora);
-
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        // Reintento: la reanudación ya se guardó
+        if (!viaje.YaReanudadoCon(ultimaPausa, fecha))
+        {
+            viaje.Reanudar(ultimaPausa, fecha);
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
+        }
 
         var dto = await _mapper.Map<ViajeDto>(viaje).ConUrlsAsync(_storage, cancellationToken);
         return await dto.ConPausasAsync(_unitOfWork, _mapper, ahora, cancellationToken);

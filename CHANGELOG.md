@@ -15,8 +15,16 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y l
 - **Peticiones canceladas por el cliente (H-18).** Ya no se registran como "Error no controlado" ni intentan escribir un 500 a una conexión cerrada.
 - **`DomainException` acepta un código** y se agrega `ConflictoDominioException` (409) para las reglas que chocan con el estado actual de la entidad. La usan las fases siguientes.
 
+#### Fase 2: cambios de estado idempotentes (H-01, H-05)
+
+- **Finalizar e interrumpir un viaje son idempotentes (H-01).** Si la app reenvía el mismo cierre (misma fecha de fin y kilometraje; en interrumpir también el motivo), la API responde **200** con el viaje y no lo vuelve a aplicar (ni avanza otra vez el kilometraje del carro ni reprocesa la ruta). Si el viaje ya está cerrado de otra forma responde **409 `VIAJE_YA_CERRADO`** con `estado`, en lugar del 400 que dejaba el viaje atascado en el teléfono.
+- **Pausar, reanudar y liberar son idempotentes (H-05).** La misma `fecha` (o, en liberar, la misma `fechaLiberacion` o ninguna) responde **200**. Un estado distinto responde **409** con `YA_EN_PAUSA`, `NO_EN_PAUSA`, `VIAJE_NO_EN_CURSO` o `RESERVA_NO_APROBADA`. El **400** queda solo para datos inválidos (fecha antes del inicio, etc.).
+- **Desvincular una reserva que ya no está aprobada** también responde 409 `RESERVA_NO_APROBADA` (antes 400), porque comparte la regla con liberar.
+- Los datos de un 409 que son enums (por ejemplo `estado`) van como texto en camelCase (`"finalizado"`), igual que en el resto de la API.
+
 #### Pruebas
 
+- `EstadosViajeIdempotentesTests` y `LiberarReservaIdempotenteTests` (handlers con `UnidadDeTrabajoEnMemoria`), pruebas de dominio de los reintentos e `IdempotenciaViajesTests` (integración, requiere Docker).
 - `UnidadDeTrabajoEnMemoria` (H-12): `IUnitOfWork` en memoria y tipado, con repositorios en memoria para sesiones, usuarios, empleados, roles, privilegios y viajes. Reemplaza el `DispatchProxy` con nombres de método como texto: renombrar un método rompe la compilación de la prueba, no su ejecución. `Application` expone sus tipos internos a `APIGasoline.Application.Tests` (`InternalsVisibleTo`).
 - `ExceptionHandlingMiddlewareTests` y `RespuestasDeErrorHttpTests` (carpeta `Errores`): corren sin Docker con `ApiSinBaseDatosFactory`.
 - `ChoqueAlRegistrarViajeTests`.

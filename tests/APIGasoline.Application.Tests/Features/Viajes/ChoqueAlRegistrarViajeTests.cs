@@ -71,9 +71,9 @@ public class ChoqueAlRegistrarViajeTests
     {
         Domain.Interfaces.IUnitOfWork unidad = _uow;
 
-        var ex = Assert.Throws<InvalidOperationException>(() => unidad.Carros);
+        var ex = Assert.Throws<InvalidOperationException>(() => unidad.Empresas);
 
-        Assert.Contains("ICarroRepository", ex.Message);
+        Assert.Contains("IEmpresaRepository", ex.Message);
     }
 
     private Task<Viaje> Resolver(Viaje nuevo)

@@ -228,11 +228,38 @@ public class SolicitudReservaTests
     }
 
     [Fact]
-    public void Finalizar_ReservaPendiente_LanzaDomainException()
+    public void Finalizar_ReservaPendiente_Lanza409ReservaNoAprobada()
     {
         var solicitud = ConstruirSolicitud();
 
-        Assert.Throws<DomainException>(() => solicitud.Finalizar(Fecha));
+        var ex = Assert.Throws<ConflictoDominioException>(() => solicitud.Finalizar(Fecha));
+
+        Assert.Equal(CodigosDominio.ReservaNoAprobada, ex.Codigo);
+        Assert.Equal(EstadoSolicitudReserva.Pendiente, ex.Datos!["estado"]);
+    }
+
+    // --- Reintento de liberar (H-05) ---
+
+    [Fact]
+    public void YaLiberadaCon_LaMismaFechaOSinFecha_EsTrue()
+    {
+        var solicitud = SolicitudAprobada();
+        solicitud.Finalizar(Fecha.AddDays(2));
+
+        Assert.True(solicitud.YaLiberadaCon(Fecha.AddDays(2).AddMilliseconds(200)));
+        Assert.True(solicitud.YaLiberadaCon(null));
+        Assert.False(solicitud.YaLiberadaCon(Fecha.AddDays(3)));
+    }
+
+    [Fact]
+    public void YaLiberadaCon_ReservaAprobadaOCancelada_EsFalse()
+    {
+        var aprobada = SolicitudAprobada();
+        var cancelada = SolicitudAprobada();
+        cancelada.Cancelar(Fecha.AddDays(1));
+
+        Assert.False(aprobada.YaLiberadaCon(null));
+        Assert.False(cancelada.YaLiberadaCon(null));
     }
 
     [Fact]
@@ -256,4 +283,11 @@ public class SolicitudReservaTests
 
     private static SolicitudReserva ConstruirSolicitud(int empresaId = 1, int carroId = 1)
         => SolicitudReserva.Crear(Id(empresaId), Id(carroId), Solicitante, "Visita a cliente");
+
+    private static SolicitudReserva SolicitudAprobada()
+    {
+        var solicitud = ConstruirSolicitud();
+        solicitud.Aprobar(Confirmador, Fecha);
+        return solicitud;
+    }
 }

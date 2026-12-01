@@ -26,7 +26,7 @@ internal sealed record UsuarioActualFalso(Guid? UsuarioId, Guid? SesionId, param
 {
     public bool EstaAutenticado => UsuarioId is not null;
     public Guid? EmpleadoId { get; init; }
-    public Guid? EmpresaId => null;
+    public Guid? EmpresaId { get; init; }
     public IReadOnlyCollection<string> Roles => [];
     public OrigenAuditoria Origen => OrigenAuditoria.Movil;
 

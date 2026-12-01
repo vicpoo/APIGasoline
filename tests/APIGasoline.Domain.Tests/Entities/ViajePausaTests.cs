@@ -31,12 +31,14 @@ public class ViajePausaTests
     }
 
     [Fact]
-    public void Pausar_YaEnPausa_LanzaDomainException()
+    public void Pausar_YaEnPausaDesdeOtraHora_Lanza409YaEnPausa()
     {
         var viaje = ViajeEnCurso();
         var pausa = viaje.Pausar(null, Inicio.AddHours(1), null, null, null);
 
-        Assert.Throws<DomainException>(() => viaje.Pausar(pausa, Inicio.AddHours(2), null, null, null));
+        var ex = Assert.Throws<ConflictoDominioException>(() => viaje.Pausar(pausa, Inicio.AddHours(2), null, null, null));
+
+        Assert.Equal(CodigosDominio.YaEnPausa, ex.Codigo);
     }
 
     [Fact]
@@ -58,12 +60,14 @@ public class ViajePausaTests
     }
 
     [Fact]
-    public void Pausar_ViajeFinalizado_LanzaDomainException()
+    public void Pausar_ViajeFinalizado_Lanza409ViajeNoEnCurso()
     {
         var viaje = ViajeEnCurso();
         viaje.Finalizar(Inicio.AddHours(3), null, null, 1100m);
 
-        Assert.Throws<DomainException>(() => viaje.Pausar(null, Inicio.AddHours(4), null, null, null));
+        var ex = Assert.Throws<ConflictoDominioException>(() => viaje.Pausar(null, Inicio.AddHours(4), null, null, null));
+
+        Assert.Equal(CodigosDominio.ViajeNoEnCurso, ex.Codigo);
     }
 
     [Fact]
@@ -91,11 +95,66 @@ public class ViajePausaTests
     }
 
     [Fact]
-    public void Reanudar_SinPausaAbierta_LanzaDomainException()
+    public void Reanudar_SinPausaAbierta_Lanza409NoEnPausa()
     {
         var viaje = ViajeEnCurso();
 
-        Assert.Throws<DomainException>(() => viaje.Reanudar(null, Inicio.AddHours(1)));
+        var ex = Assert.Throws<ConflictoDominioException>(() => viaje.Reanudar(null, Inicio.AddHours(1)));
+
+        Assert.Equal(CodigosDominio.NoEnPausa, ex.Codigo);
+    }
+
+    [Fact]
+    public void Reanudar_ConLaUltimaPausaYaCerradaEnOtraHora_Lanza409NoEnPausa()
+    {
+        var viaje = ViajeEnCurso();
+        var pausa = viaje.Pausar(null, Inicio.AddHours(1), null, null, null);
+        viaje.Reanudar(pausa, Inicio.AddHours(2));
+
+        var ex = Assert.Throws<ConflictoDominioException>(() => viaje.Reanudar(pausa, Inicio.AddHours(3)));
+
+        Assert.Equal(CodigosDominio.NoEnPausa, ex.Codigo);
+    }
+
+    // --- Reintentos de pausar / reanudar (H-05) ---
+
+    [Fact]
+    public void EsLaMismaPausa_LaUltimaEmpezoEnEsaFecha_EsTrue_AunqueYaSeHayaReanudado()
+    {
+        var viaje = ViajeEnCurso();
+        var pausa = viaje.Pausar(null, Inicio.AddHours(1), null, null, null);
+
+        Assert.True(viaje.EsLaMismaPausa(pausa, Inicio.AddHours(1).AddMilliseconds(300)));
+
+        viaje.Reanudar(pausa, Inicio.AddHours(2));
+        Assert.True(viaje.EsLaMismaPausa(pausa, Inicio.AddHours(1)));
+    }
+
+    [Fact]
+    public void EsLaMismaPausa_OtraFechaSinPausaODeOtroViaje_EsFalse()
+    {
+        var viaje = ViajeEnCurso();
+        var otro = ViajeEnCurso();
+        var pausa = viaje.Pausar(null, Inicio.AddHours(1), null, null, null);
+        var pausaDeOtro = otro.Pausar(null, Inicio.AddHours(1), null, null, null);
+
+        Assert.False(viaje.EsLaMismaPausa(pausa, Inicio.AddHours(1).AddSeconds(5)));
+        Assert.False(viaje.EsLaMismaPausa(null, Inicio.AddHours(1)));
+        Assert.False(viaje.EsLaMismaPausa(pausaDeOtro, Inicio.AddHours(1)));
+    }
+
+    [Fact]
+    public void YaReanudadoCon_LaUltimaPausaSeCerroEnEsaFecha_EsTrue()
+    {
+        var viaje = ViajeEnCurso();
+        var pausa = viaje.Pausar(null, Inicio.AddHours(1), null, null, null);
+
+        Assert.False(viaje.YaReanudadoCon(pausa, Inicio.AddHours(2)));
+
+        viaje.Reanudar(pausa, Inicio.AddHours(2));
+
+        Assert.True(viaje.YaReanudadoCon(pausa, Inicio.AddHours(2)));
+        Assert.False(viaje.YaReanudadoCon(pausa, Inicio.AddHours(3)));
     }
 
     [Fact]

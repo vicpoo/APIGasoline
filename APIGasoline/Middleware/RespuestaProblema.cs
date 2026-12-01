@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using System.Text.Json;
+using Microsoft.AspNetCore.Mvc;
 
 namespace APIGasoline.Middleware;
 
@@ -34,12 +35,19 @@ public static class RespuestaProblema
             {
                 // "codigo" no se puede pisar con los datos del conflicto
                 if (clave != "codigo")
-                    problema.Extensions[clave] = valor;
+                    problema.Extensions[clave] = ComoJson(valor);
             }
         }
 
         return problema;
     }
+
+    /// <summary>
+    /// Los enums van como texto en camelCase ("finalizado"), igual que en el resto de la API: el cuerpo del
+    /// error se escribe con las opciones JSON por defecto, que los mandarían como número.
+    /// </summary>
+    private static object? ComoJson(object? valor)
+        => valor is Enum enumeracion ? JsonNamingPolicy.CamelCase.ConvertName(enumeracion.ToString()) : valor;
 
     /// <summary>
     /// Escribe el problema en la respuesta. Si la respuesta ya empezó a enviarse no se puede cambiar
