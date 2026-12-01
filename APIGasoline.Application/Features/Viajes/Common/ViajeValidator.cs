@@ -7,12 +7,42 @@ using APIGasoline.Domain.Interfaces;
 namespace APIGasoline.Application.Features.Viajes.Common;
 
 /// <summary>
-/// Validaciones contra otras entidades al registrar un viaje (en línea o sincronizado).
-/// Devuelve el carro (rastreado) para poder actualizar su kilometraje.
+/// Validaciones contra otras entidades al registrar un viaje. Devuelven el carro (rastreado) para poder
+/// actualizar su kilometraje.
+/// - <see cref="ValidarInicioEnLineaAsync"/>: "Iniciar viaje" (POST /api/viajes).
+/// - <see cref="ValidarSincronizacionAsync"/>: viaje hecho sin red que llega completo (POST /api/viajes/sincronizar).
+/// La única diferencia: en línea y sin reserva, el carro debe estar disponible ahora. La reserva se valida
+/// igual en los dos por la fecha de inicio del viaje (H-07), porque un "iniciar" también puede llegar tarde
+/// desde la cola del teléfono.
 /// </summary>
 internal static class ViajeValidator
 {
-    public static async Task<Carro> ValidarInicioAsync(IUnitOfWork unitOfWork, Viaje viaje, bool esSincronizacion, CancellationToken cancellationToken)
+    public static async Task<Carro> ValidarInicioEnLineaAsync(IUnitOfWork unitOfWork, Viaje viaje, CancellationToken cancellationToken)
+    {
+        var (carro, solicitud) = await ValidarComunAsync(unitOfWork, viaje, cancellationToken);
+
+        // Sin reserva, el carro debe estar libre
+        if (solicitud is null && !carro.EstaDisponible)
+        {
+            throw new ConflictException(
+                $"El carro {carro.CarroId} no está disponible (estado actual: {carro.Estado}).",
+                CodigosConflicto.CarroNoDisponible,
+                new Dictionary<string, object?> { ["estado"] = carro.Estado });
+        }
+
+        await ValidarSinOtroViajeEnCursoAsync(unitOfWork, viaje, carro, cancellationToken);
+        return carro;
+    }
+
+    public static async Task<Carro> ValidarSincronizacionAsync(IUnitOfWork unitOfWork, Viaje viaje, CancellationToken cancellationToken)
+    {
+        var (carro, _) = await ValidarComunAsync(unitOfWork, viaje, cancellationToken);
+
+        await ValidarSinOtroViajeEnCursoAsync(unitOfWork, viaje, carro, cancellationToken);
+        return carro;
+    }
+
+    private static async Task<(Carro Carro, SolicitudReserva? Solicitud)> ValidarComunAsync(IUnitOfWork unitOfWork, Viaje viaje, CancellationToken cancellationToken)
     {
         if (!await unitOfWork.Empresas.ExistsAsync(viaje.EmpresaId, cancellationToken))
             throw new NotFoundException($"No existe una empresa con el id {viaje.EmpresaId}.");
@@ -29,9 +59,11 @@ internal static class ViajeValidator
         if (operador.EmpresaId != viaje.EmpresaId)
             throw new BadRequestException($"El empleado {operador.EmpleadoId} no pertenece a la empresa {viaje.EmpresaId}.");
 
+        SolicitudReserva? solicitud = null;
+
         if (viaje.SolicitudReservaId is not null)
         {
-            var solicitud = await unitOfWork.SolicitudesReserva.GetByIdAsync(viaje.SolicitudReservaId.Value, cancellationToken)
+            solicitud = await unitOfWork.SolicitudesReserva.GetByIdAsync(viaje.SolicitudReservaId.Value, cancellationToken)
                 ?? throw new NotFoundException($"No existe una solicitud de reserva con el id {viaje.SolicitudReservaId}.");
 
             if (solicitud.CarroId != viaje.CarroId || solicitud.EmpresaId != viaje.EmpresaId)
@@ -40,30 +72,34 @@ internal static class ViajeValidator
             if (solicitud.EmpleadoSolicitanteId != viaje.EmpleadoOperadorId)
                 throw new BadRequestException("El operador del viaje debe ser el empleado que tiene la reserva.");
 
-            // En línea la reserva debe seguir aprobada; un viaje offline pudo hacerse
-            // antes de que la reserva se cancelara, así que también se acepta "cancelada".
-            var estadoValido = solicitud.Estado == EstadoSolicitudReserva.Aprobada
-                || (esSincronizacion && solicitud.Estado == EstadoSolicitudReserva.Cancelada);
-
-            if (!estadoValido)
-                throw new ConflictException($"La solicitud de reserva no está aprobada (estado actual: {solicitud.Estado}).");
-        }
-        else if (!esSincronizacion && !carro.EstaDisponible)
-        {
-            // Sin reserva, el carro debe estar libre
-            throw new ConflictException($"El carro {carro.CarroId} no está disponible (estado actual: {carro.Estado}).");
+            // H-07: aprobada, o liberada / cancelada DESPUÉS de que empezó el viaje (el operador manejaba
+            // sin red mientras un administrador le quitaba el carro: el viaje es real y no se pierde)
+            if (!solicitud.PermitiaIniciarViajeEn(viaje.FechaInicio))
+            {
+                throw new ConflictException(
+                    $"La solicitud de reserva no permitía usar el carro al iniciar el viaje (estado actual: {solicitud.Estado}).",
+                    CodigosConflicto.ReservaNoVigente,
+                    new Dictionary<string, object?>
+                    {
+                        ["solicitudReservaId"] = solicitud.SolicitudReservaId,
+                        ["estado"] = solicitud.Estado
+                    });
+            }
         }
 
         await CentroCostoValidator.ValidarAsync(unitOfWork, viaje.EmpresaId, viaje.CentroCostoId, cancellationToken);
 
+        return (carro, solicitud);
+    }
+
+    private static async Task ValidarSinOtroViajeEnCursoAsync(IUnitOfWork unitOfWork, Viaje viaje, Carro carro, CancellationToken cancellationToken)
+    {
         if (viaje.EstaEnCurso && await unitOfWork.Viajes.GetEnCursoPorCarroAsync(viaje.CarroId, cancellationToken) is { } enCurso)
         {
             // Con el UUID del cliente un reintento ya no llega aquí (se reconoce antes), así que este
             // sí es OTRO viaje. Se mandan sus datos para que la app (o un supervisor) sepa cuál cerrar.
             throw OtroViajeEnCurso(carro, enCurso);
         }
-
-        return carro;
     }
 
     /// <summary>

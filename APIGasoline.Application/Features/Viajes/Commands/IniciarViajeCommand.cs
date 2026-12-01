@@ -79,7 +79,7 @@ public sealed class IniciarViajeCommandHandler : ICommandHandler<IniciarViajeCom
             request.CentroCostoId,
             request.ViajeId);
 
-        var carro = await ViajeValidator.ValidarInicioAsync(_unitOfWork, viaje, esSincronizacion: false, cancellationToken);
+        var carro = await ViajeValidator.ValidarInicioEnLineaAsync(_unitOfWork, viaje, cancellationToken);
 
         await _unitOfWork.Viajes.AddAsync(viaje, cancellationToken);
 

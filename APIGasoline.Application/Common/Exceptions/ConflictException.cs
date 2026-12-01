@@ -42,6 +42,21 @@ public static class CodigosConflicto
     /// </summary>
     public const string CambioMasReciente = "CAMBIO_MAS_RECIENTE";
 
+    /// <summary>H-06: el empleado ya tiene una solicitud pendiente para ese carro. Datos: solicitudReservaId.</summary>
+    public const string SolicitudPendiente = "SOLICITUD_PENDIENTE";
+
+    /// <summary>H-06: ya hay otro carro con esas placas en la empresa. Datos: carroId.</summary>
+    public const string PlacasDuplicadas = "PLACAS_DUPLICADAS";
+
+    /// <summary>
+    /// H-07: la reserva no permitía usar el carro cuando empezó el viaje (no estaba aprobada, o se liberó o
+    /// canceló antes del inicio). Datos: solicitudReservaId, estado.
+    /// </summary>
+    public const string ReservaNoVigente = "RESERVA_NO_VIGENTE";
+
+    /// <summary>Iniciar un viaje sin reserva con el carro ocupado, en mantenimiento o dado de baja. Datos: estado.</summary>
+    public const string CarroNoDisponible = "CARRO_NO_DISPONIBLE";
+
     // Conflictos de estado que lanza el dominio (ConflictoDominioException); se repiten aquí para tener
     // el catálogo completo en un solo lugar.
 

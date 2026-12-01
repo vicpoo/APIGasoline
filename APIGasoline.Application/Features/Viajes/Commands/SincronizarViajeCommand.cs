@@ -117,7 +117,7 @@ public sealed class SincronizarViajeCommandHandler : ICommandHandler<Sincronizar
         // Pausas hechas sin conexión: el dominio valida que caigan dentro del viaje y no se encimen
         var pausas = viaje.RegistrarPausasSincronizadas(request.Pausas ?? []);
 
-        var carro = await ViajeValidator.ValidarInicioAsync(_unitOfWork, viaje, esSincronizacion: true, cancellationToken);
+        var carro = await ViajeValidator.ValidarSincronizacionAsync(_unitOfWork, viaje, cancellationToken);
 
         if (viaje.KilometrajeFinal is not null)
             carro.AvanzarKilometraje(viaje.KilometrajeFinal.Value);

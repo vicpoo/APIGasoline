@@ -387,4 +387,19 @@ public class CarroTests
         decimal kilometraje = 15000m,
         EstadoCarro estado = EstadoCarro.Disponible)
         => Carro.Crear(Id(1), marca, modelo, anio, color, placas, foto, capacidadTanque, kilometraje, AnioActual, estado);
+
+    // --- UUID del teléfono (H-06) ---
+
+    [Fact]
+    public void Crear_ConIdDelTelefono_LoConserva()
+    {
+        var carro = Carro.Crear(Id(1), "Nissan", "NP300", 2023, "Blanco", "DFG-123-A", null, 80m, 15000m, 2026, carroId: Id(55));
+
+        Assert.Equal(Id(55), carro.CarroId);
+    }
+
+    [Fact]
+    public void Crear_ConIdVacio_LanzaDomainException()
+        => Assert.Throws<DomainException>(() =>
+            Carro.Crear(Id(1), "Nissan", "NP300", 2023, "Blanco", "DFG-123-A", null, 80m, 15000m, 2026, carroId: Guid.Empty));
 }

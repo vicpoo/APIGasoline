@@ -56,10 +56,11 @@ public class CarroRepository : ICarroRepository
         => _context.Carros.AnyAsync(c => c.CarroId == carroId, cancellationToken);
 
     // A006: las placas son únicas dentro de cada empresa (índice único empresa_id + placas)
-    public Task<bool> PlacasExistsAsync(Guid empresaId, string placas, Guid? excludeCarroId = null, CancellationToken cancellationToken = default)
-        => _context.Carros.AnyAsync(
-            c => c.EmpresaId == empresaId && c.Placas == placas && (excludeCarroId == null || c.CarroId != excludeCarroId),
-            cancellationToken);
+    public Task<Guid?> GetIdPorPlacasAsync(Guid empresaId, string placas, Guid? excludeCarroId = null, CancellationToken cancellationToken = default)
+        => _context.Carros
+            .Where(c => c.EmpresaId == empresaId && c.Placas == placas && (excludeCarroId == null || c.CarroId != excludeCarroId))
+            .Select(c => (Guid?)c.CarroId)
+            .FirstOrDefaultAsync(cancellationToken);
 
     public async Task AddAsync(Carro carro, CancellationToken cancellationToken = default)
         => await _context.Carros.AddAsync(carro, cancellationToken);

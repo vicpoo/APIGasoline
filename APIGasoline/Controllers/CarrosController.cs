@@ -62,7 +62,8 @@ public class CarrosController : ControllerBase
             request.KilometrajeActual,
             request.Estado,
             request.TipoVehiculo,
-            request.FechaEdicion);
+            request.FechaEdicion,
+            request.CarroId);
 
         var carro = await _sender.Send(command, cancellationToken);
 

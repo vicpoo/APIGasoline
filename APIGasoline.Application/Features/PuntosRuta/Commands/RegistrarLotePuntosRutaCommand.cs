@@ -22,7 +22,10 @@ namespace APIGasoline.Application.Features.PuntosRuta.Commands;
 ///   Si SQL Server elige esta petición como víctima de un interbloqueo (1205) también se vuelve a
 ///   leer y a intentar (N001). Si después de varios intentos sigue chocando responde 503 para que
 ///   la app lo reintente sola (antes respondía 500).
-/// - Todo el lote se guarda en un solo SaveChanges (si un punto es inválido, no se guarda ninguno).
+/// - Todo el lote se guarda en un solo SaveChanges. Un punto con coordenadas inválidas rechaza el lote (400):
+///   es un error de la app. En cambio, un punto con fecha FUERA del periodo del viaje (H-03) solo se descarta
+///   y se cuenta en FueraDeVentana: pasa cuando un supervisor cierra el viaje mientras el teléfono sigue
+///   grabando sin red, o con el reloj del teléfono adelantado; los demás puntos del lote no se pierden.
 /// - Los puntos que caen dentro de una pausa del viaje se descartan (la app apaga el GPS en pausa;
 ///   esto es solo la red de seguridad para que la ruta no cuente el tiempo detenido).
 /// </summary>
@@ -66,6 +69,7 @@ public sealed class RegistrarLotePuntosRutaCommandHandler : ICommandHandler<Regi
 
         var ahora = _dateTime.Now;
         var puntos = new List<PuntoRuta>();
+        var fueraDeVentana = 0;
 
         foreach (var punto in request.Puntos)
         {
@@ -80,10 +84,12 @@ public sealed class RegistrarLotePuntosRutaCommandHandler : ICommandHandler<Regi
                 punto.Altitud,
                 punto.Velocidad);
 
-            // Los puntos deben caer dentro del periodo del viaje (con tolerancia)
+            // Los puntos deben caer dentro del periodo del viaje (con tolerancia); los demás se descartan
             if (!VentanaViaje.Contiene(puntoRuta.TimestampCaptura, viaje.FechaInicio, viaje.FechaFin, ahora))
-                throw new BadRequestException(
-                    $"El punto capturado el {puntoRuta.TimestampCaptura:yyyy-MM-dd HH:mm:ss} está fuera del periodo del viaje.");
+            {
+                fueraDeVentana++;
+                continue;
+            }
 
             puntos.Add(puntoRuta);
         }
@@ -108,8 +114,9 @@ public sealed class RegistrarLotePuntosRutaCommandHandler : ICommandHandler<Regi
             viaje.ViajeId,
             request.Puntos.Count,
             nuevos.Count,
-            request.Puntos.Count - nuevos.Count - enPausa,
-            enPausa);
+            puntos.Count - nuevos.Count - enPausa,
+            enPausa,
+            fueraDeVentana);
     }
 
     /// <summary>

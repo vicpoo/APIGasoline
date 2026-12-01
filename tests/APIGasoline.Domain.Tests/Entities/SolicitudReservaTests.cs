@@ -281,6 +281,61 @@ public class SolicitudReservaTests
         Assert.Throws<DomainException>(() => solicitud.Cancelar(Fecha.AddDays(2)));
     }
 
+    // --- UUID del teléfono (H-06) ---
+
+    [Fact]
+    public void Crear_ConIdDelTelefono_LoConserva()
+    {
+        var solicitud = SolicitudReserva.Crear(Id(1), Id(1), Solicitante, "Visita", Id(77));
+
+        Assert.Equal(Id(77), solicitud.SolicitudReservaId);
+    }
+
+    [Fact]
+    public void Crear_ConIdVacio_LanzaDomainException()
+        => Assert.Throws<DomainException>(() => SolicitudReserva.Crear(Id(1), Id(1), Solicitante, "Visita", Guid.Empty));
+
+    // --- Reserva vigente al iniciar un viaje (H-07) ---
+
+    [Fact]
+    public void PermitiaIniciarViajeEn_Aprobada_EsTrue()
+        => Assert.True(SolicitudAprobada().PermitiaIniciarViajeEn(Fecha.AddDays(5)));
+
+    [Fact]
+    public void PermitiaIniciarViajeEn_LiberadaDespuesDelInicio_EsTrue_YAntes_EsFalse()
+    {
+        var solicitud = SolicitudAprobada();
+        solicitud.Finalizar(Fecha.AddHours(5));
+
+        Assert.True(solicitud.PermitiaIniciarViajeEn(Fecha.AddHours(4)));
+        Assert.False(solicitud.PermitiaIniciarViajeEn(Fecha.AddHours(5)));
+        Assert.False(solicitud.PermitiaIniciarViajeEn(Fecha.AddHours(6)));
+    }
+
+    [Fact]
+    public void PermitiaIniciarViajeEn_CanceladaDespuesDeAprobada_DependeDeLaFecha()
+    {
+        var solicitud = SolicitudAprobada();
+        solicitud.Cancelar(Fecha.AddHours(5));
+
+        Assert.True(solicitud.PermitiaIniciarViajeEn(Fecha.AddHours(4)));
+        Assert.False(solicitud.PermitiaIniciarViajeEn(Fecha.AddHours(6)));
+    }
+
+    [Fact]
+    public void PermitiaIniciarViajeEn_PendienteCanceladaSinAprobarORechazada_EsFalse()
+    {
+        var pendiente = ConstruirSolicitud();
+        var canceladaSinAprobar = ConstruirSolicitud();
+        canceladaSinAprobar.Cancelar(Fecha.AddHours(5));
+        var rechazada = ConstruirSolicitud();
+        rechazada.Rechazar(Confirmador, Fecha, "Sin carros");
+
+        Assert.False(pendiente.PermitiaIniciarViajeEn(Fecha.AddHours(1)));
+        Assert.False(canceladaSinAprobar.PermitiaIniciarViajeEn(Fecha.AddHours(1)));
+        Assert.False(rechazada.PermitiaIniciarViajeEn(Fecha.AddHours(1)));
+    }
+
     private static SolicitudReserva ConstruirSolicitud(int empresaId = 1, int carroId = 1)
         => SolicitudReserva.Crear(Id(empresaId), Id(carroId), Solicitante, "Visita a cliente");
 

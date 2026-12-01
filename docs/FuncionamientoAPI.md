@@ -107,7 +107,7 @@ Todas las respuestas de error usan el mismo formato (`application/problem+json`)
 | 401 | `SESION_INVALIDA`, `SESION_YA_RENOVADA`, `SESION_REVOCADA` | Solo en `/api/auth/refresh` (ver sección 3.1). |
 | 403 | `ACCESO_DENEGADO` | Sin el privilegio, o el registro es de otro empleado u otra empresa. El mensaje dice qué privilegio falta. |
 | 404 | `NO_ENCONTRADO` | El registro no existe. |
-| 409 | `CONFLICTO` | Registro en uso o estado que no permite la operación. Los que la app interpreta traen su propio código: `VIAJE_EN_CURSO` (con `viajeId`, `empleadoOperadorId`, `fechaInicio` del otro viaje), `ID_DUPLICADO` (con `id`), `CARGA_MISMA_FECHA`, `CAMBIO_MAS_RECIENTE` y los de estado de la sección 5.4 (`VIAJE_YA_CERRADO`, `VIAJE_NO_EN_CURSO`, `YA_EN_PAUSA`, `NO_EN_PAUSA`, `RESERVA_NO_APROBADA`, con `estado`). |
+| 409 | `CONFLICTO` | Registro en uso o estado que no permite la operación. Los que la app interpreta traen su propio código: `VIAJE_EN_CURSO` (con `viajeId`, `empleadoOperadorId`, `fechaInicio` del otro viaje), `ID_DUPLICADO` (con `id`), `CARGA_MISMA_FECHA`, `CAMBIO_MAS_RECIENTE`, `SOLICITUD_PENDIENTE` (con `solicitudReservaId`), `PLACAS_DUPLICADAS` (con `carroId`), `RESERVA_NO_VIGENTE` (con `solicitudReservaId` y `estado`), `CARRO_NO_DISPONIBLE` (con `estado`) y los de estado de la sección 5.4 (`VIAJE_YA_CERRADO`, `VIAJE_NO_EN_CURSO`, `YA_EN_PAUSA`, `NO_EN_PAUSA`, `RESERVA_NO_APROBADA`, con `estado`). |
 | 409 | `DUPLICADO` | Un índice único rechazó el dato (placas, correo, etc.). |
 | 409 | `MODIFICADO_POR_OTRO` | Dos personas modificaron lo mismo al mismo tiempo. |
 | 413 | `ARCHIVO_DEMASIADO_GRANDE` | El cuerpo de la petición pasa de 6 MB (límite del servidor). Un archivo de más de 5 MB pero de menos de 6 MB responde **400** (lo rechaza la validación del archivo). |
@@ -218,8 +218,8 @@ La sesión dura un mes sin bajar la seguridad porque se usan **dos tokens**:
 |---|---|---|---|
 | GET | `/api/carros` | `carro.ver` | Lista. Filtros: `?empresaId=`, `?estado=disponible`. |
 | GET | `/api/carros/{id}` | `carro.ver_detalle`, `viaje.registrar` | Detalle de un vehículo. |
-| POST | `/api/carros` | `carro.crear` | Agrega un vehículo. La foto se sube después con `PUT …/foto`. |
-| PUT | `/api/carros/{id}` | `carro.editar` | Edita los datos. |
+| POST | `/api/carros` | `carro.crear` | Agrega un vehículo. La foto se sube después con `PUT …/foto`. Acepta `carroId` (UUID del teléfono): reenviar con el mismo id regresa el carro ya creado. Placas repetidas: `409 PLACAS_DUPLICADAS` con el `carroId` que ya las tiene. |
+| PUT | `/api/carros/{id}` | `carro.editar` | Edita los datos. Un `kilometrajeActual` menor al actual no se aplica (se conserva el actual y se guarda lo demás): el odómetro solo baja corrigiendo un viaje. |
 | PUT | `/api/carros/{id}/foto` | `carro.editar` | Sube o reemplaza la foto (campo `archivo`: jpg, png o webp, máx. 5 MB). |
 | DELETE | `/api/carros/{id}/foto` | `carro.editar` | Quita la foto. |
 | POST | `/api/carros/{id}/baja` | `carro.eliminar` | Lo da de baja sin borrar su historial. No se puede si está en uso. |
@@ -240,7 +240,7 @@ La sesión dura un mes sin bajar la seguridad porque se usan **dos tokens**:
 |---|---|---|---|
 | GET | `/api/solicitudes-reserva` | `solicitud.ver_propias`, `solicitud.ver_todas`, `viaje.registrar` | Lista. Sin `ver_todas`, solo las propias. Filtros: `?carroId=`, `?empleadoSolicitanteId=`, `?estado=`. Cada solicitud trae `solicitante` (nombre y foto) y `carro` (marca, modelo, placas y foto) para la tarjeta. |
 | GET | `/api/solicitudes-reserva/{id}` | mismos | Detalle: `motivoSolicitud`, `solicitante` (nombre, foto y licencia), `carro` (datos, estado y foto) y `confirmador`. |
-| POST | `/api/solicitudes-reserva` | `solicitud.crear` | Envía una solicitud con su `motivo` (obligatorio, máx. 255; requiere licencia registrada). |
+| POST | `/api/solicitudes-reserva` | `solicitud.crear` | Envía una solicitud con su `motivo` (obligatorio, máx. 255; requiere licencia registrada). Acepta `solicitudReservaId` (UUID del teléfono): reenviar con el mismo id regresa la solicitud ya creada. Si ya hay una pendiente del mismo empleado y carro: `409 SOLICITUD_PENDIENTE` con su `solicitudReservaId`. |
 | POST | `/api/solicitudes-reserva/{id}/aprobar` | `solicitud.aprobar` | La aprueba a nombre del empleado del token (`empleadoConfirmadorId` del cuerpo se ignora): ocupa el carro y rechaza las demás pendientes de ese carro. |
 | POST | `/api/solicitudes-reserva/{id}/rechazar` | `solicitud.rechazar` | La rechaza. |
 | POST | `/api/solicitudes-reserva/{id}/cancelar` | `solicitud.crear`, `solicitud.aprobar` | La cancela. Si estaba aprobada, libera el carro. |
@@ -274,7 +274,7 @@ La sesión dura un mes sin bajar la seguridad porque se usan **dos tokens**:
 
 | Método | Ruta | Privilegio | Qué hace |
 |---|---|---|---|
-| POST | `/api/viajes/{id}/puntos-ruta` | `viaje.registrar` | Lote de hasta 1000 puntos. Se puede reenviar sin duplicar; descarta los que caen en una pausa. |
+| POST | `/api/viajes/{id}/puntos-ruta` | `viaje.registrar` | Lote de hasta 1000 puntos. Se puede reenviar sin duplicar; descarta los que caen en una pausa y los que caen fuera del periodo del viaje (con 5 min de tolerancia) en lugar de rechazar el lote. La respuesta cuenta `insertados`, `duplicados`, `enPausa` y `fueraDeVentana`. Coordenadas inválidas: `400`. |
 | GET | `/api/viajes/{id}/puntos-ruta` | `viaje.ver_detalle`, `viaje.registrar` | Ruta cruda en orden de captura. |
 | GET | `/api/viajes/{id}/puntos-ruta/gpx` | `viaje.ver_detalle`, `viaje.registrar` | La misma ruta como archivo GPX (hora en UTC), para compararla con Strava, GPX Studio o Google Earth. |
 | GET | `/api/puntos-ruta/{id}` | `viaje.ver_detalle`, `viaje.registrar` | Un punto. |
@@ -419,7 +419,11 @@ Operador                         API                                  Supervisor
    3. Las cargas.
    4. Finalizar, si el viaje ya terminó.
 3. **Reintentos:** los lotes de puntos se pueden reenviar sin duplicarse. Las pausas se validan juntas: no se enciman y deben caer dentro del viaje.
-   El viaje y las cargas usan el UUID que genera el teléfono (`viajeId`, `cargaCombustibleId`): si se pierde la respuesta y la app reenvía, la API regresa el registro existente en lugar de un 409.
+   El viaje, las cargas, las solicitudes de reserva y los carros usan el UUID que genera el teléfono (`viajeId`, `cargaCombustibleId`, `solicitudReservaId`, `carroId`): si se pierde la respuesta y la app reenvía, la API regresa el registro existente en lugar de un 409. Si el UUID ya es de otro registro: `409 ID_DUPLICADO`.
+
+   **Reserva liberada mientras se manejaba sin red (H-07).** Un viaje (iniciado o sincronizado) se acepta si su reserva está aprobada, o si se liberó o canceló (después de aprobarse) **después** de la `fechaInicio` del viaje. Si la reserva no permitía usar el carro a esa hora: `409 RESERVA_NO_VIGENTE` con `solicitudReservaId` y `estado`. Sin reserva y con el carro ocupado, iniciar en línea responde `409 CARRO_NO_DISPONIBLE`.
+
+   **Puntos GPS fuera del viaje (H-03).** Si un supervisor cierra el viaje mientras el teléfono sigue grabando sin red, o el reloj del teléfono está adelantado, los puntos fuera del periodo se descartan (`fueraDeVentana`) y el resto del lote se guarda.
 
    **Reintentos de cambios de estado (H-01, H-05).** Si la app reenvía exactamente el mismo cambio, la API responde `200` con el estado actual y no lo vuelve a aplicar (las fechas se comparan al segundo). Si el registro ya está en otro estado, responde `409` con `codigo` y `estado`; el `400` queda solo para datos inválidos.
 

@@ -32,8 +32,20 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y l
 - **"Contraseña actual incorrecta" responde 400 `CONTRASENA_INCORRECTA`** en lugar de 401 (H-20), que un cliente con renovación automática tomaba como sesión vencida.
 - **Conflictos de concurrencia sin depender del nombre de la excepción de EF (H-14).** `IUnitOfWork.SaveChangesAsync` lanza `ConflictoDeConcurrenciaException` (Domain) y descarta los cambios pendientes; el refresh ya no compara `GetType().Name`. Sin atrapar, sigue respondiendo `409 MODIFICADO_POR_OTRO`.
 
+#### Fase 4: sincronización offline (H-03, H-06, H-07, H-10)
+
+- **Lote GPS parcial (H-03).** Un punto con fecha fuera del periodo del viaje (más de 5 min antes del inicio o después del fin) ya no rechaza todo el lote con 400: se descarta, se cuenta en el nuevo campo `fueraDeVentana` de la respuesta y los demás puntos se guardan. Pasaba cuando un supervisor cerraba el viaje mientras el teléfono seguía grabando sin red, o con el reloj del teléfono adelantado. Las coordenadas inválidas siguen respondiendo 400.
+- **UUID del teléfono en solicitudes de reserva y carros (H-06).** `POST /api/solicitudes-reserva` acepta `solicitudReservaId` y `POST /api/carros` acepta `carroId` (opcionales, con la misma semántica que `viajeId`): reenviar con el mismo id regresa el registro ya creado; un id de otro registro responde `409 ID_DUPLICADO`.
+  - Sin id, los 409 traen con qué reconciliar: `SOLICITUD_PENDIENTE` con el `solicitudReservaId` de la pendiente y `PLACAS_DUPLICADAS` con el `carroId` que tiene esas placas.
+- **Viaje sin red con la reserva liberada (H-07).** Un viaje se acepta si la reserva se liberó o canceló (después de aprobarse) después de que el viaje empezó. Antes, si un administrador desvinculaba el carro mientras el operador manejaba sin red, el viaje (con sus cargas y su ruta) quedaba bloqueado en el teléfono. Si la reserva no permitía usar el carro a la hora de inicio: `409 RESERVA_NO_VIGENTE`. Una reserva cancelada ANTES del inicio del viaje ahora se rechaza también al sincronizar (antes se aceptaba cualquier cancelada). Sin reserva y con el carro ocupado: `409 CARRO_NO_DISPONIBLE`.
+- **Editar un carro con el odómetro viejo (H-10).** `PUT /api/carros/{id}` con un `kilometrajeActual` menor al actual conserva el actual y aplica lo demás, en lugar de rechazar toda la edición con 400.
+- `ViajeValidator` se divide en `ValidarInicioEnLineaAsync` y `ValidarSincronizacionAsync` (sin el booleano `esSincronizacion`, parte de H-13).
+- `ICarroRepository.PlacasExistsAsync` y `ISolicitudReservaRepository.ExistePendienteAsync` pasan a `GetIdPorPlacasAsync` y `GetIdPendienteAsync` (devuelven el id para el 409).
+- Postman: 15.4 revisa `PLACAS_DUPLICADAS` y 15.5 espera 200 con el kilometraje conservado.
+
 #### Pruebas
 
+- `LotePuntosRutaParcialTests`, `CarrosOfflineTests`, `CrearSolicitudOfflineTests`, `ReservaVigenteAlRegistrarViajeTests` y pruebas de dominio de `PermitiaIniciarViajeEn` y de los UUID del teléfono.
 - Refresh: reintento dentro de la gracia, llaves perdidas, usuario desactivado durante el reintento, choque de dos renovaciones y códigos de los 401 (`RefrescarSesionCommandTests`); `SesionUsuarioTests`; `CambiarPasswordTests`; `CifradoTokensTests` (sin Docker) y `RefreshReintentoTests` (integración).
 - `EstadosViajeIdempotentesTests` y `LiberarReservaIdempotenteTests` (handlers con `UnidadDeTrabajoEnMemoria`), pruebas de dominio de los reintentos e `IdempotenciaViajesTests` (integración, requiere Docker).
 - `UnidadDeTrabajoEnMemoria` (H-12): `IUnitOfWork` en memoria y tipado, con repositorios en memoria para sesiones, usuarios, empleados, roles, privilegios y viajes. Reemplaza el `DispatchProxy` con nombres de método como texto: renombrar un método rompe la compilación de la prueba, no su ejecución. `Application` expone sus tipos internos a `APIGasoline.Application.Tests` (`InternalsVisibleTo`).

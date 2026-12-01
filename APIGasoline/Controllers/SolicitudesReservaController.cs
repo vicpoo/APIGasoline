@@ -58,7 +58,7 @@ public class SolicitudesReservaController : ControllerBase
     [HttpPost]
     public async Task<ActionResult<SolicitudReservaDto>> Create(CreateSolicitudReservaRequest request, CancellationToken cancellationToken)
     {
-        var command = new CreateSolicitudReservaCommand(request.EmpresaId, request.CarroId, request.EmpleadoSolicitanteId, request.Motivo);
+        var command = new CreateSolicitudReservaCommand(request.EmpresaId, request.CarroId, request.EmpleadoSolicitanteId, request.Motivo, request.SolicitudReservaId);
         var solicitud = await _sender.Send(command, cancellationToken);
 
         return CreatedAtAction(nameof(GetById), new { solicitudReservaId = solicitud.SolicitudReservaId }, solicitud);

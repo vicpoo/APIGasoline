@@ -30,6 +30,27 @@ public static class ReintentoRegistro
             throw Duplicado($"El id {existente.CargaCombustibleId} ya pertenece a otra carga.", existente.CargaCombustibleId);
     }
 
+    /// <summary>H-06: lanza 409 si la solicitud existente no es la misma (empresa, carro y solicitante).</summary>
+    public static void ValidarSolicitud(SolicitudReserva existente, Guid empresaId, Guid carroId, Guid empleadoSolicitanteId)
+    {
+        var esLaMisma = existente.EmpresaId == empresaId
+            && existente.CarroId == carroId
+            && existente.EmpleadoSolicitanteId == empleadoSolicitanteId;
+
+        if (!esLaMisma)
+            throw Duplicado($"El id {existente.SolicitudReservaId} ya pertenece a otra solicitud.", existente.SolicitudReservaId);
+    }
+
+    /// <summary>H-06: lanza 409 si el carro existente no es el mismo (empresa y placas).</summary>
+    public static void ValidarCarro(Carro existente, Guid empresaId, string placas)
+    {
+        var esElMismo = existente.EmpresaId == empresaId
+            && string.Equals(existente.Placas, placas?.Trim(), StringComparison.OrdinalIgnoreCase);
+
+        if (!esElMismo)
+            throw Duplicado($"El id {existente.CarroId} ya pertenece a otro carro.", existente.CarroId);
+    }
+
     private static ConflictException Duplicado(string mensaje, Guid id)
         => new(mensaje, CodigosConflicto.IdDuplicado, new Dictionary<string, object?> { ["id"] = id });
 }

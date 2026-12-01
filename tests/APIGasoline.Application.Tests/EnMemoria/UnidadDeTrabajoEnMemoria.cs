@@ -5,7 +5,8 @@ namespace APIGasoline.Application.Tests.EnMemoria;
 /// <summary>
 /// <see cref="IUnitOfWork"/> en memoria y tipado, para probar handlers sin base de datos (H-12).
 /// - Los repositorios que ya tienen versión en memoria están listos (Sesiones, Usuarios, Empleados,
-///   Roles, Privilegios, Viajes, ViajePausas, Carros, SolicitudesReserva, CambiosEstatusCarro).
+///   Roles, Privilegios, Viajes, ViajePausas, Carros, SolicitudesReserva, CambiosEstatusCarro, Empresas,
+///   PuntosRuta).
 /// - Los demás se asignan en la prueba con una implementación propia; si un handler usa uno que la
 ///   prueba no asignó, falla con un mensaje que dice cuál falta.
 /// Al ser una clase normal (no un proxy), renombrar o cambiar un método de un repositorio rompe la
@@ -23,15 +24,15 @@ internal sealed class UnidadDeTrabajoEnMemoria : IUnitOfWork
     public CarrosEnMemoria Carros { get; } = new();
     public SolicitudesReservaEnMemoria SolicitudesReserva { get; } = new();
     public CambiosEstatusCarroEnMemoria CambiosEstatusCarro { get; } = new();
+    public EmpresasEnMemoria Empresas { get; } = new();
+    public PuntosRutaEnMemoria PuntosRuta { get; } = new();
 
     public IUsuarioRolRepository? UsuarioRoles { get; set; }
     public IRolPrivilegioRepository? RolPrivilegios { get; set; }
     public ICorporativoRepository? Corporativos { get; set; }
     public IDivisionRepository? Divisiones { get; set; }
     public ICorporativoDivisionRepository? CorporativoDivisiones { get; set; }
-    public IEmpresaRepository? Empresas { get; set; }
     public ICentroCostoRepository? CentrosCosto { get; set; }
-    public IPuntoRutaRepository? PuntosRuta { get; set; }
     public IRutaProcesadaRepository? RutasProcesadas { get; set; }
     public ICargaCombustibleRepository? CargasCombustible { get; set; }
     public INotificacionRepository? Notificaciones { get; set; }
@@ -70,14 +71,14 @@ internal sealed class UnidadDeTrabajoEnMemoria : IUnitOfWork
     ICorporativoRepository IUnitOfWork.Corporativos => Requerido(Corporativos);
     IDivisionRepository IUnitOfWork.Divisiones => Requerido(Divisiones);
     ICorporativoDivisionRepository IUnitOfWork.CorporativoDivisiones => Requerido(CorporativoDivisiones);
-    IEmpresaRepository IUnitOfWork.Empresas => Requerido(Empresas);
+    IEmpresaRepository IUnitOfWork.Empresas => Empresas;
     ICentroCostoRepository IUnitOfWork.CentrosCosto => Requerido(CentrosCosto);
     IEmpleadoRepository IUnitOfWork.Empleados => Empleados;
     ICarroRepository IUnitOfWork.Carros => Carros;
     ISolicitudReservaRepository IUnitOfWork.SolicitudesReserva => SolicitudesReserva;
     IViajeRepository IUnitOfWork.Viajes => Viajes;
     IViajePausaRepository IUnitOfWork.ViajePausas => ViajePausas;
-    IPuntoRutaRepository IUnitOfWork.PuntosRuta => Requerido(PuntosRuta);
+    IPuntoRutaRepository IUnitOfWork.PuntosRuta => PuntosRuta;
     IRutaProcesadaRepository IUnitOfWork.RutasProcesadas => Requerido(RutasProcesadas);
     ICargaCombustibleRepository IUnitOfWork.CargasCombustible => Requerido(CargasCombustible);
     ICambioEstatusCarroRepository IUnitOfWork.CambiosEstatusCarro => CambiosEstatusCarro;

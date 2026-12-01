@@ -33,9 +33,11 @@ internal sealed class SolicitudesReservaEnMemoria : ISolicitudReservaRepository
             .Where(s => s.CarroId == carroId && s.SolicitudReservaId != excludeSolicitudReservaId && s.Estado == EstadoSolicitudReserva.Pendiente)
             .ToList());
 
-    public Task<bool> ExistePendienteAsync(Guid empleadoSolicitanteId, Guid carroId, CancellationToken cancellationToken = default)
-        => Task.FromResult(Solicitudes.Any(s =>
-            s.EmpleadoSolicitanteId == empleadoSolicitanteId && s.CarroId == carroId && s.Estado == EstadoSolicitudReserva.Pendiente));
+    public Task<Guid?> GetIdPendienteAsync(Guid empleadoSolicitanteId, Guid carroId, CancellationToken cancellationToken = default)
+        => Task.FromResult(Solicitudes
+            .Where(s => s.EmpleadoSolicitanteId == empleadoSolicitanteId && s.CarroId == carroId && s.Estado == EstadoSolicitudReserva.Pendiente)
+            .Select(s => (Guid?)s.SolicitudReservaId)
+            .FirstOrDefault());
 
     public Task<bool> ExistsByCarroAsync(Guid carroId, CancellationToken cancellationToken = default)
         => Task.FromResult(Solicitudes.Any(s => s.CarroId == carroId));

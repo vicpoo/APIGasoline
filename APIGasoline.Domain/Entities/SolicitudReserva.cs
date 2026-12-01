@@ -39,8 +39,15 @@ public class SolicitudReserva
     {
     }
 
-    public static SolicitudReserva Crear(Guid empresaId, Guid carroId, Guid empleadoSolicitanteId, string motivo)
+    /// <param name="solicitudReservaId">
+    /// H-06: UUID generado en el teléfono (offline-first, opcional). Si la respuesta se pierde y la app reenvía,
+    /// la API reconoce la misma solicitud en lugar de responder "ya tiene una solicitud pendiente".
+    /// </param>
+    public static SolicitudReserva Crear(Guid empresaId, Guid carroId, Guid empleadoSolicitanteId, string motivo, Guid? solicitudReservaId = null)
     {
+        if (solicitudReservaId == Guid.Empty)
+            throw new DomainException("El id de la solicitud no es válido.");
+
         if (empresaId == Guid.Empty)
             throw new DomainException("El id de la empresa es obligatorio.");
 
@@ -53,7 +60,7 @@ public class SolicitudReserva
         var motivoNormalizado = NormalizarMotivo(motivo)
             ?? throw new DomainException("El motivo de la solicitud es obligatorio.");
 
-        return new SolicitudReserva
+        var solicitud = new SolicitudReserva
         {
             EmpresaId = empresaId,
             CarroId = carroId,
@@ -61,7 +68,30 @@ public class SolicitudReserva
             MotivoSolicitud = motivoNormalizado,
             Estado = EstadoSolicitudReserva.Pendiente
         };
+
+        if (solicitudReservaId is { } id)
+            solicitud.SolicitudReservaId = id;
+
+        return solicitud;
     }
+
+    /// <summary>
+    /// H-07: true si la reserva permitía usar el carro en <paramref name="fechaInicio"/> (el inicio de un viaje).
+    /// - Aprobada: sí.
+    /// - Liberada (finalizada) o cancelada después de haber sido aprobada: solo si el viaje empezó ANTES de
+    ///   la liberación o cancelación. Es el viaje que el operador hizo sin red mientras un administrador le
+    ///   quitaba el carro; sus datos son reales y no se deben perder.
+    /// - Pendiente o rechazada: no.
+    /// </summary>
+    public bool PermitiaIniciarViajeEn(DateTime fechaInicio) => Estado switch
+    {
+        EstadoSolicitudReserva.Aprobada => true,
+        EstadoSolicitudReserva.Finalizada => FechaLiberacion is { } liberada && fechaInicio < liberada,
+        EstadoSolicitudReserva.Cancelada => EmpleadoConfirmadorId is not null
+                                            && FechaResolucion is { } cancelada
+                                            && fechaInicio < cancelada,
+        _ => false
+    };
 
     public bool EstaPendiente => Estado == EstadoSolicitudReserva.Pendiente;
     public bool EstaAprobada => Estado == EstadoSolicitudReserva.Aprobada;

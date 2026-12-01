@@ -3907,14 +3907,15 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Código de estado 409', () => pm.response.to.have.status(409));",
-                  "pm.test('Respuesta con formato ProblemDetails', () => { const j = pm.response.json(); pm.expect(j).to.have.property('title'); pm.expect(j).to.have.property('detail'); });"
+                  "pm.test('Respuesta con formato ProblemDetails', () => { const j = pm.response.json(); pm.expect(j).to.have.property('title'); pm.expect(j).to.have.property('detail'); });",
+                  "pm.test('Código PLACAS_DUPLICADAS con el carro que las tiene (H-06)', () => { const j = pm.response.json(); pm.expect(j.codigo).to.eql('PLACAS_DUPLICADAS'); pm.expect(j).to.have.property('carroId'); });"
                 ]
               }
             }
           ]
         },
         {
-          "name": "15.5 Kilometraje menor al actual (400)",
+          "name": "15.5 Kilometraje menor al actual se conserva (200)",
           "request": {
             "method": "PUT",
             "header": [
@@ -3943,8 +3944,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Código de estado 400', () => pm.response.to.have.status(400));",
-                  "pm.test('Respuesta con formato ProblemDetails', () => { const j = pm.response.json(); pm.expect(j).to.have.property('title'); pm.expect(j).to.have.property('detail'); });"
+                  "pm.test('Una edición con el odómetro viejo no se rechaza (H-10)', () => pm.response.to.have.status(200));",
+                  "pm.test('El kilometraje no baja', () => pm.expect(pm.response.json().kilometrajeActual).to.be.above(100));"
                 ]
               }
             }

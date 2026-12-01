@@ -4,6 +4,13 @@ namespace APIGasoline.Contracts.SolicitudesReserva;
 
 public class CreateSolicitudReservaRequest
 {
+    /// <summary>
+    /// UUID de la solicitud generado en el teléfono (offline-first, opcional, H-06). Si se manda, reintentar
+    /// con el mismo id regresa la solicitud ya creada en lugar de un 409.
+    /// </summary>
+    [GuidNoVacio]
+    public Guid? SolicitudReservaId { get; set; }
+
     [GuidNoVacio]
     public Guid EmpresaId { get; set; }
 

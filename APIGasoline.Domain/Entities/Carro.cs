@@ -65,8 +65,13 @@ public class Carro
         decimal kilometrajeActual,
         int anioActual,
         EstadoCarro estado = EstadoCarro.Disponible,
-        TipoVehiculo tipoVehiculo = TipoVehiculo.Carro)
+        TipoVehiculo tipoVehiculo = TipoVehiculo.Carro,
+        Guid? carroId = null)
     {
+        // H-06: UUID generado en el teléfono (opcional); un reintento se reconoce como el mismo carro
+        if (carroId == Guid.Empty)
+            throw new DomainException("El id del carro no es válido.");
+
         if (kilometrajeActual < 0 || kilometrajeActual > KilometrajeMaximo)
             throw new DomainException($"El kilometraje debe estar entre 0 y {KilometrajeMaximo}.");
 
@@ -78,6 +83,9 @@ public class Carro
         carro.CambiarCapacidadTanque(capacidadTanque);
         carro.CambiarEstado(estado);
         carro.CambiarTipoVehiculo(tipoVehiculo);
+
+        if (carroId is { } id)
+            carro.CarroId = id;
 
         return carro;
     }

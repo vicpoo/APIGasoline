@@ -5,6 +5,13 @@ namespace APIGasoline.Contracts.Carros;
 
 public class CreateCarroRequest
 {
+    /// <summary>
+    /// UUID del carro generado en el teléfono (offline-first, opcional, H-06). Si se manda, reintentar con el
+    /// mismo id regresa el carro ya creado en lugar de un 409 por las placas.
+    /// </summary>
+    [GuidNoVacio]
+    public Guid? CarroId { get; set; }
+
     [GuidNoVacio]
     public Guid EmpresaId { get; set; }
 

@@ -1,6 +1,7 @@
 ﻿using APIGasoline.Application.Common.Exceptions;
 using APIGasoline.Application.Common.Interfaces;
 using APIGasoline.Application.Common.Storage;
+using APIGasoline.Application.Features.Carros.Common;
 using APIGasoline.Application.Features.Carros.DTOs;
 using APIGasoline.Domain.Entities;
 using APIGasoline.Domain.Enums;
@@ -62,7 +63,10 @@ public sealed class UpdateCarroCommandHandler : ICommandHandler<UpdateCarroComma
         carro.CambiarDatos(request.Marca, request.Modelo, request.Anio, request.Color, _dateTime.Now.Year);
         carro.CambiarPlacas(request.Placas);
         carro.CambiarCapacidadTanque(request.CapacidadTanque);
-        carro.ActualizarKilometraje(request.KilometrajeActual);
+        // H-10: el odómetro avanza con cada viaje cerrado; una edición hecha sobre una copia vieja del carro
+        // (otro dato, mismo odómetro de antes) no lo regresa ni rechaza toda la edición. Para BAJAR el
+        // kilometraje está la corrección del viaje (viaje.corregir_cerrado).
+        carro.AvanzarKilometraje(request.KilometrajeActual);
         if (request.TipoVehiculo is { } tipo)
             carro.CambiarTipoVehiculo(tipo);
         carro.RegistrarEdicion(fechaEdicion);
@@ -71,8 +75,8 @@ public sealed class UpdateCarroCommandHandler : ICommandHandler<UpdateCarroComma
         if (!await _unitOfWork.Empresas.ExistsAsync(carro.EmpresaId, cancellationToken))
             throw new NotFoundException($"No existe una empresa con el id {carro.EmpresaId}.");
 
-        if (await _unitOfWork.Carros.PlacasExistsAsync(carro.EmpresaId, carro.Placas, carro.CarroId, cancellationToken))
-            throw new ConflictException($"Ya existe otro carro con las placas '{carro.Placas}' en la empresa.");
+        if (await _unitOfWork.Carros.GetIdPorPlacasAsync(carro.EmpresaId, carro.Placas, carro.CarroId, cancellationToken) is { } otroId)
+            throw PlacasDuplicadas.Crear($"Ya existe otro carro con las placas '{carro.Placas}' en la empresa.", otroId);
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 

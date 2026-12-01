@@ -30,9 +30,11 @@ internal sealed class CarrosEnMemoria : ICarroRepository
     public Task<bool> ExistsAsync(Guid carroId, CancellationToken cancellationToken = default)
         => Task.FromResult(Carros.Any(c => c.CarroId == carroId));
 
-    public Task<bool> PlacasExistsAsync(Guid empresaId, string placas, Guid? excludeCarroId = null, CancellationToken cancellationToken = default)
-        => Task.FromResult(Carros.Any(c =>
-            c.EmpresaId == empresaId && c.CarroId != excludeCarroId && string.Equals(c.Placas, placas, StringComparison.OrdinalIgnoreCase)));
+    public Task<Guid?> GetIdPorPlacasAsync(Guid empresaId, string placas, Guid? excludeCarroId = null, CancellationToken cancellationToken = default)
+        => Task.FromResult(Carros
+            .Where(c => c.EmpresaId == empresaId && c.CarroId != excludeCarroId && string.Equals(c.Placas, placas, StringComparison.OrdinalIgnoreCase))
+            .Select(c => (Guid?)c.CarroId)
+            .FirstOrDefault());
 
     public Task AddAsync(Carro carro, CancellationToken cancellationToken = default)
     {

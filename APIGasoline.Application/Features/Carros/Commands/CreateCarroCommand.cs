@@ -1,6 +1,9 @@
 ﻿using APIGasoline.Application.Common.Exceptions;
 using APIGasoline.Application.Common.Interfaces;
+using APIGasoline.Application.Common.Storage;
+using APIGasoline.Application.Features.Carros.Common;
 using APIGasoline.Application.Features.Carros.DTOs;
+using APIGasoline.Application.Features.Viajes.Common;
 using APIGasoline.Domain.Entities;
 using APIGasoline.Domain.Enums;
 using APIGasoline.Domain.Interfaces;
@@ -12,6 +15,8 @@ namespace APIGasoline.Application.Features.Carros.Commands;
 /// <summary>
 /// Crea el carro sin foto. La foto se sube después con <see cref="SubirFotoVehiculoCommand"/>
 /// (PUT /api/carros/{id}/foto), porque la llave del archivo usa el id del carro.
+/// H-06: acepta el UUID generado en el teléfono (<c>CarroId</c>, opcional). Si ya existe ese mismo carro
+/// (la respuesta anterior se perdió), se regresa en lugar de responder 409 por las placas.
 /// </summary>
 public sealed record CreateCarroCommand(
     Guid EmpresaId,
@@ -24,7 +29,8 @@ public sealed record CreateCarroCommand(
     decimal KilometrajeActual,
     EstadoCarro Estado,
     TipoVehiculo TipoVehiculo = TipoVehiculo.Carro,
-    DateTime? FechaEdicion = null) : ICommand<CarroDto>;
+    DateTime? FechaEdicion = null,
+    Guid? CarroId = null) : ICommand<CarroDto>;
 
 public sealed class CreateCarroCommandHandler : ICommandHandler<CreateCarroCommand, CarroDto>
 {
@@ -32,15 +38,26 @@ public sealed class CreateCarroCommandHandler : ICommandHandler<CreateCarroComma
     private readonly IMapper _mapper;
     private readonly IDateTimeProvider _dateTime;
 
-    public CreateCarroCommandHandler(IUnitOfWork unitOfWork, IMapper mapper, IDateTimeProvider dateTime)
+    private readonly IFileStorageService _storage;
+
+    public CreateCarroCommandHandler(IUnitOfWork unitOfWork, IMapper mapper, IDateTimeProvider dateTime, IFileStorageService storage)
     {
         _unitOfWork = unitOfWork;
         _mapper = mapper;
         _dateTime = dateTime;
+        _storage = storage;
     }
 
     public async Task<CarroDto> Handle(CreateCarroCommand request, CancellationToken cancellationToken)
     {
+        // Reintento: el carro ya se creó pero la respuesta no llegó al teléfono
+        if (request.CarroId is { } carroId
+            && await _unitOfWork.Carros.GetByIdAsync(carroId, cancellationToken) is { } existente)
+        {
+            ReintentoRegistro.ValidarCarro(existente, request.EmpresaId, request.Placas);
+            return await _mapper.Map<CarroDto>(existente).ConUrlsAsync(_storage, cancellationToken);
+        }
+
         // El dominio valida y normaliza los datos
         var carro = Carro.Crear(
             request.EmpresaId,
@@ -54,7 +71,8 @@ public sealed class CreateCarroCommandHandler : ICommandHandler<CreateCarroComma
             request.KilometrajeActual,
             _dateTime.Now.Year,
             request.Estado,
-            request.TipoVehiculo);
+            request.TipoVehiculo,
+            request.CarroId);
         // Hora del alta: si después otro celular lo edita, se compara contra esta
         carro.RegistrarEdicion(Carro.NormalizarFechaEdicion(request.FechaEdicion, _dateTime.Now));
 
@@ -62,8 +80,8 @@ public sealed class CreateCarroCommandHandler : ICommandHandler<CreateCarroComma
         if (!await _unitOfWork.Empresas.ExistsAsync(carro.EmpresaId, cancellationToken))
             throw new NotFoundException($"No existe una empresa con el id {carro.EmpresaId}.");
 
-        if (await _unitOfWork.Carros.PlacasExistsAsync(carro.EmpresaId, carro.Placas, null, cancellationToken))
-            throw new ConflictException($"Ya existe un carro con las placas '{carro.Placas}' en la empresa.");
+        if (await _unitOfWork.Carros.GetIdPorPlacasAsync(carro.EmpresaId, carro.Placas, null, cancellationToken) is { } otroId)
+            throw PlacasDuplicadas.Crear($"Ya existe un carro con las placas '{carro.Placas}' en la empresa.", otroId);
 
         await _unitOfWork.Carros.AddAsync(carro, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);

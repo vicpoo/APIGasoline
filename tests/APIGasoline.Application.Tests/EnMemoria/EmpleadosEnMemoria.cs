@@ -28,8 +28,13 @@ internal sealed class EmpleadosEnMemoria : IEmpleadoRepository
     public Task<bool> UsuarioAsignadoAsync(Guid usuarioId, Guid? excludeEmpleadoId = null, CancellationToken cancellationToken = default)
         => Task.FromResult(Empleados.Any(e => e.UsuarioId == usuarioId && e.EmpleadoId != excludeEmpleadoId));
 
+    /// <summary>Empleados que tienen cada privilegio (por clave). Sin entrada: ninguno.</summary>
+    public Dictionary<string, List<Guid>> ConPrivilegio { get; } = [];
+
     public Task<IReadOnlyList<Guid>> GetIdsConPrivilegioAsync(Guid empresaId, string clavePrivilegio, CancellationToken cancellationToken = default)
-        => throw NoImplementado.En(nameof(EmpleadosEnMemoria), nameof(GetIdsConPrivilegioAsync));
+        => Task.FromResult<IReadOnlyList<Guid>>(ConPrivilegio.GetValueOrDefault(clavePrivilegio)?
+            .Where(id => Empleados.Any(e => e.EmpleadoId == id && e.EmpresaId == empresaId))
+            .ToList() ?? []);
 
     public Task AddAsync(Empleado empleado, CancellationToken cancellationToken = default)
     {

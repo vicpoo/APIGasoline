@@ -55,12 +55,13 @@ public class SolicitudReservaRepository : ISolicitudReservaRepository
                         && s.SolicitudReservaId != excludeSolicitudReservaId)
             .ToListAsync(cancellationToken);
 
-    public Task<bool> ExistePendienteAsync(Guid empleadoSolicitanteId, Guid carroId, CancellationToken cancellationToken = default)
-        => _context.SolicitudesReserva.AnyAsync(
-            s => s.EmpleadoSolicitanteId == empleadoSolicitanteId
-                 && s.CarroId == carroId
-                 && s.Estado == EstadoSolicitudReserva.Pendiente,
-            cancellationToken);
+    public Task<Guid?> GetIdPendienteAsync(Guid empleadoSolicitanteId, Guid carroId, CancellationToken cancellationToken = default)
+        => _context.SolicitudesReserva
+            .Where(s => s.EmpleadoSolicitanteId == empleadoSolicitanteId
+                        && s.CarroId == carroId
+                        && s.Estado == EstadoSolicitudReserva.Pendiente)
+            .Select(s => (Guid?)s.SolicitudReservaId)
+            .FirstOrDefaultAsync(cancellationToken);
 
     public Task<bool> ExistsByCarroAsync(Guid carroId, CancellationToken cancellationToken = default)
         => _context.SolicitudesReserva.AnyAsync(s => s.CarroId == carroId, cancellationToken);

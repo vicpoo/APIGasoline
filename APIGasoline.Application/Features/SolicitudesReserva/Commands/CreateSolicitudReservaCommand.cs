@@ -3,6 +3,7 @@ using APIGasoline.Application.Common.Security;
 using APIGasoline.Application.Common.Exceptions;
 using APIGasoline.Application.Features.SolicitudesReserva.Common;
 using APIGasoline.Application.Features.SolicitudesReserva.DTOs;
+using APIGasoline.Application.Features.Viajes.Common;
 using APIGasoline.Domain.Entities;
 using APIGasoline.Domain.Enums;
 using APIGasoline.Domain.Interfaces;
@@ -14,7 +15,11 @@ using APIGasoline.Application.Common.Outbox;
 namespace APIGasoline.Application.Features.SolicitudesReserva.Commands;
 
 /// <param name="Motivo">v8. Para qué necesita el carro (obligatorio, máx. 255).</param>
-public sealed record CreateSolicitudReservaCommand(Guid EmpresaId, Guid CarroId, Guid EmpleadoSolicitanteId, string Motivo) : ICommand<SolicitudReservaDto>, IRecursoPropio
+/// <param name="SolicitudReservaId">
+/// H-06: UUID generado en el teléfono (opcional). Si ya existe esa misma solicitud (la respuesta anterior se
+/// perdió), se regresa en lugar de responder 409; si el id es de otra solicitud, 409 ID_DUPLICADO.
+/// </param>
+public sealed record CreateSolicitudReservaCommand(Guid EmpresaId, Guid CarroId, Guid EmpleadoSolicitanteId, string Motivo, Guid? SolicitudReservaId = null) : ICommand<SolicitudReservaDto>, IRecursoPropio
 {
     /// <summary>Cada quien solicita para sí mismo; a nombre de otro, solo con solicitud.aprobar.</summary>
     public bool EsPropio(IUsuarioActual usuario)
@@ -40,8 +45,16 @@ public sealed class CreateSolicitudReservaCommandHandler : ICommandHandler<Creat
 
     public async Task<SolicitudReservaDto> Handle(CreateSolicitudReservaCommand request, CancellationToken cancellationToken)
     {
+        // Reintento: la solicitud ya se creó pero la respuesta no llegó al teléfono
+        if (request.SolicitudReservaId is { } solicitudId
+            && await _unitOfWork.SolicitudesReserva.GetByIdAsync(solicitudId, cancellationToken) is { } existente)
+        {
+            ReintentoRegistro.ValidarSolicitud(existente, request.EmpresaId, request.CarroId, request.EmpleadoSolicitanteId);
+            return await _mapper.Map<SolicitudReservaDto>(existente).ConDatosAsync(_unitOfWork, _storage, cancellationToken);
+        }
+
         // El dominio valida los datos
-        var solicitud = SolicitudReserva.Crear(request.EmpresaId, request.CarroId, request.EmpleadoSolicitanteId, request.Motivo);
+        var solicitud = SolicitudReserva.Crear(request.EmpresaId, request.CarroId, request.EmpleadoSolicitanteId, request.Motivo, request.SolicitudReservaId);
 
         if (!await _unitOfWork.Empresas.ExistsAsync(solicitud.EmpresaId, cancellationToken))
             throw new NotFoundException($"No existe una empresa con el id {solicitud.EmpresaId}.");
@@ -71,8 +84,14 @@ public sealed class CreateSolicitudReservaCommandHandler : ICommandHandler<Creat
         if (!solicitante.TieneLicencia)
             throw new BadRequestException("El empleado debe subir su licencia de conducir antes de solicitar un carro.");
 
-        if (await _unitOfWork.SolicitudesReserva.ExistePendienteAsync(solicitud.EmpleadoSolicitanteId, solicitud.CarroId, cancellationToken))
-            throw new ConflictException("El empleado ya tiene una solicitud pendiente para este carro.");
+        // Con el id de la pendiente la app puede quedarse con ella (por ejemplo, una versión sin UUID que reintenta)
+        if (await _unitOfWork.SolicitudesReserva.GetIdPendienteAsync(solicitud.EmpleadoSolicitanteId, solicitud.CarroId, cancellationToken) is { } pendienteId)
+        {
+            throw new ConflictException(
+                "El empleado ya tiene una solicitud pendiente para este carro.",
+                CodigosConflicto.SolicitudPendiente,
+                new Dictionary<string, object?> { ["solicitudReservaId"] = pendienteId });
+        }
 
         // Unit of Work con transacción: primero se guarda la solicitud (para tener su id)
         // y luego las notificaciones que la referencian; si algo falla, no queda nada a medias.
