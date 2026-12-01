@@ -47,7 +47,8 @@ public sealed class CambiarPasswordCommandHandler : ICommandHandler<CambiarPassw
             ?? throw new NotFoundException($"No existe un usuario con el id {request.UsuarioId}.");
 
         if (!_passwordHasher.Verify(request.PasswordActual, usuario.PasswordHash))
-            throw new UnauthorizedException("La contraseña actual es incorrecta.");
+            // 400 y no 401: un cliente con renovación automática toma cualquier 401 como sesión vencida (H-20)
+            throw new BadRequestException("La contraseña actual es incorrecta.", CodigosError.ContrasenaIncorrecta);
 
         if (request.PasswordActual == request.PasswordNueva)
             throw new BadRequestException("La contraseña nueva debe ser diferente a la actual.");

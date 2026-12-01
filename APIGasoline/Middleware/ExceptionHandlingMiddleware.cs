@@ -63,7 +63,7 @@ public class ExceptionHandlingMiddleware
         {
             await EscribirAsync(context, StatusCodes.Status409Conflict, "Conflicto", ex.Message, ex.Codigo ?? CodigosError.Conflicto, ex.Datos);
         }
-        catch (DbUpdateConcurrencyException)
+        catch (Exception ex) when (ex is ConflictoDeConcurrenciaException or DbUpdateConcurrencyException)
         {
             await EscribirAsync(context, StatusCodes.Status409Conflict, "Conflicto",
                 "Otro usuario modificó este registro al mismo tiempo. Actualiza la información e inténtalo de nuevo.",

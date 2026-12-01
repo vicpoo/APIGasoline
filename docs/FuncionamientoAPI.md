@@ -102,7 +102,9 @@ Todas las respuestas de error usan el mismo formato (`application/problem+json`)
 | 400 | `VALIDACION` | La validación automática rechazó el cuerpo, la ruta o la consulta: campo obligatorio, longitud, rango, JSON mal formado, tipo o enum desconocido. `detail` trae el primer error y `errors` todos, con el nombre del campo como en el JSON (`kilometrajeActual`). |
 | 400 | `SOLICITUD_NO_VALIDA` | Datos que dependen de otras entidades (`BadRequestException`), o un cuerpo o formulario multipart mal formado o incompleto. |
 | 400 | `REGLA_NEGOCIO` | Una regla del dominio no se cumple (`DomainException`). |
+| 400 | `CONTRASENA_INCORRECTA` | Al cambiar la contraseña, la actual no coincide (antes era 401, que la app confundía con sesión vencida). |
 | 401 | `NO_AUTENTICADO` | Sin sesión, token inválido o credenciales incorrectas. |
+| 401 | `SESION_INVALIDA`, `SESION_YA_RENOVADA`, `SESION_REVOCADA` | Solo en `/api/auth/refresh` (ver sección 3.1). |
 | 403 | `ACCESO_DENEGADO` | Sin el privilegio, o el registro es de otro empleado u otra empresa. El mensaje dice qué privilegio falta. |
 | 404 | `NO_ENCONTRADO` | El registro no existe. |
 | 409 | `CONFLICTO` | Registro en uso o estado que no permite la operación. Los que la app interpreta traen su propio código: `VIAJE_EN_CURSO` (con `viajeId`, `empleadoOperadorId`, `fechaInicio` del otro viaje), `ID_DUPLICADO` (con `id`), `CARGA_MISMA_FECHA`, `CAMBIO_MAS_RECIENTE` y los de estado de la sección 5.4 (`VIAJE_YA_CERRADO`, `VIAJE_NO_EN_CURSO`, `YA_EN_PAUSA`, `NO_EN_PAUSA`, `RESERVA_NO_APROBADA`, con `estado`). |
@@ -155,19 +157,22 @@ La sesión dura un mes sin bajar la seguridad porque se usan **dos tokens**:
 | Token | Dura | Para qué | Dónde se guarda |
 |---|---|---|---|
 | Acceso (JWT) | 15 min (`Jwt:ExpiracionMinutos`) | Header `Authorization: Bearer` en cada petición. | En memoria / almacenamiento seguro. |
-| Refresh | 30 días deslizantes, tope de 90 (`Sesiones`) | Solo para `POST /api/auth/refresh`. | Cifrado (Keystore en Android, Keychain en iOS). En la BD solo su hash SHA-256. |
+| Refresh | 30 días deslizantes, tope de 90 (`Sesiones`) | Solo para `POST /api/auth/refresh`. | Cifrado (Keystore en Android, Keychain en iOS). En la BD, su hash SHA-256 y el vigente cifrado con Data Protection (nunca en claro). |
 
 **Flujo en la app:**
 1. Login → guarda `token`, `refreshToken` y sus expiraciones.
 2. Si una petición responde `401` (o el JWT está por vencer) → `POST /api/auth/refresh` con `{ "refreshToken": "..." }`.
-   - `200`: guarda el `token` y el `refreshToken` NUEVOS (el anterior ya no sirve) y reintenta la petición.
-   - `401`: la sesión terminó → borrar los datos de sesión y mandar al login.
+   - `200`: guarda el `token` y el `refreshToken` que llegan (el anterior ya no sirve) y reintenta la petición.
+   - `401` con `codigo`:
+     - `SESION_INVALIDA` o `SESION_REVOCADA`: la sesión terminó → borrar los datos de sesión y mandar al login.
+     - `SESION_YA_RENOVADA`: otra renovación ganó y su token no se pudo volver a entregar. Si la app ya guardó un `refreshToken` más reciente, reintenta con él; si no, manda al login.
    - Solo una renovación a la vez: si varias peticiones reciben `401`, esperan a la misma renovación.
 3. Cerrar sesión → `POST /api/auth/logout` con el refresh token (funciona aunque el JWT ya expiró) y borrar los datos locales.
 
 **Reglas de seguridad:**
 - **Rotación:** cada renovación entrega un refresh token nuevo e invalida el anterior.
-- **Detección de robo:** si llega un refresh token que ya fue reemplazado, se cierra la sesión completa (motivo `reuso_detectado`). Excepción: dentro de `Sesiones:GraciaReusoSegundos` (30 s) se toma como dos renovaciones simultáneas del mismo celular y solo se rechaza.
+- **Detección de robo:** si llega un refresh token que ya fue reemplazado, se cierra la sesión completa (motivo `reuso_detectado`, `401 SESION_REVOCADA`).
+- **Reintento de la última renovación (H-02):** dentro de `Sesiones:GraciaReusoSegundos` (30 s) el token anterior se toma como el mismo celular repitiendo una renovación cuya respuesta se perdió (o dos renovaciones simultáneas): responde `200` con un JWT nuevo y el **mismo** refresh vigente, sin rotar otra vez. Para eso el vigente se guarda cifrado (`sesion_usuario.token_cifrado`); las llaves de Data Protection se guardan en `Sesiones:DirectorioLlaves`. Si no se pueden descifrar (por ejemplo, las llaves cambiaron al reiniciar sin ese directorio), responde `401 SESION_YA_RENOVADA` sin cerrar la sesión.
 - **Expiración deslizante con tope:** cada renovación extiende la sesión 30 días, pero nunca más de 90 desde el login.
 - **Se revalida al renovar:** usuario activo, empleado y empresa vigentes y **activa**; los roles del JWT se actualizan. Con la empresa inactiva el login responde `403` y el refresh `401` (la sesión se cierra).
 - **Revocación automática** de las sesiones del usuario al: cambiar su contraseña (se conserva la sesión desde la que la cambió), desactivar el usuario, dar de baja o reasignar su empleado, o eliminar o **desactivar** la empresa (motivo `empresa_desactivada`; solo la plataforma, con `empresa.gestionar`, la activa o desactiva).
@@ -496,7 +501,7 @@ Operador                         API                                  Supervisor
 | `ConnectionStrings:Migraciones` | Opcional: login con el que se aplican las migraciones (en producción `apigasoline_migrador`, dueño solo de su base). Sin él se usa `DefaultConnection`. |
 | `BaseDatos` | `MigrarAlIniciar`: aplica las migraciones pendientes al arrancar. |
 | `Jwt` | Emisor, audiencia, clave (mínimo 32 caracteres) y expiración del token de acceso (15 min). |
-| `Sesiones` | Refresh token: `RefreshDias` (30), `RefreshMaxDias` (90), `GraciaReusoSegundos` (30), `MaxSesionesPorUsuario` (10) y limpieza (`LimpiezaHabilitada`, `LimpiezaIntervaloHoras`, `LimpiezaRetencionDias`). |
+| `Sesiones` | Refresh token: `RefreshDias` (30), `RefreshMaxDias` (90), `GraciaReusoSegundos` (30), `MaxSesionesPorUsuario` (10), `DirectorioLlaves` (carpeta persistente para las llaves de Data Protection que cifran el refresh vigente; vacío = la de ASP.NET) y limpieza (`LimpiezaHabilitada`, `LimpiezaIntervaloHoras`, `LimpiezaRetencionDias`). |
 | `LimiteAuth` | Límite por IP: `LoginPorMinuto` (10), `RefreshPorMinuto` (60). `Habilitado: false` para pruebas de carga. |
 | `Minio` | Endpoint, credenciales y bucket de archivos. |
 | `Outbox` | Intervalo, tamaño de lote y bloqueo del worker. |
@@ -512,7 +517,7 @@ Operador                         API                                  Supervisor
 | `tests/APIGasoline.Domain.Tests` | Reglas de las entidades. | `dotnet test tests/APIGasoline.Domain.Tests` |
 | `tests/APIGasoline.Application.Tests` | Reglas de Application (cálculos, sesiones, alcance, paginación, periodos, perfiles de AutoMapper) y handlers con `UnidadDeTrabajoEnMemoria` (carpeta `EnMemoria`: repositorios en memoria tipados, sin base de datos). | `dotnet test tests/APIGasoline.Application.Tests` |
 | `tests/APIGasoline.Architecture.Tests` | Capas, Commands/Queries sealed y que ninguna tabla quede fuera del aislamiento por empresa. | `dotnet test tests/APIGasoline.Architecture.Tests` |
-| `tests/APIGasoline.Api.IntegrationTests` | La API completa contra un SQL Server real en Docker (Testcontainers): matriz de fugas entre empresas, lo propio y techo de privilegios, Row-Level Security, empresa inactiva, concurrencia y paginación. Requiere Docker Desktop. La carpeta `Errores` (formato de los errores y validación automática) corre sin Docker. | `dotnet test tests/APIGasoline.Api.IntegrationTests` (sin Docker: `--filter "FullyQualifiedName~Errores"`) |
+| `tests/APIGasoline.Api.IntegrationTests` | La API completa contra un SQL Server real en Docker (Testcontainers): matriz de fugas entre empresas, lo propio y techo de privilegios, Row-Level Security, empresa inactiva, concurrencia y paginación. Requiere Docker Desktop. Las carpetas `Errores` y `SinDocker` (formato de los errores, validación automática, cifrado de tokens) corren sin Docker. | `dotnet test tests/APIGasoline.Api.IntegrationTests` (sin Docker: `--filter "FullyQualifiedName~Errores\|FullyQualifiedName~SinDocker"`) |
 
 - **Postman:**
   - `postman/APIGasoline.postman_collection.json`: pruebas por módulo.

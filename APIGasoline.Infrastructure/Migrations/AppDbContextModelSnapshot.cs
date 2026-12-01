@@ -1326,6 +1326,11 @@ namespace APIGasoline.Infrastructure.Migrations
                         .HasColumnType("binary(16)")
                         .HasColumnName("revocada_por_usuario_id");
 
+                    b.Property<string>("TokenCifrado")
+                        .HasMaxLength(512)
+                        .HasColumnType("varchar(512)")
+                        .HasColumnName("token_cifrado");
+
                     b.Property<string>("TokenHash")
                         .IsConcurrencyToken()
                         .IsRequired()

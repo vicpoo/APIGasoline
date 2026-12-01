@@ -34,6 +34,10 @@ public interface IUnitOfWork : IDisposable
     /// <summary>Lecturas para los reportes de la flota (PDF / Excel).</summary>
     IReporteFlotaRepository ReportesFlota { get; }
 
+    /// <summary>
+    /// Guarda los cambios. Si otra petición modificó el mismo registro (concurrency token), descarta los
+    /// cambios pendientes y lanza <see cref="Exceptions.ConflictoDeConcurrenciaException"/> (409 si nadie la atrapa).
+    /// </summary>
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 
     /// <summary>

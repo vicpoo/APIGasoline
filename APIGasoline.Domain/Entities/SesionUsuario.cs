@@ -12,6 +12,9 @@ namespace APIGasoline.Domain.Entities;
 ///   (señal de robo): en ese caso se revoca la sesión completa.
 /// - Expiración deslizante: cada renovación extiende <see cref="ExpiraEn"/>, pero nunca más allá
 ///   de <see cref="ExpiraAbsolutaEn"/> (tope desde el inicio de sesión).
+/// - Reintento de la última rotación (H-02): el token vigente se guarda CIFRADO en
+///   <see cref="TokenCifrado"/> para poder volver a entregarlo si la respuesta de la renovación se perdió
+///   y el celular repite la petición con el token anterior dentro del periodo de gracia.
 /// </summary>
 public class SesionUsuario
 {
@@ -21,6 +24,9 @@ public class SesionUsuario
     public const int IpMaxLength = 45; // IPv6
     public const int UserAgentMaxLength = 255;
 
+    /// <summary>El refresh token vigente cifrado (Data Protection, base64url).</summary>
+    public const int TokenCifradoMaxLength = 512;
+
     public Guid SesionUsuarioId { get; private set; } = Guid.CreateVersion7();
     public Guid UsuarioId { get; private set; }
 
@@ -29,6 +35,12 @@ public class SesionUsuario
 
     public string TokenHash { get; private set; } = string.Empty;
     public string? TokenHashAnterior { get; private set; }
+
+    /// <summary>
+    /// El refresh token vigente (el de <see cref="TokenHash"/>) cifrado. Solo se usa para repetir la respuesta
+    /// de la última rotación dentro del periodo de gracia; null si la sesión no ha rotado o ya se cerró.
+    /// </summary>
+    public string? TokenCifrado { get; private set; }
 
     public PlataformaDispositivo? Plataforma { get; private set; }
     public string? NombreDispositivo { get; private set; }
@@ -117,9 +129,21 @@ public class SesionUsuario
         => FechaRotacion is not null && ahora - FechaRotacion.Value <= gracia;
 
     /// <summary>
+    /// H-02: true si llegó el token ANTERIOR dentro del periodo de gracia, la sesión sigue activa y se puede
+    /// volver a entregar el token vigente (está guardado cifrado). Es el celular repitiendo una renovación
+    /// cuya respuesta se perdió, no un robo.
+    /// </summary>
+    public bool PuedeRepetirRotacion(string tokenHash, DateTime ahora, TimeSpan gracia)
+        => EsTokenAnterior(tokenHash)
+           && EstaActiva(ahora)
+           && RotadaRecientemente(ahora, gracia)
+           && TokenCifrado is not null;
+
+    /// <summary>
     /// Reemplaza el refresh token (rotación) y extiende la expiración deslizante sin pasar del tope absoluto.
     /// </summary>
-    public void Rotar(string nuevoTokenHash, DateTime ahora, TimeSpan duracion, string? ip, string? userAgent)
+    /// <param name="tokenCifrado">El nuevo token cifrado, para repetir esta respuesta si se pierde (H-02).</param>
+    public void Rotar(string nuevoTokenHash, DateTime ahora, TimeSpan duracion, string? ip, string? userAgent, string? tokenCifrado = null)
     {
         if (!EstaActiva(ahora))
             throw new DomainException("La sesión ya expiró o fue cerrada.");
@@ -132,8 +156,12 @@ public class SesionUsuario
         if (string.Equals(hash, TokenHash, StringComparison.Ordinal))
             throw new DomainException("El nuevo token debe ser diferente al actual.");
 
+        if (tokenCifrado is not null && (tokenCifrado.Length == 0 || tokenCifrado.Length > TokenCifradoMaxLength))
+            throw new DomainException($"El token cifrado debe tener entre 1 y {TokenCifradoMaxLength} caracteres.");
+
         TokenHashAnterior = TokenHash;
         TokenHash = hash;
+        TokenCifrado = tokenCifrado;
         FechaRotacion = ahora;
         FechaUltimoUso = ahora;
 
@@ -158,6 +186,9 @@ public class SesionUsuario
         FechaRevocacion = ahora;
         MotivoRevocacion = motivo;
         RevocadaPorUsuarioId = revocadaPorUsuarioId;
+
+        // Una sesión cerrada ya no entrega tokens: no hay por qué conservar el vigente
+        TokenCifrado = null;
     }
 
     private void ActualizarCliente(string? nombreDispositivo, string? ip, string? userAgent)

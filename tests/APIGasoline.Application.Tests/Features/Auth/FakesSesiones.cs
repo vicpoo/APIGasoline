@@ -3,9 +3,6 @@ using APIGasoline.Domain.Enums;
 
 namespace APIGasoline.Application.Tests.Features.Auth;
 
-/// <summary>Excepción con el mismo nombre que la de EF, para simular el conflicto de concurrencia.</summary>
-internal sealed class DbUpdateConcurrencyException : Exception;
-
 internal sealed class RelojFijo(DateTime ahora) : IDateTimeProvider
 {
     public DateTime Now { get; set; } = ahora;
@@ -35,4 +32,27 @@ internal sealed record UsuarioActualFalso(Guid? UsuarioId, Guid? SesionId, param
 
     public Task<bool> TienePrivilegioAsync(string clave, CancellationToken cancellationToken = default)
         => Task.FromResult(Privilegios.Contains(clave));
+}
+
+/// <summary>Cifrado reversible para pruebas. Con <see cref="Fallar"/> simula llaves perdidas (no descifra).</summary>
+internal sealed class CifradoFalso : ICifradoTokens
+{
+    private const string Prefijo = "cifrado:";
+
+    public bool Fallar { get; set; }
+
+    public string Cifrar(string token) => Prefijo + new string(token.Reverse().ToArray());
+
+    public string? Descifrar(string tokenCifrado)
+        => Fallar || !tokenCifrado.StartsWith(Prefijo, StringComparison.Ordinal)
+            ? null
+            : new string(tokenCifrado[Prefijo.Length..].Reverse().ToArray());
+}
+
+/// <summary>Hasher de contraseñas sin costo: "hash:" + contraseña.</summary>
+internal sealed class HasherFalso : IPasswordHasher
+{
+    public string Hash(string password) => "hash:" + password;
+
+    public bool Verify(string password, string passwordHash) => passwordHash == Hash(password);
 }

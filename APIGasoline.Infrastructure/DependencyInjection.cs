@@ -15,6 +15,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using APIGasoline.Application.Features.Reportes.Common;
 using APIGasoline.Infrastructure.Reportes;
+using Microsoft.AspNetCore.DataProtection;
 
 namespace APIGasoline.Infrastructure;
 
@@ -60,6 +61,12 @@ public static class DependencyInjection
         sesionesSettings.Validar();
         services.AddSingleton(sesionesSettings);
         services.AddHostedService<LimpiezaSesionesWorker>();
+
+        // H-02: el refresh vigente se guarda cifrado para repetir una renovación cuya respuesta se perdió
+        var dataProtection = services.AddDataProtection().SetApplicationName("APIGasoline");
+        if (!string.IsNullOrWhiteSpace(sesionesSettings.DirectorioLlaves))
+            dataProtection.PersistKeysToFileSystem(new DirectoryInfo(sesionesSettings.DirectorioLlaves));
+        services.AddSingleton<ICifradoTokens, CifradoTokensDataProtection>();
 
         // Autorización basada en permisos: privilegios efectivos del usuario (BD + caché corta)
         services.AddMemoryCache();

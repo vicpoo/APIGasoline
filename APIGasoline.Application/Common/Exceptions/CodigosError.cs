@@ -20,6 +20,27 @@ public static class CodigosError
     /// <summary>401: falta la sesión, el token no es válido o las credenciales son incorrectas.</summary>
     public const string NoAutenticado = "NO_AUTENTICADO";
 
+    /// <summary>
+    /// 401 de /auth/refresh: el token no existe, no tiene formato válido o la sesión expiró. La app borra la
+    /// sesión local y pide login.
+    /// </summary>
+    public const string SesionInvalida = "SESION_INVALIDA";
+
+    /// <summary>
+    /// 401 de /auth/refresh: llegó el token anterior dentro del periodo de gracia, pero no se pudo volver a
+    /// entregar el vigente. La app NO borra la sesión si ya tiene un refresh más reciente: reintenta con él.
+    /// </summary>
+    public const string SesionYaRenovada = "SESION_YA_RENOVADA";
+
+    /// <summary>
+    /// 401 de /auth/refresh: la sesión está cerrada (logout, cierre por un administrador, usuario o empresa
+    /// desactivados, o reuso del token fuera de la gracia). La app borra la sesión local y pide login.
+    /// </summary>
+    public const string SesionRevocada = "SESION_REVOCADA";
+
+    /// <summary>400: la contraseña actual no coincide al cambiarla (no es una sesión vencida).</summary>
+    public const string ContrasenaIncorrecta = "CONTRASENA_INCORRECTA";
+
     /// <summary>403: hay sesión, pero sin permiso para la operación.</summary>
     public const string AccesoDenegado = "ACCESO_DENEGADO";
 

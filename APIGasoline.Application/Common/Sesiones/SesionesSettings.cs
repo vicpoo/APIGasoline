@@ -26,6 +26,13 @@ public class SesionesSettings
     /// </summary>
     public int GraciaReusoSegundos { get; set; } = 30;
 
+    /// <summary>
+    /// Carpeta donde Data Protection guarda sus llaves (cifran el refresh vigente, H-02). En producción debe
+    /// ser un volumen persistente: sin él las llaves cambian en cada reinicio y un reintento de renovación
+    /// justo después de reiniciar responde 401 SESION_YA_RENOVADA. Vacío: la ubicación por defecto de ASP.NET.
+    /// </summary>
+    public string? DirectorioLlaves { get; set; }
+
     /// <summary>Máximo de sesiones abiertas por usuario. Al pasarse, se cierra la que lleva más tiempo sin usarse.</summary>
     public int MaxSesionesPorUsuario { get; set; } = 10;
 

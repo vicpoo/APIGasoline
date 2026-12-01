@@ -49,6 +49,12 @@ internal sealed class UnidadDeTrabajoEnMemoria : IUnitOfWork
     public Exception? FallarAlGuardar { get; set; }
 
     /// <summary>
+    /// Se ejecuta justo antes de lanzar <see cref="FallarAlGuardar"/>. Simula lo que hace la unidad de trabajo
+    /// real al chocar: descartar los cambios y dejar visible lo que guardó la otra petición.
+    /// </summary>
+    public Action? AlFallarAlGuardar { get; set; }
+
+    /// <summary>
     /// Si es true, el siguiente SaveChangesSalvoConcurrenciaAsync devuelve false (una sola vez), como
     /// cuando otra petición simultánea ganó el índice único o hubo un interbloqueo.
     /// </summary>
@@ -89,6 +95,8 @@ internal sealed class UnidadDeTrabajoEnMemoria : IUnitOfWork
         if (FallarAlGuardar is { } ex)
         {
             FallarAlGuardar = null;
+            AlFallarAlGuardar?.Invoke();
+            AlFallarAlGuardar = null;
             return Task.FromException<int>(ex);
         }
 

@@ -1,8 +1,6 @@
-﻿using System;
-using Microsoft.EntityFrameworkCore;
-using System.Collections.Generic;
-using System.Text;
+﻿using APIGasoline.Domain.Exceptions;
 using APIGasoline.Domain.Interfaces;
+using Microsoft.EntityFrameworkCore;
 using APIGasoline.Infrastructure.Persistence.Repositories;
 using Microsoft.EntityFrameworkCore.Storage;
 
@@ -74,13 +72,13 @@ public class UnitOfWork : IUnitOfWork
     public IReporteFlotaRepository ReportesFlota { get; }
 
     public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
-        => _context.SaveChangesAsync(cancellationToken);
+        => GuardarAsync(cancellationToken);
 
     public async Task<bool> SaveChangesSalvoConcurrenciaAsync(CancellationToken cancellationToken = default)
     {
         try
         {
-            await _context.SaveChangesAsync(cancellationToken);
+            await GuardarAsync(cancellationToken);
             return true;
         }
         // Con una transacción manual abierta, un interbloqueo la deshace completa: no se puede
@@ -109,7 +107,7 @@ public class UnitOfWork : IUnitOfWork
 
         try
         {
-            await _context.SaveChangesAsync(cancellationToken);
+            await GuardarAsync(cancellationToken);
             await _transaction.CommitAsync(cancellationToken);
         }
         catch
@@ -129,6 +127,24 @@ public class UnitOfWork : IUnitOfWork
 
         await _transaction.RollbackAsync(cancellationToken);
         await DisposeTransactionAsync();
+    }
+
+    /// <summary>
+    /// H-14: un conflicto de concurrencia (concurrency token o rowversion) sale como
+    /// <see cref="ConflictoDeConcurrenciaException"/>, que Application puede atrapar sin depender de EF.
+    /// Los cambios pendientes se descartan para que el handler pueda volver a leer el estado actual.
+    /// </summary>
+    private async Task<int> GuardarAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await _context.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException ex)
+        {
+            _context.ChangeTracker.Clear();
+            throw new ConflictoDeConcurrenciaException(ex);
+        }
     }
 
     private async Task DisposeTransactionAsync()

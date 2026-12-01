@@ -77,6 +77,7 @@ CREATE TABLE [sesion_usuario] (
     [empresa_id] binary(16) NULL,
     [token_hash] char(64) NOT NULL,
     [token_hash_anterior] char(64) NULL,
+    [token_cifrado] varchar(512) NULL,
     [plataforma] varchar(7) NULL,
     [nombre_dispositivo] nvarchar(100) NULL,
     [ip] nvarchar(45) NULL,

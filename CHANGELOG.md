@@ -22,8 +22,19 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y l
 - **Desvincular una reserva que ya no está aprobada** también responde 409 `RESERVA_NO_APROBADA` (antes 400), porque comparte la regla con liberar.
 - Los datos de un 409 que son enums (por ejemplo `estado`) van como texto en camelCase (`"finalizado"`), igual que en el resto de la API.
 
+#### Fase 3: sesión y refresh token (H-02, H-14)
+
+- **Refresh idempotente dentro de la gracia (H-02).** Si la respuesta de `POST /api/auth/refresh` se pierde y la app repite la petición con el token anterior dentro de `Sesiones:GraciaReusoSegundos` (30 s), la API responde **200** con un JWT nuevo y el **mismo** refresh vigente, en lugar de 401. Antes, el operador tenía que volver a escribir su contraseña y el reintento quedaba registrado igual que un robo. Fuera de la gracia la regla no cambia: se cierra la sesión.
+  - El refresh vigente se guarda **cifrado** con ASP.NET Core Data Protection en `sesion_usuario.token_cifrado` (migración `SesionTokenCifrado`), nunca en claro. Se borra al cerrar la sesión.
+  - Nueva opción `Sesiones:DirectorioLlaves`: carpeta persistente para las llaves de Data Protection. Sin ella, un reintento justo después de reiniciar la API responde `401 SESION_YA_RENOVADA` (sin cerrar la sesión).
+  - Si dos renovaciones con el mismo token chocan en la base de datos, la segunda responde con el token de la primera en lugar de 401.
+- **Los 401 de refresh traen `codigo`:** `SESION_INVALIDA` (token desconocido o sesión expirada), `SESION_REVOCADA` (sesión cerrada) y `SESION_YA_RENOVADA` (no borrar la sesión si la app tiene un refresh más reciente).
+- **"Contraseña actual incorrecta" responde 400 `CONTRASENA_INCORRECTA`** en lugar de 401 (H-20), que un cliente con renovación automática tomaba como sesión vencida.
+- **Conflictos de concurrencia sin depender del nombre de la excepción de EF (H-14).** `IUnitOfWork.SaveChangesAsync` lanza `ConflictoDeConcurrenciaException` (Domain) y descarta los cambios pendientes; el refresh ya no compara `GetType().Name`. Sin atrapar, sigue respondiendo `409 MODIFICADO_POR_OTRO`.
+
 #### Pruebas
 
+- Refresh: reintento dentro de la gracia, llaves perdidas, usuario desactivado durante el reintento, choque de dos renovaciones y códigos de los 401 (`RefrescarSesionCommandTests`); `SesionUsuarioTests`; `CambiarPasswordTests`; `CifradoTokensTests` (sin Docker) y `RefreshReintentoTests` (integración).
 - `EstadosViajeIdempotentesTests` y `LiberarReservaIdempotenteTests` (handlers con `UnidadDeTrabajoEnMemoria`), pruebas de dominio de los reintentos e `IdempotenciaViajesTests` (integración, requiere Docker).
 - `UnidadDeTrabajoEnMemoria` (H-12): `IUnitOfWork` en memoria y tipado, con repositorios en memoria para sesiones, usuarios, empleados, roles, privilegios y viajes. Reemplaza el `DispatchProxy` con nombres de método como texto: renombrar un método rompe la compilación de la prueba, no su ejecución. `Application` expone sus tipos internos a `APIGasoline.Application.Tests` (`InternalsVisibleTo`).
 - `ExceptionHandlingMiddlewareTests` y `RespuestasDeErrorHttpTests` (carpeta `Errores`): corren sin Docker con `ApiSinBaseDatosFactory`.
