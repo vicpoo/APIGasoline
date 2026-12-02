@@ -50,6 +50,45 @@ public sealed class CambiarEstatusCarroCommandHandler : ICommandHandler<CambiarE
 
     public async Task<CambioEstatusCarroDto> Handle(CambiarEstatusCarroCommand request, CancellationToken cancellationToken)
     {
+        var (carro, empleado, viajeAfectado) = await ValidarPrecondicionesAsync(request, cancellationToken);
+
+        // El dominio valida la transición, cambia el carro y crea el registro
+        var cambio = CambioEstatusCarro.Registrar(
+            carro,
+            empleado.EmpleadoId,
+            request.EstatusNuevo,
+            request.Motivo,
+            request.ViajeAfectadoId,
+            request.FechaCambio,
+            request.TipoMotivo);
+
+        await InterrumpirViajeAfectadoAsync(viajeAfectado, cambio, request.FechaCambio, cancellationToken);
+
+        // Quién tiene el carro asignado (reserva aprobada vigente), para avisarle
+        var reservaVigente = await _unitOfWork.SolicitudesReserva.GetAprobadaByCarroAsync(carro.CarroId, cancellationToken);
+
+        // Primero se guarda el cambio (para tener su id) y luego las notificaciones que lo referencian
+        await _unitOfWork.EjecutarEnTransaccionAsync(async ct =>
+        {
+            await _unitOfWork.CambiosEstatusCarro.AddAsync(cambio, ct);
+            await _unitOfWork.SaveChangesAsync(ct);
+
+            await NotificarCambioAsync(carro, empleado, cambio, reservaVigente, ct);
+        }, cancellationToken);
+
+        return await _mapper.Map<CambioEstatusCarroDto>(cambio).ConUrlsAsync(_storage, cancellationToken);
+    }
+
+    /// <summary>
+    /// Reglas contra otras entidades antes de cambiar el estatus: el carro y el empleado del token existen y
+    /// son de la misma empresa, "ocupado" no se asigna a mano, un carro asignado no pasa a disponible aquí,
+    /// y el viaje afectado (si se indica) es de ese carro. Mandar a mantenimiento un carro con viaje en curso
+    /// exige indicar el viaje para interrumpirlo.
+    /// </summary>
+    private async Task<(Carro Carro, Empleado Empleado, Viaje? ViajeAfectado)> ValidarPrecondicionesAsync(
+        CambiarEstatusCarroCommand request,
+        CancellationToken cancellationToken)
+    {
         // "Ocupado" solo lo asigna el flujo de aprobación de reservas
         if (request.EstatusNuevo == EstadoCarro.Ocupado)
             throw new BadRequestException("El estatus 'ocupado' se asigna al aprobar una solicitud de reserva.");
@@ -70,94 +109,83 @@ public sealed class CambiarEstatusCarroCommandHandler : ICommandHandler<CambiarE
             throw new ConflictException(
                 "El carro está asignado a un empleado. Para liberarlo, desvincúlalo desde Asignaciones o que el empleado use \"Dejar carro\".");
 
-        Viaje? viajeAfectado = null;
-
-        if (request.ViajeAfectadoId is not null)
+        if (request.ViajeAfectadoId is null)
         {
-            viajeAfectado = await _unitOfWork.Viajes.GetByIdAsync(request.ViajeAfectadoId.Value, cancellationToken)
-                ?? throw new NotFoundException($"No existe un viaje con el id {request.ViajeAfectadoId}.");
-
-            if (viajeAfectado.CarroId != carro.CarroId)
-                throw new BadRequestException($"El viaje {viajeAfectado.ViajeId} no corresponde al carro {carro.CarroId}.");
-        }
-        else if (request.EstatusNuevo == EstadoCarro.EnMantenimiento
-                 && await _unitOfWork.Viajes.ExisteEnCursoPorCarroAsync(carro.CarroId, cancellationToken))
-        {
-            throw new ConflictException("El carro tiene un viaje en curso. Indica el viaje afectado para interrumpirlo.");
-        }
-
-        // El dominio valida la transición, cambia el carro y crea el registro
-        var cambio = CambioEstatusCarro.Registrar(
-            carro,
-            empleado.EmpleadoId,
-            request.EstatusNuevo,
-            request.Motivo,
-            request.ViajeAfectadoId,
-            request.FechaCambio,
-            request.TipoMotivo);
-
-        if (viajeAfectado is { EstaEnCurso: true })
-        {
-            // Si el viaje estaba en pausa, la pausa se cierra a la misma hora
-            var pausaAbierta = await _unitOfWork.ViajePausas.GetAbiertaByViajeAsync(viajeAfectado.ViajeId, cancellationToken);
-
-            viajeAfectado.Interrumpir(
-                cambio.Motivo ?? $"El carro cambió a estatus {cambio.EstatusNuevo}.",
-                request.FechaCambio ?? _dateTime.Now,
-                null,
-                null,
-                null,
-                pausaAbierta);
-        }
-
-        // Quién tiene el carro asignado (reserva aprobada vigente), para avisarle
-        var reservaVigente = await _unitOfWork.SolicitudesReserva.GetAprobadaByCarroAsync(carro.CarroId, cancellationToken);
-
-        // Transacción: se guarda el cambio (para tener su id) y luego la notificación que lo referencia
-        await _unitOfWork.BeginTransactionAsync(cancellationToken);
-
-        try
-        {
-            await _unitOfWork.CambiosEstatusCarro.AddAsync(cambio, cancellationToken);
-            await _unitOfWork.SaveChangesAsync(cancellationToken);
-
-            if (reservaVigente is not null && reservaVigente.EmpleadoSolicitanteId != empleado.EmpleadoId)
+            if (request.EstatusNuevo == EstadoCarro.EnMantenimiento
+                && await _unitOfWork.Viajes.ExisteEnCursoPorCarroAsync(carro.CarroId, cancellationToken))
             {
-                await _notificador.AgregarAsync(Notificacion.Crear(
-                    carro.EmpresaId,
-                    reservaVigente.EmpleadoSolicitanteId,
-                    TipoNotificacion.CambioEstatusForzado,
-                    cambio.CambioEstatusCarroId,
-                    $"El carro {carro.Placas} cambió a {cambio.EstatusNuevo}. Motivo: {cambio.Motivo ?? "sin motivo"}"), cancellationToken);
+                throw new ConflictException("El carro tiene un viaje en curso. Indica el viaje afectado para interrumpirlo.");
             }
 
-            // HU-EST-02: el operador que tiene el carro reporta una falla → aviso a los confirmadores
-            if (cambio.EstatusNuevo == EstadoCarro.EnMantenimiento
-                && reservaVigente is not null
-                && reservaVigente.EmpleadoSolicitanteId == empleado.EmpleadoId)
-            {
-                var confirmadores = await _unitOfWork.Empleados.GetIdsConPrivilegioAsync(carro.EmpresaId, Permisos.SolicitudAprobar, cancellationToken);
-
-                var avisos = confirmadores
-                    .Where(id => id != empleado.EmpleadoId)
-                    .Select(id => Notificacion.Crear(
-                        carro.EmpresaId,
-                        id,
-                        TipoNotificacion.ReporteMantenimiento,
-                        cambio.CambioEstatusCarroId,
-                        $"{empleado.NombreCompleto} reportó el carro {carro.Placas} a mantenimiento. Motivo: {cambio.Motivo}"));
-
-                await _notificador.AgregarAsync(avisos, cancellationToken);
-            }
-
-            await _unitOfWork.CommitTransactionAsync(cancellationToken);
+            return (carro, empleado, null);
         }
-        catch
+
+        var viajeAfectado = await _unitOfWork.Viajes.GetByIdAsync(request.ViajeAfectadoId.Value, cancellationToken)
+            ?? throw new NotFoundException($"No existe un viaje con el id {request.ViajeAfectadoId}.");
+
+        if (viajeAfectado.CarroId != carro.CarroId)
+            throw new BadRequestException($"El viaje {viajeAfectado.ViajeId} no corresponde al carro {carro.CarroId}.");
+
+        return (carro, empleado, viajeAfectado);
+    }
+
+    /// <summary>Si el viaje afectado sigue en curso se interrumpe; si estaba en pausa, la pausa se cierra a la misma hora.</summary>
+    private async Task InterrumpirViajeAfectadoAsync(Viaje? viajeAfectado, CambioEstatusCarro cambio, DateTime? fechaCambio, CancellationToken cancellationToken)
+    {
+        if (viajeAfectado is not { EstaEnCurso: true })
+            return;
+
+        var pausaAbierta = await _unitOfWork.ViajePausas.GetAbiertaByViajeAsync(viajeAfectado.ViajeId, cancellationToken);
+
+        viajeAfectado.Interrumpir(
+            cambio.Motivo ?? $"El carro cambió a estatus {cambio.EstatusNuevo}.",
+            fechaCambio ?? _dateTime.Now,
+            null,
+            null,
+            null,
+            pausaAbierta);
+    }
+
+    /// <summary>
+    /// Avisos del cambio:
+    /// - Al empleado que tiene el carro asignado, si el cambio lo hizo otra persona.
+    /// - HU-EST-02: si quien lo tiene lo manda a mantenimiento (reporta una falla), a los confirmadores.
+    /// </summary>
+    private async Task NotificarCambioAsync(
+        Carro carro,
+        Empleado empleado,
+        CambioEstatusCarro cambio,
+        SolicitudReserva? reservaVigente,
+        CancellationToken cancellationToken)
+    {
+        if (reservaVigente is null)
+            return;
+
+        if (reservaVigente.EmpleadoSolicitanteId != empleado.EmpleadoId)
         {
-            await _unitOfWork.RollbackTransactionAsync(cancellationToken);
-            throw;
+            await _notificador.AgregarAsync(Notificacion.Crear(
+                carro.EmpresaId,
+                reservaVigente.EmpleadoSolicitanteId,
+                TipoNotificacion.CambioEstatusForzado,
+                cambio.CambioEstatusCarroId,
+                $"El carro {carro.Placas} cambió a {cambio.EstatusNuevo}. Motivo: {cambio.Motivo ?? "sin motivo"}"), cancellationToken);
+            return;
         }
 
-        return await _mapper.Map<CambioEstatusCarroDto>(cambio).ConUrlsAsync(_storage, cancellationToken);
+        if (cambio.EstatusNuevo != EstadoCarro.EnMantenimiento)
+            return;
+
+        var confirmadores = await _unitOfWork.Empleados.GetIdsConPrivilegioAsync(carro.EmpresaId, Permisos.SolicitudAprobar, cancellationToken);
+
+        var avisos = confirmadores
+            .Where(id => id != empleado.EmpleadoId)
+            .Select(id => Notificacion.Crear(
+                carro.EmpresaId,
+                id,
+                TipoNotificacion.ReporteMantenimiento,
+                cambio.CambioEstatusCarroId,
+                $"{empleado.NombreCompleto} reportó el carro {carro.Placas} a mantenimiento. Motivo: {cambio.Motivo}"));
+
+        await _notificador.AgregarAsync(avisos, cancellationToken);
     }
 }

@@ -1,5 +1,6 @@
 ﻿using APIGasoline.Application.Common.Interfaces;
 using APIGasoline.Application.Common.Models;
+using APIGasoline.Domain.Enums;
 using AutoMapper;
 using MediatR;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -54,5 +55,30 @@ internal sealed class PublicadorEnMemoria : IPublisher
     {
         Publicadas.Add(notification);
         return Task.CompletedTask;
+    }
+}
+
+/// <summary>Contexto de auditoría que solo anota lo registrado (en la API lo lee el interceptor de EF).</summary>
+internal sealed class AuditoriaEnMemoria : IContextoAuditoria
+{
+    public Dictionary<Guid, (AccionAuditoria? Accion, string? Motivo)> Registros { get; } = [];
+
+    public void Registrar(Guid entidadId, AccionAuditoria? accion, string? motivo = null)
+        => Registros[entidadId] = (accion, motivo);
+
+    public AccionAuditoria? ObtenerAccion(Guid entidadId)
+        => Registros.TryGetValue(entidadId, out var r) ? r.Accion : null;
+
+    public string? ObtenerMotivo(Guid entidadId)
+        => Registros.TryGetValue(entidadId, out var r) ? r.Motivo : null;
+}
+
+/// <summary>Archivos de prueba con la firma correcta (ArchivoValidator revisa los primeros bytes).</summary>
+internal static class ArchivosPrueba
+{
+    public static ArchivoEntrada Jpeg(string nombre = "comprobante.jpg")
+    {
+        byte[] bytes = [0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10, 0x4A, 0x46, 0x49, 0x46];
+        return new ArchivoEntrada(new MemoryStream(bytes), nombre, "image/jpeg", bytes.Length);
     }
 }

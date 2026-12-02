@@ -77,20 +77,11 @@ public sealed class SembrarDatosDemoCommandHandler : ICommandHandler<SembrarDato
         // Un solo hash para todos: PBKDF2 es lento a propósito
         var passwordHash = _passwordHasher.Hash(PasswordDemo);
 
-        await _unitOfWork.BeginTransactionAsync(cancellationToken);
-
-        try
+        await _unitOfWork.EjecutarEnTransaccionAsync(async _ =>
         {
             await SembrarEmpresaAsync("A", privilegios, passwordHash, cancellationToken);
             await SembrarEmpresaAsync("B", privilegios, passwordHash, cancellationToken);
-
-            await _unitOfWork.CommitTransactionAsync(cancellationToken);
-        }
-        catch
-        {
-            await _unitOfWork.RollbackTransactionAsync(cancellationToken);
-            throw;
-        }
+        }, cancellationToken);
 
         _logger.LogInformation(
             "Datos demo: empresas A y B creadas. Usuarios admin.a@demo.local, operador.a@demo.local, admin.b@demo.local y operador.b@demo.local (contraseña {Password}).",

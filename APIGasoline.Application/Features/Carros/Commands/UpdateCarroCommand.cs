@@ -58,19 +58,20 @@ public sealed class UpdateCarroCommandHandler : ICommandHandler<UpdateCarroComma
                 "Otro dispositivo guardó un cambio más reciente de este carro.",
                 CodigosConflicto.CambioMasReciente);
 
-        // El dominio valida y normaliza los datos
-        carro.CambiarEmpresa(request.EmpresaId);
-        carro.CambiarDatos(request.Marca, request.Modelo, request.Anio, request.Color, _dateTime.Now.Year);
-        carro.CambiarPlacas(request.Placas);
-        carro.CambiarCapacidadTanque(request.CapacidadTanque);
-        // H-10: el odómetro avanza con cada viaje cerrado; una edición hecha sobre una copia vieja del carro
-        // (otro dato, mismo odómetro de antes) no lo regresa ni rechaza toda la edición. Para BAJAR el
-        // kilometraje está la corrección del viaje (viaje.corregir_cerrado).
-        carro.AvanzarKilometraje(request.KilometrajeActual);
-        if (request.TipoVehiculo is { } tipo)
-            carro.CambiarTipoVehiculo(tipo);
-        carro.RegistrarEdicion(fechaEdicion);
-        // El estado NO se cambia aquí: usa /api/cambios-estatus-carro (queda en la bitácora)
+        // El dominio valida y normaliza los datos (el odómetro solo avanza y el estado no se toca:
+        // va por /api/cambios-estatus-carro, que deja bitácora)
+        carro.Actualizar(
+            request.EmpresaId,
+            request.Marca,
+            request.Modelo,
+            request.Anio,
+            request.Color,
+            request.Placas,
+            request.CapacidadTanque,
+            request.KilometrajeActual,
+            request.TipoVehiculo,
+            fechaEdicion,
+            _dateTime.Now.Year);
 
         if (!await _unitOfWork.Empresas.ExistsAsync(carro.EmpresaId, cancellationToken))
             throw new NotFoundException($"No existe una empresa con el id {carro.EmpresaId}.");

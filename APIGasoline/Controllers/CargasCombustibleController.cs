@@ -12,7 +12,7 @@ namespace APIGasoline.Controllers;
 
 [ApiController]
 [Route("api/cargas-combustible")]
-public class CargasCombustibleController : ControllerBase
+public sealed class CargasCombustibleController : ControllerBase
 {
     private readonly ISender _sender;
 

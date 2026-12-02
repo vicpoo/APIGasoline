@@ -38,21 +38,12 @@ public sealed class SembrarSeguridadCommandHandler : ICommandHandler<SembrarSegu
 
     public async Task Handle(SembrarSeguridadCommand request, CancellationToken cancellationToken)
     {
-        await _unitOfWork.BeginTransactionAsync(cancellationToken);
-
-        try
+        await _unitOfWork.EjecutarEnTransaccionAsync(async _ =>
         {
             await SembrarCatalogoAsync(cancellationToken);
             var administrador = await SembrarRolAdministradorAsync(cancellationToken);
             await SembrarUsuarioAdministradorAsync(request, administrador, cancellationToken);
-
-            await _unitOfWork.CommitTransactionAsync(cancellationToken);
-        }
-        catch
-        {
-            await _unitOfWork.RollbackTransactionAsync(cancellationToken);
-            throw;
-        }
+        }, cancellationToken);
     }
 
     private async Task SembrarCatalogoAsync(CancellationToken cancellationToken)

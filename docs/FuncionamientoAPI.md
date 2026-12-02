@@ -48,7 +48,7 @@ API REST en **.NET 10** con **SQL Server 2022** para la app de control de combus
 
 **Patrones:**
 
-- **Unit of Work:** todo el acceso a datos pasa por `IUnitOfWork` y sus 27 repositorios. El Unit of Work también controla las transacciones (`BeginTransactionAsync`, `CommitTransactionAsync`, `RollbackTransactionAsync`).
+- **Unit of Work:** todo el acceso a datos pasa por `IUnitOfWork` y sus 27 repositorios. Las transacciones se abren solo con `EjecutarEnTransaccionAsync(operacion)`: guarda y confirma si la operación termina bien, deshace si lanza y se suma a una transacción ya abierta. `Begin/Commit/Rollback` son privados de `UnitOfWork`, así un handler no puede olvidar el rollback.
 - **CQRS:** los Commands cambian datos y las Queries solo leen.
 - **Autorización basada en permisos:** se decide por las claves de privilegio del usuario, nunca por el nombre de su rol.
 - **Outbox:** las notificaciones push se guardan en la misma transacción que el cambio de negocio, y un worker las envía después.

@@ -1,4 +1,5 @@
-﻿using APIGasoline.Domain.Enums;
+﻿using APIGasoline.Domain.Common;
+using APIGasoline.Domain.Enums;
 using APIGasoline.Domain.Exceptions;
 
 namespace APIGasoline.Domain.Entities;
@@ -8,7 +9,7 @@ public class Viaje
 {
     public const int MotivoMaxLength = 255;
     public const int FotoMaxLength = 255;
-    public const decimal KilometrajeMaximo = 99999999.99m; // decimal(10,2)
+    public const decimal KilometrajeMaximo = Kilometraje.Maximo;
 
     public Guid ViajeId { get; private set; } = Guid.CreateVersion7();
     public Guid EmpresaId { get; private set; }
@@ -374,11 +375,7 @@ public class Viaje
     private static string? NormalizarTexto(string? texto)
         => string.IsNullOrWhiteSpace(texto) ? null : texto.Trim();
 
-    private static void ValidarKilometraje(decimal kilometraje, string cual)
-    {
-        if (kilometraje < 0 || kilometraje > KilometrajeMaximo)
-            throw new DomainException($"El kilometraje {cual} debe estar entre 0 y {KilometrajeMaximo}.");
-    }
+    private static void ValidarKilometraje(decimal kilometraje, string cual) => Kilometraje.Validar(kilometraje, cual);
 
     private static string? NormalizarFoto(string? llave, string cual)
     {

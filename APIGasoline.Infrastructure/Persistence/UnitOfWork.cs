@@ -96,12 +96,38 @@ public class UnitOfWork : IUnitOfWork
         }
     }
 
-    public async Task BeginTransactionAsync(CancellationToken cancellationToken = default)
+    public async Task EjecutarEnTransaccionAsync(Func<CancellationToken, Task> operacion, CancellationToken cancellationToken = default)
+    {
+        // Ya hay una abierta (la de un handler que llama a otro paso transaccional): se suma a ella
+        if (_transaction is not null)
+        {
+            await operacion(cancellationToken);
+            return;
+        }
+
+        await BeginTransactionAsync(cancellationToken);
+
+        try
+        {
+            await operacion(cancellationToken);
+        }
+        catch
+        {
+            // CancellationToken.None: se deshace aunque el cliente haya cancelado
+            await RollbackTransactionAsync(CancellationToken.None);
+            throw;
+        }
+
+        // Si el guardado o el commit fallan, CommitTransactionAsync ya deshace la transacción
+        await CommitTransactionAsync(cancellationToken);
+    }
+
+    private async Task BeginTransactionAsync(CancellationToken cancellationToken = default)
     {
         _transaction ??= await _context.Database.BeginTransactionAsync(cancellationToken);
     }
 
-    public async Task CommitTransactionAsync(CancellationToken cancellationToken = default)
+    private async Task CommitTransactionAsync(CancellationToken cancellationToken = default)
     {
         if (_transaction is null) return;
 
@@ -121,7 +147,7 @@ public class UnitOfWork : IUnitOfWork
         }
     }
 
-    public async Task RollbackTransactionAsync(CancellationToken cancellationToken = default)
+    private async Task RollbackTransactionAsync(CancellationToken cancellationToken = default)
     {
         if (_transaction is null) return;
 

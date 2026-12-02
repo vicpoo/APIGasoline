@@ -13,7 +13,7 @@ namespace APIGasoline.Controllers;
 /// comparación con el odómetro, km/L y polyline). Se genera solo al cerrar el viaje.
 /// </summary>
 [ApiController]
-public class RutasProcesadasController : ControllerBase
+public sealed class RutasProcesadasController : ControllerBase
 {
     private readonly ISender _sender;
 

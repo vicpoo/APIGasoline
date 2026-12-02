@@ -14,7 +14,7 @@ namespace APIGasoline.Controllers;
 /// </summary>
 [ApiController]
 [Route("api/[controller]")]
-public class OutboxController : ControllerBase
+public sealed class OutboxController : ControllerBase
 {
     private readonly ISender _sender;
 

@@ -1,3 +1,4 @@
+using APIGasoline.Domain.Common;
 using System.Globalization;
 using APIGasoline.Application.Features.Reportes.DTOs;
 using APIGasoline.Domain.Enums;
@@ -51,7 +52,7 @@ internal static class TextosReporte
 
     /// <summary>Precio por litro de una carga (— si no tiene monto).</summary>
     public static decimal? PrecioLitro(CargaReporteDto carga)
-        => carga.Monto is { } monto && monto > 0 && carga.Litros > 0 ? Math.Round(monto / carga.Litros, 2) : null;
+        => carga.Monto is { } monto && monto > 0 && carga.Litros > 0 ? Redondeo.DosDecimales(monto / carga.Litros) : null;
 
     /// <summary>Texto del enlace a Google Maps de una carga.</summary>
     public const string VerEnMapa = "Ver en mapa";

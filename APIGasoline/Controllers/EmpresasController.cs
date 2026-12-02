@@ -11,7 +11,7 @@ namespace APIGasoline.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-public class EmpresasController : ControllerBase
+public sealed class EmpresasController : ControllerBase
 {
     private readonly ISender _sender;
 

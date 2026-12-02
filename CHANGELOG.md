@@ -71,6 +71,23 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y l
 - **Espera entre reintentos inyectable (H-28).** El lote GPS ya no usa `Task.Delay` ni `Random.Shared` directamente: `IEsperaReintentos` (Infrastructure: 50, 100, 200 ms con azar). Las pruebas la reemplazan por una que no espera.
 - `OutboxMensaje.Crear` acepta `procesarDesde`; `IOutboxMensajeRepository.ExistePendienteAsync`; `IPuntoRutaRepository.GetTimestampsByViajeAsync` recibe el rango.
 
+#### Fase 7: diseño de handlers y pruebas (H-12, H-13, H-27, H-28, H-29)
+
+- **Una sola forma de usar transacciones (H-28).** `IUnitOfWork.EjecutarEnTransaccionAsync(operacion)` reemplaza los siete bloques `Begin / try / Commit / catch Rollback` escritos a mano (cambio de estatus, reservas, desvincular, siembras, outbox y subida de archivos). Deshace aunque el cliente cancele y se suma a una transacción ya abierta. `BeginTransactionAsync`, `CommitTransactionAsync` y `RollbackTransactionAsync` salieron de la interfaz.
+- **Handlers largos divididos (H-13).** `CambiarEstatusCarro` queda en tres pasos con nombre: `ValidarPrecondicionesAsync`, `InterrumpirViajeAfectadoAsync` y `NotificarCambioAsync`. `DetectorAlertasRevision.Detectar` orquesta tres detectores (viajes, cargas y posibles duplicados). El comportamiento no cambia.
+- **Reglas del dominio en un solo lugar (H-27).**
+  - `Carro.Actualizar(...)` aplica la edición completa del catálogo en un paso (antes eran siete llamadas desde el handler).
+  - `Kilometraje.Maximo` y `Kilometraje.Validar`: carro y viaje comparten el límite y el mensaje. `AvanzarKilometraje` ahora también rechaza negativos. Se quitó `Carro.ActualizarKilometraje`, que no se usaba y tenía otra regla.
+  - `Redondeo.DosDecimales` (los medios hacia arriba) para km/L, precio por litro y reportes. Antes la app usaba el redondeo bancario y el reporte no: 2.345 km/L salía 2.34 en la app y 2.35 en el reporte.
+- **Controladores `sealed` (H-29).**
+
+#### Pruebas de la fase 7
+
+- Handlers sin base de datos (H-12): `CambiarEstatusCarroTests` (reglas, viaje interrumpido, avisos al que tiene el carro y a los confirmadores, rollback), `CargasCombustibleHandlersTests` (alta, reintento, comprobante borrado si el guardado falla, corrección con motivo y privilegio, borrado) y `SincronizarViajeTests`.
+- `RegistroViajeEscenariosTests` corre los handlers reales en lugar de rearmar sus pasos (H-29).
+- Reglas de arquitectura nuevas (`ReglasHandlersTests`, H-29): Application no usa `DateTime.Now`/`UtcNow`, `Task.Delay`, `Thread.Sleep`, `Random` ni `Type.Name`; ningún handler recibe más de 7 dependencias; los controladores son `sealed`. Las queries tampoco pueden llamar a `EjecutarEnTransaccionAsync`.
+- `UnidadDeTrabajoEnMemoria`: `EjecutarEnTransaccionAsync` (cuenta confirmadas y deshechas) y repositorios en memoria de notificaciones y cargas.
+
 #### Pruebas
 
 - `CostoLoteGpsTests` (rango leído, un solo recálculo por sincronización, reintentos sin esperar) y `ProcesadorOutboxRutaTests`.

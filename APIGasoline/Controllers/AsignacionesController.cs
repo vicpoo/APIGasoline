@@ -16,7 +16,7 @@ namespace APIGasoline.Controllers;
 /// </summary>
 [ApiController]
 [Route("api/asignaciones")]
-public class AsignacionesController : ControllerBase
+public sealed class AsignacionesController : ControllerBase
 {
     private readonly ISender _sender;
 

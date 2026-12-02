@@ -116,32 +116,30 @@ public class CarroTests
         Assert.Throws<DomainException>(() => ConstruirCarro(kilometraje: -1m));
     }
 
-    [Fact]
-    public void ActualizarKilometraje_MenorAlActual_LanzaDomainException()
-    {
-        var carro = ConstruirCarro(kilometraje: 15000m);
-
-        Assert.Throws<DomainException>(() => carro.ActualizarKilometraje(14999m));
-    }
-
     [Theory]
-    [InlineData(15000)]  // igual al actual: permitido
-    [InlineData(15480)]
-    public void ActualizarKilometraje_IgualOMayor_SeActualiza(decimal nuevo)
-    {
-        var carro = ConstruirCarro(kilometraje: 15000m);
-
-        carro.ActualizarKilometraje(nuevo);
-
-        Assert.Equal(nuevo, carro.KilometrajeActual);
-    }
-
-    [Fact]
-    public void ActualizarKilometraje_MayorAlMaximo_LanzaDomainException()
+    [InlineData(-1)]
+    [InlineData(99999999.999)]
+    public void AvanzarKilometraje_FueraDeRango_LanzaDomainException(decimal kilometraje)
     {
         var carro = ConstruirCarro();
 
-        Assert.Throws<DomainException>(() => carro.ActualizarKilometraje(Carro.KilometrajeMaximo + 1));
+        Assert.Throws<DomainException>(() => carro.AvanzarKilometraje(kilometraje));
+    }
+
+    [Fact]
+    public void Actualizar_AplicaTodosLosDatosYNoBajaElOdometro()
+    {
+        var carro = ConstruirCarro(kilometraje: 15300m);
+        var empresa = Guid.NewGuid();
+        var fecha = new DateTime(2026, 11, 30, 12, 0, 0);
+
+        carro.Actualizar(empresa, " Nissan ", "Versa", 2024, "Rojo", "abc-123", 41m, 15000m, TipoVehiculo.Camioneta, fecha, anioActual: 2026);
+
+        Assert.Equal(empresa, carro.EmpresaId);
+        Assert.Equal("Nissan", carro.Marca);
+        Assert.Equal(41m, carro.CapacidadTanque);
+        Assert.Equal(15300m, carro.KilometrajeActual);
+        Assert.Equal(TipoVehiculo.Camioneta, carro.TipoVehiculo);
     }
 
     [Fact]

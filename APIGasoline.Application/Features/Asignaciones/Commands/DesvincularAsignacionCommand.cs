@@ -67,9 +67,7 @@ public sealed class DesvincularAsignacionCommandHandler : ICommandHandler<Desvin
         var responsableId = _usuarioActual.EmpleadoId ?? solicitud.EmpleadoSolicitanteId;
         var fecha = _dateTime.Now;
 
-        await _unitOfWork.BeginTransactionAsync(cancellationToken);
-
-        try
+        await _unitOfWork.EjecutarEnTransaccionAsync(async _ =>
         {
             var cambio = await LiberacionReserva.LiberarAsync(
                 _unitOfWork,
@@ -95,14 +93,7 @@ public sealed class DesvincularAsignacionCommandHandler : ICommandHandler<Desvin
                     solicitud.SolicitudReservaId,
                     $"Se te desvinculó del carro {nombreCarro}. Motivo: {motivo}"), cancellationToken);
             }
-
-            await _unitOfWork.CommitTransactionAsync(cancellationToken);
-        }
-        catch
-        {
-            await _unitOfWork.RollbackTransactionAsync(cancellationToken);
-            throw;
-        }
+        }, cancellationToken);
 
         return await _mapper.Map<SolicitudReservaDto>(solicitud).ConDatosAsync(_unitOfWork, _storage, cancellationToken);
     }

@@ -6,7 +6,7 @@ namespace APIGasoline.Application.Tests.EnMemoria;
 /// <see cref="IUnitOfWork"/> en memoria y tipado, para probar handlers sin base de datos (H-12).
 /// - Los repositorios que ya tienen versión en memoria están listos (Sesiones, Usuarios, Empleados,
 ///   Roles, Privilegios, Viajes, ViajePausas, Carros, SolicitudesReserva, CambiosEstatusCarro, Empresas,
-///   PuntosRuta, OutboxMensajes).
+///   PuntosRuta, OutboxMensajes, Notificaciones, CargasCombustible).
 /// - Los demás se asignan en la prueba con una implementación propia; si un handler usa uno que la
 ///   prueba no asignó, falla con un mensaje que dice cuál falta.
 /// Al ser una clase normal (no un proxy), renombrar o cambiar un método de un repositorio rompe la
@@ -27,6 +27,8 @@ internal sealed class UnidadDeTrabajoEnMemoria : IUnitOfWork
     public EmpresasEnMemoria Empresas { get; } = new();
     public PuntosRutaEnMemoria PuntosRuta { get; } = new();
     public OutboxMensajesEnMemoria OutboxMensajes { get; } = new();
+    public NotificacionesEnMemoria Notificaciones { get; } = new();
+    public CargasCombustibleEnMemoria CargasCombustible { get; } = new();
 
     public IUsuarioRolRepository? UsuarioRoles { get; set; }
     public IRolPrivilegioRepository? RolPrivilegios { get; set; }
@@ -35,8 +37,6 @@ internal sealed class UnidadDeTrabajoEnMemoria : IUnitOfWork
     public ICorporativoDivisionRepository? CorporativoDivisiones { get; set; }
     public ICentroCostoRepository? CentrosCosto { get; set; }
     public IRutaProcesadaRepository? RutasProcesadas { get; set; }
-    public ICargaCombustibleRepository? CargasCombustible { get; set; }
-    public INotificacionRepository? Notificaciones { get; set; }
     public IDispositivoEmpleadoRepository? Dispositivos { get; set; }
     public IAuditoriaEventoRepository? AuditoriaEventos { get; set; }
     public IRevisionAuditoriaRepository? RevisionesAuditoria { get; set; }
@@ -86,9 +86,9 @@ internal sealed class UnidadDeTrabajoEnMemoria : IUnitOfWork
     IViajePausaRepository IUnitOfWork.ViajePausas => ViajePausas;
     IPuntoRutaRepository IUnitOfWork.PuntosRuta => PuntosRuta;
     IRutaProcesadaRepository IUnitOfWork.RutasProcesadas => Requerido(RutasProcesadas);
-    ICargaCombustibleRepository IUnitOfWork.CargasCombustible => Requerido(CargasCombustible);
+    ICargaCombustibleRepository IUnitOfWork.CargasCombustible => CargasCombustible;
     ICambioEstatusCarroRepository IUnitOfWork.CambiosEstatusCarro => CambiosEstatusCarro;
-    INotificacionRepository IUnitOfWork.Notificaciones => Requerido(Notificaciones);
+    INotificacionRepository IUnitOfWork.Notificaciones => Notificaciones;
     IOutboxMensajeRepository IUnitOfWork.OutboxMensajes => OutboxMensajes;
     IDispositivoEmpleadoRepository IUnitOfWork.Dispositivos => Requerido(Dispositivos);
     ISesionUsuarioRepository IUnitOfWork.Sesiones => Sesiones;
@@ -130,23 +130,35 @@ internal sealed class UnidadDeTrabajoEnMemoria : IUnitOfWork
         return Task.FromResult(true);
     }
 
-    public Task BeginTransactionAsync(CancellationToken cancellationToken = default)
+    /// <summary>Transacciones confirmadas y deshechas con EjecutarEnTransaccionAsync.</summary>
+    public int Confirmadas { get; private set; }
+
+    public int Deshechas { get; private set; }
+
+    public async Task EjecutarEnTransaccionAsync(Func<CancellationToken, Task> operacion, CancellationToken cancellationToken = default)
     {
+        if (TransaccionAbierta)
+        {
+            await operacion(cancellationToken);
+            return;
+        }
+
         TransaccionAbierta = true;
-        return Task.CompletedTask;
-    }
 
-    public Task CommitTransactionAsync(CancellationToken cancellationToken = default)
-    {
-        TransaccionAbierta = false;
-        Guardados++;
-        return Task.CompletedTask;
-    }
+        try
+        {
+            await operacion(cancellationToken);
+            await SaveChangesAsync(cancellationToken);
+        }
+        catch
+        {
+            TransaccionAbierta = false;
+            Deshechas++;
+            throw;
+        }
 
-    public Task RollbackTransactionAsync(CancellationToken cancellationToken = default)
-    {
         TransaccionAbierta = false;
-        return Task.CompletedTask;
+        Confirmadas++;
     }
 
     public void Dispose()

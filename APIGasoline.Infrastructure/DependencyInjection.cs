@@ -36,7 +36,7 @@ public static class DependencyInjection
         services.AddScoped<ContextoSesionSqlInterceptor>();
 
         // SQL Server. Los Guid se guardan como binary(16) en orden RFC 4122 (ver AppDbContext.ConfigureConventions).
-        // Sin EnableRetryOnFailure: la API abre transacciones manuales (IUnitOfWork.BeginTransactionAsync)
+        // Sin EnableRetryOnFailure: la API abre transacciones manuales (IUnitOfWork.EjecutarEnTransaccionAsync)
         // y la estrategia de reintentos de EF no las permite.
         services.AddDbContext<AppDbContext>((serviceProvider, options) =>
             options

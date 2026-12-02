@@ -11,7 +11,7 @@ namespace APIGasoline.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-public class PrivilegiosController : ControllerBase
+public sealed class PrivilegiosController : ControllerBase
 {
     private readonly ISender _sender;
 

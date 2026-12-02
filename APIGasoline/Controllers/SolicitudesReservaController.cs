@@ -13,7 +13,7 @@ namespace APIGasoline.Controllers;
 
 [ApiController]
 [Route("api/solicitudes-reserva")]
-public class SolicitudesReservaController : ControllerBase
+public sealed class SolicitudesReservaController : ControllerBase
 {
     private readonly ISender _sender;
 

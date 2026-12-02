@@ -15,7 +15,7 @@ namespace APIGasoline.Controllers;
 /// Los puntos se manejan por viaje: /api/viajes/{viajeId}/puntos-ruta
 /// </summary>
 [ApiController]
-public class PuntosRutaController : ControllerBase
+public sealed class PuntosRutaController : ControllerBase
 {
     private readonly ISender _sender;
 

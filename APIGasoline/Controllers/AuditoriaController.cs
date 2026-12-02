@@ -22,7 +22,7 @@ namespace APIGasoline.Controllers;
 [ApiController]
 [Authorize]
 [Route("api/auditoria")]
-public class AuditoriaController : ControllerBase
+public sealed class AuditoriaController : ControllerBase
 {
     private readonly ISender _sender;
 

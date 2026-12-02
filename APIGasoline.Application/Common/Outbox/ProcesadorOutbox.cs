@@ -61,23 +61,17 @@ public class ProcesadorOutbox
         var ahora = _dateTime.Now;
         var bloqueo = TimeSpan.FromSeconds(_settings.BloqueoSegundos);
 
-        await _unitOfWork.BeginTransactionAsync(cancellationToken);
+        IReadOnlyList<OutboxMensaje> mensajes = [];
 
-        try
+        await _unitOfWork.EjecutarEnTransaccionAsync(async ct =>
         {
-            var mensajes = await _unitOfWork.OutboxMensajes.TomarPendientesAsync(_settings.TamanoLote, ahora, cancellationToken);
+            mensajes = await _unitOfWork.OutboxMensajes.TomarPendientesAsync(_settings.TamanoLote, ahora, ct);
 
             foreach (var mensaje in mensajes)
                 mensaje.MarcarProcesando(ahora, bloqueo);
+        }, cancellationToken);
 
-            await _unitOfWork.CommitTransactionAsync(cancellationToken);
-            return mensajes;
-        }
-        catch
-        {
-            await _unitOfWork.RollbackTransactionAsync(cancellationToken);
-            throw;
-        }
+        return mensajes;
     }
 
     private async Task ProcesarAsync(OutboxMensaje mensaje, CancellationToken cancellationToken)

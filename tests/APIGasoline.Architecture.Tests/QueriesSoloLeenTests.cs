@@ -17,9 +17,8 @@ public sealed class QueriesSoloLeenTests
     private static readonly string[] EscriturasDelUnitOfWork =
     [
         nameof(IUnitOfWork.SaveChangesAsync),
-        nameof(IUnitOfWork.BeginTransactionAsync),
-        nameof(IUnitOfWork.CommitTransactionAsync),
-        nameof(IUnitOfWork.RollbackTransactionAsync),
+        nameof(IUnitOfWork.SaveChangesSalvoConcurrenciaAsync),
+        nameof(IUnitOfWork.EjecutarEnTransaccionAsync),
     ];
 
     private static readonly string[] EscriturasDelAlmacenamiento =

@@ -95,9 +95,7 @@ public sealed class CreateSolicitudReservaCommandHandler : ICommandHandler<Creat
 
         // Unit of Work con transacción: primero se guarda la solicitud (para tener su id)
         // y luego las notificaciones que la referencian; si algo falla, no queda nada a medias.
-        await _unitOfWork.BeginTransactionAsync(cancellationToken);
-
-        try
+        await _unitOfWork.EjecutarEnTransaccionAsync(async _ =>
         {
             await _unitOfWork.SolicitudesReserva.AddAsync(solicitud, cancellationToken);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
@@ -114,13 +112,7 @@ public sealed class CreateSolicitudReservaCommandHandler : ICommandHandler<Creat
                     $"{solicitante.NombreCompleto} solicitó el carro {carro.Marca} {carro.Modelo} ({carro.Placas})."));
 
             await _notificador.AgregarAsync(notificaciones, cancellationToken);
-            await _unitOfWork.CommitTransactionAsync(cancellationToken);
-        }
-        catch
-        {
-            await _unitOfWork.RollbackTransactionAsync(cancellationToken);
-            throw;
-        }
+        }, cancellationToken);
 
         // SolicitudReservaId y FechaSolicitud ya vienen asignados por la base de datos
         return await _mapper.Map<SolicitudReservaDto>(solicitud).ConDatosAsync(_unitOfWork, _storage, cancellationToken);

@@ -49,7 +49,11 @@ public interface IUnitOfWork : IDisposable
     /// Cualquier otro error se lanza igual que en <see cref="SaveChangesAsync"/>.
     /// </summary>
     Task<bool> SaveChangesSalvoConcurrenciaAsync(CancellationToken cancellationToken = default);
-    Task BeginTransactionAsync(CancellationToken cancellationToken = default);
-    Task CommitTransactionAsync(CancellationToken cancellationToken = default);
-    Task RollbackTransactionAsync(CancellationToken cancellationToken = default);
+    /// <summary>
+    /// H-28: corre <paramref name="operacion"/> dentro de una transacción. Si termina bien guarda y confirma;
+    /// si lanza, deshace todo y vuelve a lanzar. Si ya hay una transacción abierta, se suma a ella.
+    /// Es la forma de usar transacciones en los handlers (en lugar de Begin/Commit/Rollback a mano).
+    /// </summary>
+    Task EjecutarEnTransaccionAsync(Func<CancellationToken, Task> operacion, CancellationToken cancellationToken = default);
+
 }

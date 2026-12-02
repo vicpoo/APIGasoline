@@ -1,3 +1,4 @@
+using APIGasoline.Domain.Common;
 using APIGasoline.Application.Features.Reportes.DTOs;
 using APIGasoline.Domain.ReadModels;
 
@@ -122,5 +123,5 @@ public static class ReporteFlotaCalculo
     private static decimal? Dividir(decimal numerador, decimal denominador)
         => numerador > 0m && denominador > 0m ? Redondear(numerador / denominador) : null;
 
-    private static decimal Redondear(decimal valor) => Math.Round(valor, 2, MidpointRounding.AwayFromZero);
+    private static decimal Redondear(decimal valor) => Redondeo.DosDecimales(valor);
 }

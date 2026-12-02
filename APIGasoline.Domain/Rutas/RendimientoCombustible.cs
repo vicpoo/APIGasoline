@@ -1,4 +1,6 @@
-﻿namespace APIGasoline.Domain.Rutas;
+﻿using APIGasoline.Domain.Common;
+
+namespace APIGasoline.Domain.Rutas;
 
 /// <summary>
 /// Rendimiento del viaje: kilómetros recorridos (según el GPS) por litro cargado.
@@ -14,6 +16,6 @@ public static class RendimientoCombustible
         if (litros <= 0 || distanciaKm <= 0)
             return null;
 
-        return Math.Min(Math.Round(distanciaKm / litros, 2), RendimientoMaximo);
+        return Math.Min(Redondeo.DosDecimales(distanciaKm / litros), RendimientoMaximo);
     }
 }

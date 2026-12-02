@@ -1,4 +1,5 @@
-﻿using APIGasoline.Domain.Exceptions;
+﻿using APIGasoline.Domain.Common;
+using APIGasoline.Domain.Exceptions;
 
 namespace APIGasoline.Domain.Entities;
 
@@ -159,5 +160,5 @@ public class CargaCombustible
     /// </summary>
     public void MarcarCorregida() => Corregido = true;
 
-    public decimal? PrecioPorLitro => Monto is null ? null : Math.Round(Monto.Value / Litros, 2);
+    public decimal? PrecioPorLitro => Monto is null ? null : Redondeo.DosDecimales(Monto.Value / Litros);
 }
