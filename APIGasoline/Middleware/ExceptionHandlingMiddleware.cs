@@ -10,7 +10,7 @@ namespace APIGasoline.Middleware;
 /// Traduce las excepciones a <see cref="RespuestaProblema"/>: cada respuesta lleva su código HTTP,
 /// "detail" en español y "codigo" (el específico de la excepción o el general de su tipo).
 /// </summary>
-public class ExceptionHandlingMiddleware
+public sealed class ExceptionHandlingMiddleware
 {
     private const int SegundosParaReintentar = 2;
 
@@ -74,6 +74,14 @@ public class ExceptionHandlingMiddleware
             // Un dato único repetido (placas, correo...) que la validación del handler no vio:
             // con Row-Level Security pasa cuando el que ya lo tiene es de otra empresa.
             await EscribirAsync(context, StatusCodes.Status409Conflict, "Conflicto", mensaje, CodigosError.Duplicado);
+        }
+        catch (DemasiadosIntentosException ex)
+        {
+            // H-15: cuenta en pausa por contraseñas incorrectas
+            if (!context.Response.HasStarted)
+                context.Response.Headers.RetryAfter = Math.Max(1, (int)Math.Ceiling(ex.ReintentarEn.TotalSeconds)).ToString();
+
+            await EscribirAsync(context, StatusCodes.Status429TooManyRequests, "Demasiadas solicitudes", ex.Message, CodigosError.DemasiadasSolicitudes);
         }
         catch (ReintentarMasTardeException ex)
         {

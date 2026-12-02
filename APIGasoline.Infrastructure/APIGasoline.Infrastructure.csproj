@@ -1,5 +1,11 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
+  <!-- H-26: los tipos de Infrastructure son internos; las pruebas los ven con InternalsVisibleTo -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="APIGasoline.Api.IntegrationTests" />
+    <InternalsVisibleTo Include="APIGasoline.Architecture.Tests" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\APIGasoline.Application\APIGasoline.Application.csproj" />
     <ProjectReference Include="..\APIGasoline.Domain\APIGasoline.Domain.csproj" />

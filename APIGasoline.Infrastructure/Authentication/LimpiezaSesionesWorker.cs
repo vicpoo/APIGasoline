@@ -11,7 +11,7 @@ namespace APIGasoline.Infrastructure.Authentication;
 /// Corre en segundo plano y borra las sesiones que expiraron o se cerraron hace más de
 /// Sesiones:LimpiezaRetencionDias días (ya no sirven para nada y la tabla crece con cada login).
 /// </summary>
-public class LimpiezaSesionesWorker : BackgroundService
+internal sealed class LimpiezaSesionesWorker : BackgroundService
 {
     // Espera inicial para no competir con las migraciones y la siembra al arrancar
     private static readonly TimeSpan EsperaInicial = TimeSpan.FromMinutes(1);

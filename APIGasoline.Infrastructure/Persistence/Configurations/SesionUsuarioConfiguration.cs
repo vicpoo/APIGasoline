@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace APIGasoline.Infrastructure.Persistence.Configurations;
 
-public class SesionUsuarioConfiguration : IEntityTypeConfiguration<SesionUsuario>
+internal sealed class SesionUsuarioConfiguration : IEntityTypeConfiguration<SesionUsuario>
 {
     public void Configure(EntityTypeBuilder<SesionUsuario> builder)
     {

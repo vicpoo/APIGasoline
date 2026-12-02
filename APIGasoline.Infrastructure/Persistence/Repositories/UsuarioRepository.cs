@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace APIGasoline.Infrastructure.Persistence.Repositories;
 
-public class UsuarioRepository : IUsuarioRepository
+internal sealed class UsuarioRepository : IUsuarioRepository
 {
     private readonly AppDbContext _context;
 

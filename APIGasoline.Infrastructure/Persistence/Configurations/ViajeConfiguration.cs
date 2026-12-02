@@ -5,11 +5,14 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace APIGasoline.Infrastructure.Persistence.Configurations;
 
-public class ViajeConfiguration : IEntityTypeConfiguration<Viaje>
+internal sealed class ViajeConfiguration : IEntityTypeConfiguration<Viaje>
 {
     public void Configure(EntityTypeBuilder<Viaje> builder)
     {
         builder.ToTable("viaje");
+
+        // H-31: dos supervisores que corrigen o cierran el mismo registro a la vez ya no se pisan (409)
+        builder.ConVersionDeFila();
 
         builder.HasKey(v => v.ViajeId);
         builder.Property(v => v.ViajeId)
@@ -139,7 +142,10 @@ public class ViajeConfiguration : IEntityTypeConfiguration<Viaje>
         // v4: historial de un carro por fecha y revisión de kilometraje entre viajes consecutivos
         builder.HasIndex(v => new { v.EmpresaId, v.CarroId, v.FechaInicio }).HasDatabaseName("ix_viaje_empresa_id_carro_id_fecha_inicio");
         builder.HasIndex(v => new { v.EmpresaId, v.SolicitudReservaId }).HasDatabaseName("ix_viaje_empresa_id_solicitud_reserva_id");
-        builder.HasIndex(v => new { v.EmpresaId, v.EmpleadoOperadorId }).HasDatabaseName("ix_viaje_empresa_id_empleado_operador_id");
+        // H-33: historial del operador (mis viajes) ordenado por fecha; también cubre la FK (empresa, operador)
+        builder.HasIndex(v => new { v.EmpresaId, v.EmpleadoOperadorId, v.FechaInicio }).HasDatabaseName("ix_viaje_empresa_id_empleado_operador_id_fecha_inicio");
+        // H-33: listado de la empresa filtrado por estado y ordenado por fecha
+        builder.HasIndex(v => new { v.EmpresaId, v.Estado, v.FechaInicio }).HasDatabaseName("ix_viaje_empresa_id_estado_fecha_inicio");
         builder.HasIndex(v => new { v.EmpresaId, v.CentroCostoId }).HasDatabaseName("ix_viaje_empresa_id_centro_costo_id");
 
         // F010: un solo viaje en curso por carro, aunque lleguen dos inicios al mismo tiempo

@@ -15,7 +15,11 @@ namespace APIGasoline.Application.Features.Reportes.Queries;
 /// (solo la del token, salvo plataforma.multiempresa).
 /// El periodo lo acota <see cref="PeriodoReporte"/>: sin fechas es el último mes y el máximo es de 366 días (F012).
 /// </summary>
-public sealed record GetReporteFlotaQuery(Guid? EmpresaId, Guid? CarroId, DateTime? Desde, DateTime? Hasta) : IQuery<ReporteFlotaDto>;
+/// <param name="Formato">
+/// H-33: para qué es el reporte. Decide el tope de cargas del detalle (PDF 5,000; Excel y vista previa 50,000),
+/// que se aplica en la consulta: con más cargas se responde 400 sin cargarlas todas.
+/// </param>
+public sealed record GetReporteFlotaQuery(Guid? EmpresaId, Guid? CarroId, DateTime? Desde, DateTime? Hasta, FormatoReporte? Formato = null) : IQuery<ReporteFlotaDto>;
 
 public sealed class GetReporteFlotaQueryHandler : IQueryHandler<GetReporteFlotaQuery, ReporteFlotaDto>
 {
@@ -45,7 +49,12 @@ public sealed class GetReporteFlotaQueryHandler : IQueryHandler<GetReporteFlotaQ
         var viajes = await repositorio.GetViajesPorCarroAsync(empresaId, request.CarroId, desde, hasta, cancellationToken);
         var cargas = await repositorio.GetCargasPorCarroAsync(empresaId, request.CarroId, desde, hasta, cancellationToken);
         var kmGps = await repositorio.GetKmGpsPorCarroAsync(empresaId, request.CarroId, desde, hasta, cancellationToken);
-        var detalleCargas = await repositorio.GetDetalleCargasAsync(empresaId, request.CarroId, desde, hasta, cancellationToken);
+        var (maxFilas, nombreFormato) = request.Formato == FormatoReporte.Pdf
+            ? (PeriodoReporte.MaxFilasPdf, "PDF")
+            : (PeriodoReporte.MaxFilasExcel, request.Formato == FormatoReporte.Excel ? "Excel" : "reporte");
+
+        var detalleCargas = await repositorio.GetDetalleCargasAsync(empresaId, request.CarroId, desde, hasta, maxFilas, cancellationToken);
+        PeriodoReporte.ValidarFilas(detalleCargas.Count, maxFilas, nombreFormato);
 
         var empresa = empresaId is null
             ? "Todas las empresas"
@@ -86,15 +95,8 @@ public sealed class GetReporteFlotaArchivoQueryHandler : IQueryHandler<GetReport
     public async Task<ArchivoReporte> Handle(GetReporteFlotaArchivoQuery request, CancellationToken cancellationToken)
     {
         var reporte = await _sender.Send(
-            new GetReporteFlotaQuery(request.EmpresaId, request.CarroId, request.Desde, request.Hasta),
+            new GetReporteFlotaQuery(request.EmpresaId, request.CarroId, request.Desde, request.Hasta, request.Formato),
             cancellationToken);
-
-        // Tope de filas del archivo (F012): el documento se arma completo en memoria
-        var filas = reporte.DetalleCargas?.Count ?? 0;
-        if (request.Formato == FormatoReporte.Excel)
-            PeriodoReporte.ValidarFilas(filas, PeriodoReporte.MaxFilasExcel, "Excel");
-        else
-            PeriodoReporte.ValidarFilas(filas, PeriodoReporte.MaxFilasPdf, "PDF");
 
         var nombre = NombreArchivo(reporte);
         return request.Formato switch

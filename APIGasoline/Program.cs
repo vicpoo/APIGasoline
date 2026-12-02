@@ -7,6 +7,7 @@ using APIGasoline.Application;
 using APIGasoline.Application.Common.Exceptions;
 using APIGasoline.Application.Common.Interfaces;
 using APIGasoline.Application.Common.Outbox;
+using APIGasoline.Application.Common.Security;
 using APIGasoline.Application.Common.Sesiones;
 using APIGasoline.Application.Features.Auth.Commands;
 using APIGasoline.Application.Features.BaseDatos.Commands;
@@ -14,6 +15,7 @@ using APIGasoline.Authorization;
 using APIGasoline.Configuration;
 using APIGasoline.Infrastructure;
 using APIGasoline.Infrastructure.Authentication;
+using APIGasoline.Infrastructure.Mantenimiento;
 using APIGasoline.Infrastructure.Push;
 using APIGasoline.Infrastructure.Storage;
 using APIGasoline.Middleware;
@@ -85,6 +87,18 @@ var sesionesSettings = builder.Configuration.GetSection(SesionesSettings.Section
 var limiteAuthSettings = builder.Configuration.GetSection(LimiteAuthSettings.SectionName).Get<LimiteAuthSettings>()
     ?? new LimiteAuthSettings();
 limiteAuthSettings.Validar();
+
+// H-15: pausa progresiva por cuenta (además del límite por IP)
+var bloqueoCuentaSettings = builder.Configuration.GetSection(BloqueoCuentaSettings.SectionName).Get<BloqueoCuentaSettings>()
+    ?? new BloqueoCuentaSettings();
+bloqueoCuentaSettings.Validar();
+builder.Services.AddSingleton(bloqueoCuentaSettings);
+
+// H-32: retención del outbox y de las notificaciones leídas
+var retencionSettings = builder.Configuration.GetSection(RetencionSettings.SectionName).Get<RetencionSettings>()
+    ?? new RetencionSettings();
+retencionSettings.Validar();
+builder.Services.AddSingleton(retencionSettings);
 
 var minioSettings = builder.Configuration.GetSection(MinioSettings.SectionName).Get<MinioSettings>()
     ?? throw new InvalidOperationException("Falta la sección 'Minio' en la configuración.");

@@ -10,7 +10,7 @@ namespace APIGasoline.Infrastructure.Authentication;
 /// en cada petición. Si un administrador cambia los privilegios de un rol, aplican en ese tiempo
 /// sin volver a iniciar sesión.
 /// </summary>
-public sealed class ConsultaPrivilegios : IConsultaPrivilegios
+internal sealed class ConsultaPrivilegios : IConsultaPrivilegios
 {
     public static readonly TimeSpan DuracionCache = TimeSpan.FromSeconds(30);
 

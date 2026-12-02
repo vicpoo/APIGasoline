@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace APIGasoline.Infrastructure.Persistence.Configurations;
 
-public class PrivilegioConfiguration : IEntityTypeConfiguration<Privilegio>
+internal sealed class PrivilegioConfiguration : IEntityTypeConfiguration<Privilegio>
 {
     public void Configure(EntityTypeBuilder<Privilegio> builder)
     {

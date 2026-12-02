@@ -19,15 +19,9 @@ public sealed record LoginCommand(string Email, string Password, DatosClienteSes
 
 public sealed class LoginCommandHandler : ICommandHandler<LoginCommand, LoginResponseDto>
 {
-    private const string CredencialesInvalidas = "Email o contraseña incorrectos.";
-
-    // Hash de relleno: si el email no existe se verifica igual, para no revelar
-    // por el tiempo de respuesta qué emails están registrados.
-    private static string? _hashDeRelleno;
-
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;
-    private readonly IPasswordHasher _passwordHasher;
+    private readonly ValidadorCredenciales _credenciales;
     private readonly IJwtTokenGenerator _jwtTokenGenerator;
     private readonly IFileStorageService _storage;
     private readonly IDateTimeProvider _dateTime;
@@ -36,7 +30,7 @@ public sealed class LoginCommandHandler : ICommandHandler<LoginCommand, LoginRes
     public LoginCommandHandler(
         IUnitOfWork unitOfWork,
         IMapper mapper,
-        IPasswordHasher passwordHasher,
+        ValidadorCredenciales credenciales,
         IJwtTokenGenerator jwtTokenGenerator,
         IFileStorageService storage,
         IDateTimeProvider dateTime,
@@ -44,7 +38,7 @@ public sealed class LoginCommandHandler : ICommandHandler<LoginCommand, LoginRes
     {
         _unitOfWork = unitOfWork;
         _mapper = mapper;
-        _passwordHasher = passwordHasher;
+        _credenciales = credenciales;
         _jwtTokenGenerator = jwtTokenGenerator;
         _storage = storage;
         _dateTime = dateTime;
@@ -56,15 +50,8 @@ public sealed class LoginCommandHandler : ICommandHandler<LoginCommand, LoginRes
         var email = request.Email?.Trim().ToLowerInvariant() ?? string.Empty;
         var usuario = await _unitOfWork.Usuarios.GetByEmailAsync(email, cancellationToken);
 
-        if (usuario is null)
-        {
-            _hashDeRelleno ??= _passwordHasher.Hash("relleno-para-tiempo-constante-1");
-            _passwordHasher.Verify(request.Password ?? string.Empty, _hashDeRelleno);
-            throw new UnauthorizedException(CredencialesInvalidas);
-        }
-
-        if (!_passwordHasher.Verify(request.Password ?? string.Empty, usuario.PasswordHash))
-            throw new UnauthorizedException(CredencialesInvalidas);
+        // 401 si no coinciden; 429 si la cuenta está en pausa por intentos fallidos (H-15)
+        _credenciales.Exigir(email, request.Password, usuario);
 
         // Valida estado del usuario/empleado/empresa y carga roles y privilegios
         var (perfil, empleado) = await PerfilUsuarioBuilder.ConstruirAsync(_unitOfWork, _mapper, _storage, usuario, cancellationToken);
@@ -90,7 +77,7 @@ public sealed class LoginCommandHandler : ICommandHandler<LoginCommand, LoginRes
         await _unitOfWork.Sesiones.AddAsync(sesion, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-        var token = EmisionTokens.GenerarAcceso(_jwtTokenGenerator, usuario, empleado, perfil.Roles, sesion.SesionUsuarioId);
+        var token = EmisionTokens.GenerarAcceso(_jwtTokenGenerator, usuario, empleado, perfil.Roles, sesion);
 
         return new LoginResponseDto(
             token.Token,

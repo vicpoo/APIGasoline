@@ -5,11 +5,14 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace APIGasoline.Infrastructure.Persistence.Configurations;
 
-public class SolicitudReservaConfiguration : IEntityTypeConfiguration<SolicitudReserva>
+internal sealed class SolicitudReservaConfiguration : IEntityTypeConfiguration<SolicitudReserva>
 {
     public void Configure(EntityTypeBuilder<SolicitudReserva> builder)
     {
         builder.ToTable("solicitud_reserva");
+
+        // H-31: dos supervisores que corrigen o cierran el mismo registro a la vez ya no se pisan (409)
+        builder.ConVersionDeFila();
 
         builder.HasKey(s => s.SolicitudReservaId);
         builder.Property(s => s.SolicitudReservaId)
@@ -116,6 +119,10 @@ public class SolicitudReservaConfiguration : IEntityTypeConfiguration<SolicitudR
         // v4: reserva aprobada o pendientes de un carro
         builder.HasIndex(s => new { s.EmpresaId, s.CarroId, s.Estado })
             .HasDatabaseName("ix_solicitud_reserva_empresa_id_carro_id_estado");
+
+        // H-33: cola de pendientes y listados por estado, ordenados por fecha de solicitud
+        builder.HasIndex(s => new { s.EmpresaId, s.Estado, s.FechaSolicitud })
+            .HasDatabaseName("ix_solicitud_reserva_empresa_id_estado_fecha_solicitud");
 
         builder.HasIndex(s => new { s.EmpresaId, s.EmpleadoSolicitanteId })
             .HasDatabaseName("ix_solicitud_reserva_empresa_id_empleado_solicitante_id");

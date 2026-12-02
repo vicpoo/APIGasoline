@@ -52,6 +52,8 @@ services:
       Minio__SecretKey: ${MINIO_ROOT_PASSWORD:?Falta MINIO_ROOT_PASSWORD en .env}
       Minio__Bucket: ${MINIO_BUCKET:-apigasoline}
       Minio__UseSsl: "false"
+      # H-30c: HTTPS en las URLs de fotos que recibe la app (p. ej. MinIO detrás de un proxy con certificado)
+      Minio__PublicUseSsl: ${MINIO_PUBLIC_USE_SSL:-false}
       # AutoMapper 15+ (licencia de Lucky Penny Software). Sin ella solo escribe un aviso en el log.
       AUTOMAPPER_LICENSE_KEY: ${AUTOMAPPER_LICENSE_KEY:-}
       # Hosts aceptados en el encabezado Host (A003); los demás reciben 400. "*" no se acepta en Production (H-11).

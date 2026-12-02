@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace APIGasoline.Infrastructure.Persistence.Repositories;
 
-public class UsuarioRolRepository : IUsuarioRolRepository
+internal sealed class UsuarioRolRepository : IUsuarioRolRepository
 {
     private readonly AppDbContext _context;
 
@@ -41,6 +41,11 @@ public class UsuarioRolRepository : IUsuarioRolRepository
 
     public async Task AddAsync(UsuarioRol usuarioRol, CancellationToken cancellationToken = default)
         => await _context.UsuarioRoles.AddAsync(usuarioRol, cancellationToken);
+
+    public async Task<IReadOnlyList<UsuarioRol>> GetParaBorrarAsync(Guid? usuarioId = null, Guid? rolId = null, CancellationToken cancellationToken = default)
+        => await _context.UsuarioRoles
+            .Where(ur => (usuarioId == null || ur.UsuarioId == usuarioId) && (rolId == null || ur.RolId == rolId))
+            .ToListAsync(cancellationToken);
 
     public void Remove(UsuarioRol usuarioRol)
         => _context.UsuarioRoles.Remove(usuarioRol);

@@ -4,7 +4,7 @@
 /// Nombres de los filtros globales de EF Core. Tener nombre permite quitar solo uno
 /// (<c>IgnoreQueryFilters([FiltrosConsulta.Eliminado])</c>) sin quitar el otro.
 /// </summary>
-public static class FiltrosConsulta
+internal static class FiltrosConsulta
 {
     /// <summary>Oculta los registros borrados lógicamente (empleados y empresas).</summary>
     public const string Eliminado = "Eliminado";

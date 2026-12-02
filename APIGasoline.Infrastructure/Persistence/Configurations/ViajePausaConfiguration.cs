@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace APIGasoline.Infrastructure.Persistence.Configurations;
 
-public class ViajePausaConfiguration : IEntityTypeConfiguration<ViajePausa>
+internal sealed class ViajePausaConfiguration : IEntityTypeConfiguration<ViajePausa>
 {
     public void Configure(EntityTypeBuilder<ViajePausa> builder)
     {

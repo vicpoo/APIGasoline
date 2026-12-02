@@ -79,6 +79,9 @@ namespace APIGasoline.Infrastructure.Migrations
 
                     b.HasKey("AuditoriaEventoId");
 
+                    b.HasIndex("FechaHora")
+                        .HasDatabaseName("ix_auditoria_evento_fecha_hora");
+
                     b.HasIndex("EmpresaId", "FechaHora")
                         .HasDatabaseName("ix_auditoria_evento_empresa_id_fecha_hora");
 
@@ -252,6 +255,13 @@ namespace APIGasoline.Infrastructure.Migrations
                         .HasColumnType("decimal(9,6)")
                         .HasColumnName("ubicacion_lng");
 
+                    b.Property<byte[]>("Version")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion")
+                        .HasColumnName("version");
+
                     b.Property<byte[]>("ViajeId")
                         .IsRequired()
                         .HasColumnType("binary(16)")
@@ -268,6 +278,9 @@ namespace APIGasoline.Infrastructure.Migrations
 
                     b.HasIndex("EmpresaId", "CentroCostoId")
                         .HasDatabaseName("ix_carga_combustible_empresa_id_centro_costo_id");
+
+                    b.HasIndex("EmpresaId", "FechaCarga")
+                        .HasDatabaseName("ix_carga_combustible_empresa_id_fecha_carga");
 
                     b.HasIndex("EmpresaId", "ViajeId")
                         .HasDatabaseName("ix_carga_combustible_empresa_id_viaje_id");
@@ -1432,6 +1445,13 @@ namespace APIGasoline.Infrastructure.Migrations
                         .HasColumnType("nvarchar(500)")
                         .HasColumnName("observaciones_liberacion");
 
+                    b.Property<byte[]>("Version")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion")
+                        .HasColumnName("version");
+
                     b.HasKey("SolicitudReservaId");
 
                     b.HasAlternateKey("EmpresaId", "SolicitudReservaId")
@@ -1451,6 +1471,9 @@ namespace APIGasoline.Infrastructure.Migrations
 
                     b.HasIndex("EmpresaId", "CarroId", "Estado")
                         .HasDatabaseName("ix_solicitud_reserva_empresa_id_carro_id_estado");
+
+                    b.HasIndex("EmpresaId", "Estado", "FechaSolicitud")
+                        .HasDatabaseName("ix_solicitud_reserva_empresa_id_estado_fecha_solicitud");
 
                     b.ToTable("solicitud_reserva", null, t =>
                         {
@@ -1642,6 +1665,13 @@ namespace APIGasoline.Infrastructure.Migrations
                         .HasColumnType("decimal(9,6)")
                         .HasColumnName("ubicacion_inicio_lng");
 
+                    b.Property<byte[]>("Version")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion")
+                        .HasColumnName("version");
+
                     b.HasKey("ViajeId");
 
                     b.HasAlternateKey("EmpresaId", "ViajeId")
@@ -1661,14 +1691,17 @@ namespace APIGasoline.Infrastructure.Migrations
                     b.HasIndex("EmpresaId", "CentroCostoId")
                         .HasDatabaseName("ix_viaje_empresa_id_centro_costo_id");
 
-                    b.HasIndex("EmpresaId", "EmpleadoOperadorId")
-                        .HasDatabaseName("ix_viaje_empresa_id_empleado_operador_id");
-
                     b.HasIndex("EmpresaId", "SolicitudReservaId")
                         .HasDatabaseName("ix_viaje_empresa_id_solicitud_reserva_id");
 
                     b.HasIndex("EmpresaId", "CarroId", "FechaInicio")
                         .HasDatabaseName("ix_viaje_empresa_id_carro_id_fecha_inicio");
+
+                    b.HasIndex("EmpresaId", "EmpleadoOperadorId", "FechaInicio")
+                        .HasDatabaseName("ix_viaje_empresa_id_empleado_operador_id_fecha_inicio");
+
+                    b.HasIndex("EmpresaId", "Estado", "FechaInicio")
+                        .HasDatabaseName("ix_viaje_empresa_id_estado_fecha_inicio");
 
                     b.ToTable("viaje", null, t =>
                         {
@@ -2014,14 +2047,14 @@ namespace APIGasoline.Infrastructure.Migrations
                     b.HasOne("APIGasoline.Domain.Entities.Privilegio", null)
                         .WithMany()
                         .HasForeignKey("PrivilegioId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_rol_privilegio_privilegio");
 
                     b.HasOne("APIGasoline.Domain.Entities.Rol", null)
                         .WithMany()
                         .HasForeignKey("RolId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_rol_privilegio_rol");
                 });
@@ -2101,14 +2134,14 @@ namespace APIGasoline.Infrastructure.Migrations
                     b.HasOne("APIGasoline.Domain.Entities.Rol", null)
                         .WithMany()
                         .HasForeignKey("RolId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_usuario_rol_rol");
 
                     b.HasOne("APIGasoline.Domain.Entities.Usuario", null)
                         .WithMany()
                         .HasForeignKey("UsuarioId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_usuario_rol_usuario");
                 });

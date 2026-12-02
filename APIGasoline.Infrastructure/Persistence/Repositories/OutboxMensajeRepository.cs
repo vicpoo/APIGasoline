@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace APIGasoline.Infrastructure.Persistence.Repositories;
 
-public class OutboxMensajeRepository : IOutboxMensajeRepository
+internal sealed class OutboxMensajeRepository : IOutboxMensajeRepository
 {
     private readonly AppDbContext _context;
 

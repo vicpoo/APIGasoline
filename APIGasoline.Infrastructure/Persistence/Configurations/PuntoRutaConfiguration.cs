@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace APIGasoline.Infrastructure.Persistence.Configurations;
 
-public class PuntoRutaConfiguration : IEntityTypeConfiguration<PuntoRuta>
+internal sealed class PuntoRutaConfiguration : IEntityTypeConfiguration<PuntoRuta>
 {
     public void Configure(EntityTypeBuilder<PuntoRuta> builder)
     {

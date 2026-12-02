@@ -28,6 +28,14 @@ public sealed class DeleteRolCommandHandler : ICommandHandler<DeleteRolCommand>
         // Techo de privilegios: no borras un rol con privilegios que tú no tienes
         await TechoPrivilegios.ExigirRolAsync(_unitOfWork, _usuarioActual, rol.RolId, cancellationToken);
 
+        // H-32: las asignaciones y los privilegios del rol se borran uno por uno (cada uno queda en la
+        // auditoría); antes la BD los borraba en cascada sin dejar rastro
+        foreach (var asignacion in await _unitOfWork.UsuarioRoles.GetParaBorrarAsync(rolId: rol.RolId, cancellationToken: cancellationToken))
+            _unitOfWork.UsuarioRoles.Remove(asignacion);
+
+        foreach (var privilegio in await _unitOfWork.RolPrivilegios.GetParaBorrarAsync(rolId: rol.RolId, cancellationToken: cancellationToken))
+            _unitOfWork.RolPrivilegios.Remove(privilegio);
+
         _unitOfWork.Roles.Remove(rol);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
     }

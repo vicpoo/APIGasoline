@@ -12,7 +12,7 @@ namespace APIGasoline.Infrastructure.Storage;
 /// Implementación de <see cref="IFileStorageService"/> con MinIO (compatible con S3).
 /// Es la única clase del proyecto que conoce el SDK de MinIO.
 /// </summary>
-public class MinioFileStorageService : IFileStorageService
+internal sealed class MinioFileStorageService : IFileStorageService
 {
     private readonly IMinioClient _client;        // operaciones (subir, borrar) -> Endpoint interno
     // Solo firman URLs (no hacen llamadas de red). Uno por endpoint público: con PublicEndpoint = "auto"
@@ -34,7 +34,7 @@ public class MinioFileStorageService : IFileStorageService
         _settings = settings;
         _logger = logger;
         _hostPeticion = hostPeticion;
-        _client = CrearCliente(settings.Endpoint);
+        _client = CrearCliente(settings.Endpoint, settings.UseSsl);
     }
 
     public async Task SubirAsync(ArchivoEntrada archivo, string llave, CancellationToken cancellationToken = default)
@@ -132,17 +132,34 @@ public class MinioFileStorageService : IFileStorageService
                 "Se alcanzó el tope de {Tope} hosts distintos para firmar URLs; se usa el endpoint fijo en vez de {Endpoint}. " +
                 "Fija Minio__PublicEndpoint en producción.", MaxClientesPublicos, endpoint);
 
-            return _clientesPublicos.GetOrAdd(_settings.EndpointPublicoEfectivo, CrearCliente);
+            return _clientesPublicos.GetOrAdd(_settings.EndpointPublicoEfectivo, CrearClientePublico);
         }
 
-        return _clientesPublicos.GetOrAdd(endpoint, CrearCliente);
+        return _clientesPublicos.GetOrAdd(endpoint, CrearClientePublico);
     }
 
-    private IMinioClient CrearCliente(string endpoint)
+    private IMinioClient CrearClientePublico(string endpoint) => CrearCliente(endpoint, _settings.PublicUseSslEfectivo);
+
+    private IMinioClient CrearCliente(string endpoint, bool ssl)
         => new MinioClient()
             .WithEndpoint(endpoint)
             .WithCredentials(_settings.AccessKey, _settings.SecretKey)
             .WithRegion(_settings.Region)
-            .WithSSL(_settings.UseSsl)
+            .WithSSL(ssl)
             .Build();
+
+    /// <summary>
+    /// H-30a: llaves del bucket con su fecha de modificación (para la conciliación contra la BD).
+    /// </summary>
+    public async IAsyncEnumerable<(string Llave, DateTime? Modificado)> ListarAsync(
+        [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken = default)
+    {
+        var args = new ListObjectsArgs().WithBucket(_settings.Bucket).WithRecursive(true);
+
+        await foreach (var objeto in _client.ListObjectsEnumAsync(args, cancellationToken))
+        {
+            if (!objeto.IsDir)
+                yield return (objeto.Key, objeto.LastModifiedDateTime);
+        }
+    }
 }

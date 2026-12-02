@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace APIGasoline.Infrastructure.Persistence.Repositories;
 
-public class RevisionAuditoriaRepository : IRevisionAuditoriaRepository
+internal sealed class RevisionAuditoriaRepository : IRevisionAuditoriaRepository
 {
     private readonly AppDbContext _context;
 

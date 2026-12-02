@@ -20,7 +20,7 @@ namespace APIGasoline.Infrastructure.Persistence;
 /// conexión lógica nueva en cada apertura, así que el siguiente uso sí los puede volver a poner.
 /// Las migraciones (que ponen su propio contexto) no pasan por aquí: ver <see cref="MigradorBaseDatos"/>.
 /// </summary>
-public sealed class ContextoSesionSqlInterceptor : DbConnectionInterceptor
+internal sealed class ContextoSesionSqlInterceptor : DbConnectionInterceptor
 {
     private static readonly string Sql =
         $"EXEC sys.sp_set_session_context @key = N'{SeguridadPorFilas.ClaveEmpresa}', @value = @empresa, @read_only = 1; " +

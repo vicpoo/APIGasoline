@@ -1,5 +1,6 @@
 ﻿using APIGasoline.Application.Common.Exceptions;
 using APIGasoline.Application.Common.Interfaces;
+using APIGasoline.Application.Common.Storage;
 using APIGasoline.Application.Features.RutasProcesadas.Commands;
 using APIGasoline.Application.Features.RutasProcesadas.Common;
 using APIGasoline.Domain.Entities;
@@ -14,9 +15,10 @@ namespace APIGasoline.Application.Common.Outbox;
 
 /// <summary>
 /// Una vuelta del worker: aparta un lote de mensajes pendientes, los procesa y guarda el resultado de cada uno.
-/// Tipos: notificaciones push y (H-04) el recálculo de la ruta de un viaje cerrado.
+/// Tipos: notificaciones push, (H-04) el recálculo de la ruta de un viaje cerrado y (H-30) el borrado de
+/// archivos que la BD dejó de usar.
 /// </summary>
-public class ProcesadorOutbox
+public sealed class ProcesadorOutbox
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IPushNotificationService _push;
@@ -88,6 +90,10 @@ public class ProcesadorOutbox
                     await ProcesarRutaAsync(mensaje, cancellationToken);
                     break;
 
+                case TiposOutbox.EliminarArchivo:
+                    await EliminarArchivoAsync(mensaje, cancellationToken);
+                    break;
+
                 default:
                     mensaje.RegistrarFallo($"Tipo de mensaje desconocido: {mensaje.Tipo}.", _dateTime.Now);
                     break;
@@ -109,6 +115,26 @@ public class ProcesadorOutbox
     /// H-04: recalcula la ruta en un scope propio (otro DbContext): si el cálculo falla a la mitad, sus cambios
     /// no se mezclan con el estado del mensaje. Un viaje que ya no existe o que se reabrió no se reintenta.
     /// </summary>
+    /// <summary>
+    /// H-30a: borra el archivo si ninguna fila lo usa. Si MinIO falla, la excepción deja el mensaje con
+    /// fallo y el worker lo reintenta más tarde.
+    /// </summary>
+    private async Task EliminarArchivoAsync(OutboxMensaje mensaje, CancellationToken cancellationToken)
+    {
+        var llave = EliminacionArchivos.LeerLlave(mensaje.Payload);
+
+        using var scope = _scopes.CreateScope();
+
+        if (await scope.ServiceProvider.GetRequiredService<IReferenciasArchivo>().EstaReferenciadaAsync(llave, cancellationToken))
+        {
+            mensaje.MarcarEnviado(_dateTime.Now, "Sin borrar: el archivo sigue en uso.");
+            return;
+        }
+
+        await scope.ServiceProvider.GetRequiredService<IFileStorageService>().EliminarAsync(llave, cancellationToken);
+        mensaje.MarcarEnviado(_dateTime.Now);
+    }
+
     private async Task ProcesarRutaAsync(OutboxMensaje mensaje, CancellationToken cancellationToken)
     {
         var viajeId = ProgramacionRuta.LeerViajeId(mensaje.Payload);

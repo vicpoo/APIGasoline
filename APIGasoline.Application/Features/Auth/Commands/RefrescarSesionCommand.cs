@@ -165,7 +165,7 @@ public sealed class RefrescarSesionCommandHandler : ICommandHandler<RefrescarSes
     private SesionTokensDto Tokens(Usuario usuario, AccesoUsuario acceso, SesionUsuario sesion, string refreshToken)
     {
         var roles = acceso.Roles.Select(r => r.Nombre).ToList();
-        var token = EmisionTokens.GenerarAcceso(_jwtTokenGenerator, usuario, acceso.Empleado, roles, sesion.SesionUsuarioId);
+        var token = EmisionTokens.GenerarAcceso(_jwtTokenGenerator, usuario, acceso.Empleado, roles, sesion);
 
         return new SesionTokensDto(
             token.Token,

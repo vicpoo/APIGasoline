@@ -177,7 +177,9 @@ La sesión dura un mes sin bajar la seguridad porque se usan **dos tokens**:
 - **Se revalida al renovar:** usuario activo, empleado y empresa vigentes y **activa**; los roles del JWT se actualizan. Con la empresa inactiva el login responde `403` y el refresh `401` (la sesión se cierra).
 - **Revocación automática** de las sesiones del usuario al: cambiar su contraseña (se conserva la sesión desde la que la cambió), desactivar el usuario, dar de baja o reasignar su empleado, o eliminar o **desactivar** la empresa (motivo `empresa_desactivada`; solo la plataforma, con `empresa.gestionar`, la activa o desactiva).
 - **Máximo de sesiones** por usuario (`Sesiones:MaxSesionesPorUsuario` = 10): al pasarse se cierra la que lleva más tiempo sin usarse.
-- **Límite de intentos por IP** (`LimiteAuth`): login 10/min y refresh/logout 60/min. Al pasarse responde `429` con `Retry-After`.
+- **Límite de intentos por IP** (`LimiteAuth`): login 30/min y refresh/logout 60/min. Al pasarse responde `429` con `Retry-After`.
+- **Pausa por cuenta (H-15, `LimiteAuth:Cuenta`):** tras 5 contraseñas incorrectas seguidas para el mismo correo, la cuenta se pausa 30 s; cada fallo extra duplica la pausa hasta 15 min. Mientras dura, el login responde `429` (`DEMASIADAS_SOLICITUDES`, con `Retry-After`) sin revisar la contraseña, exista o no el correo. Un login correcto la reinicia. Vive en memoria (una sola instancia de la API).
+- **Rehash (H-15):** si cambian las iteraciones de PBKDF2, el hash de la contraseña se renueva en el siguiente login correcto.
 - **Limpieza:** un worker borra cada 6 h las sesiones expiradas o cerradas hace más de 30 días.
 - Al cerrar una sesión, su JWT de acceso sigue sirviendo hasta que expire (máximo 15 min); lo que ya no puede es renovarse.
 
@@ -207,6 +209,14 @@ La sesión dura un mes sin bajar la seguridad porque se usan **dos tokens**:
 **Reportes de flota (F012, H-08):** `/api/reportes/flota`, `/flota/pdf` y `/flota/excel` sin fechas son del último mes (no "todo el historial"; la respuesta trae `desde` y `hasta` efectivos y `periodoPorDefecto: true`, y el PDF dice "(último mes)"); el periodo máximo es de 366 días (si no, `400`). El PDF admite hasta 5,000 cargas en el detalle y el Excel 50,000.
 
 **Duplicados por concurrencia (F010):** la BD tiene índices únicos para un viaje en curso por carro, una pausa abierta por viaje y un punto GPS por momento de captura. Si dos peticiones chocan, la segunda responde `409` (un lote GPS repetido responde `200` como reintento, sin duplicar puntos).
+
+**Cambios simultáneos (H-31):** viajes, cargas y solicitudes tienen columna `version` (rowversion). Si otra petición modificó el registro entre que la API lo leyó y lo guardó, responde `409 MODIFICADO_POR_OTRO` en lugar de pisar el cambio; el cliente debe volver a leer y reintentar. Cubre peticiones que se cruzan en el servidor; una edición hecha sobre una copia vieja en el teléfono sigue resolviéndose con las reglas de cada endpoint (por ejemplo `fechaEdicion` en carros).
+
+**Origen de la auditoría (H-16):** sale de la plataforma con la que se inició sesión (`plataforma` del login: android o ios = móvil, web = web), que viaja en el token (claim `origen`). El encabezado `X-Origen` solo se usa si el login no dijo la plataforma. La app debe mandar `plataforma` en el login.
+
+**Borrados (H-32):** borrar un rol, un usuario o un privilegio quita primero, uno por uno, sus asignaciones (`usuario_rol`, `rol_privilegio`), así cada una queda en la auditoría; la BD ya no las borra en cascada. Borrar un viaje deja en su evento cuántos puntos GPS, pausas y si la ruta procesada se borraron con él, y programa el borrado de sus fotos del tablero.
+
+**Privilegios de plataforma (H-34c):** un privilegio de ámbito plataforma nunca cuenta si viene de un rol de empresa, y el guardián de escrituras rechaza asignarlo a uno, venga del endpoint que venga.
 
 ### 4.1 Auth
 
@@ -487,13 +497,15 @@ El mismo worker recalcula la ruta procesada cuando llegan puntos GPS a un viaje 
 | Proceso | Cuándo corre | Qué hace |
 |---|---|---|
 | Siembra de seguridad | Al arrancar la API | Crea el catálogo de privilegios, el rol Administrador y el usuario admin (sin duplicar). |
-| `MinioBucketInitializer` | Al arrancar la API | Crea el bucket de archivos si no existe. |
+| `MinioBucketInitializer` | Al arrancar la API | Crea el bucket de archivos si no existe. Si MinIO no responde, reintenta en segundo plano con espera creciente (H-30d). |
 | Migraciones | Al arrancar, con `BaseDatos:MigrarAlIniciar` | Aplica las migraciones pendientes. Con `ConnectionStrings:Migraciones` usa ese login (producción) y no el de la API. |
 | Datos demo | Al arrancar, solo en Development con `Seguridad:SembrarDemo` | Crea las empresas demo A y B con sus usuarios, organización, centro de costo y carros. |
-| `OutboxWorker` | Cada 5 s (configurable) | Envía los push pendientes. |
-| `LimpiezaSesionesWorker` | Cada 6 h (configurable) | Borra las sesiones expiradas o cerradas hace más de 30 días. |
+| `OutboxWorker` | Cada 5 s (configurable) | Envía los push pendientes, recalcula rutas (`ruta.procesar`) y borra de MinIO los archivos que la BD dejó de usar (`archivo.eliminar`, H-30a: solo si ninguna fila lo usa; si MinIO falla, reintenta). |
+| `LimpiezaSesionesWorker` | Cada 6 h (configurable) | Borra, en lotes de 1000, las sesiones expiradas o cerradas hace más de 30 días. |
+| `RetencionDatosWorker` | Cada 24 h (`Retencion`) | H-32: borra en lotes los mensajes del outbox enviados o descartados hace más de 30 días y las notificaciones leídas hace más de 90. La bitácora de auditoría no se purga. |
+| `ConciliacionArchivosWorker` | Cada 24 h (`Minio:Conciliacion…`) | H-30a: busca archivos de MinIO con más de 24 h que ninguna fila usa (quedan si la API se cae entre subir y confirmar). Por defecto solo los informa en el log; con `ConciliacionBorrarHuerfanos: true` los borra. |
 | `RutaViajeModificadaNotification` | Al finalizar, interrumpir o sincronizar un viaje; al llegar puntos o cargas a un viaje cerrado; al corregir | Recalcula la ruta procesada (km por GPS, diferencia contra el odómetro, km/L). |
-| Interceptor de auditoría | En cada `SaveChanges` | Escribe `auditoria_evento` por cada cambio, en la misma transacción. |
+| Interceptor de auditoría | En cada `SaveChanges` | Escribe `auditoria_evento` por cada cambio, en la misma transacción. Oculta (`***`) cualquier columna cuyo nombre parezca un secreto (`password`, `token`, `hash`…) y no registra la columna técnica `version` (H-32). |
 
 ---
 
@@ -520,8 +532,9 @@ El mismo worker recalcula la ruta procesada cuando llegan puntos GPS a un viaje 
 | `BaseDatos` | `MigrarAlIniciar`: aplica las migraciones pendientes al arrancar. |
 | `Jwt` | Emisor, audiencia, clave (mínimo 32 caracteres) y expiración del token de acceso (15 min). |
 | `Sesiones` | Refresh token: `RefreshDias` (30), `RefreshMaxDias` (90), `GraciaReusoSegundos` (30), `MaxSesionesPorUsuario` (10), `DirectorioLlaves` (carpeta persistente para las llaves de Data Protection que cifran el refresh vigente; vacío = la de ASP.NET) y limpieza (`LimpiezaHabilitada`, `LimpiezaIntervaloHoras`, `LimpiezaRetencionDias`). |
-| `LimiteAuth` | Límite por IP: `LoginPorMinuto` (10), `RefreshPorMinuto` (60). `Habilitado: false` para pruebas de carga. |
-| `Minio` | Endpoint, credenciales y bucket de archivos. |
+| `LimiteAuth` | Límite por IP: `LoginPorMinuto` (30), `RefreshPorMinuto` (60). `Habilitado: false` para pruebas de carga. `Cuenta`: pausa por cuenta (`FallosAntesDePausa` 5, `PausaInicialSegundos` 30, `PausaMaximaMinutos` 15, `OlvidarFallosTrasMinutos` 60). |
+| `Minio` | Endpoint, credenciales y bucket de archivos. `UseSsl` (API ↔ MinIO) y `PublicUseSsl` (URLs que recibe la app, H-30c; vacío = igual que `UseSsl`). Conciliación: `ConciliacionHabilitada`, `ConciliacionIntervaloHoras` (24), `ConciliacionAntiguedadHoras` (24), `ConciliacionBorrarHuerfanos` (false). |
+| `Retencion` | H-32: `OutboxDias` (30), `NotificacionesLeidasDias` (90), `TamanoLote` (1000), `IntervaloHoras` (24), `Habilitada`. |
 | `Outbox` | Intervalo, tamaño de lote y bloqueo del worker; `RetrasoRutaSegundos` (15): cuánto espera el recálculo de la ruta de un viaje cerrado para juntar los lotes GPS de una sincronización. |
 | `Push` | Proveedor `NoOp` (simulado) o `Firebase`, con su archivo de credenciales. |
 | `Seguridad` | `SembrarAlIniciar`, `AdminEmail` y `AdminPassword` del administrador inicial; `SembrarDemo` (solo Development) crea las empresas demo. |

@@ -8,6 +8,9 @@ internal sealed class PuntosRutaEnMemoria : IPuntoRutaRepository
 {
     public List<PuntoRuta> Puntos { get; } = [];
 
+    public Task<int> ContarByViajeAsync(Guid viajeId, CancellationToken cancellationToken = default)
+        => Task.FromResult(Puntos.Count(p => p.ViajeId == viajeId));
+
     public Task<PuntoRuta?> GetByIdAsync(Guid puntoRutaId, CancellationToken cancellationToken = default)
         => Task.FromResult(Puntos.FirstOrDefault(p => p.PuntoRutaId == puntoRutaId));
 

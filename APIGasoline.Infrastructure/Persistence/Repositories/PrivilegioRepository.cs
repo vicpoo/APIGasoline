@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace APIGasoline.Infrastructure.Persistence.Repositories;
 
-public class PrivilegioRepository : IPrivilegioRepository
+internal sealed class PrivilegioRepository : IPrivilegioRepository
 {
     private readonly AppDbContext _context;
 
@@ -49,13 +49,20 @@ public class PrivilegioRepository : IPrivilegioRepository
         return await _context.Privilegios
             .AsNoTracking()
             .Where(p => p.Activo
-                        && _context.RolPrivilegios.Any(rp => ids.Contains(rp.RolId) && rp.PrivilegioId == p.PrivilegioId))
+                        && _context.RolPrivilegios.Any(rp => ids.Contains(rp.RolId) && rp.PrivilegioId == p.PrivilegioId
+                            // H-34c: un privilegio de plataforma solo cuenta si viene de un rol global
+                            && (p.Ambito == AmbitoPrivilegio.Empresa || _context.Roles.Any(r => r.RolId == rp.RolId && r.EmpresaId == null))))
             .Select(p => p.Clave)
             .Distinct()
             .OrderBy(clave => clave)
             .ToListAsync(cancellationToken);
     }
 
+    /// <summary>
+    /// Claves que el usuario tiene de verdad. H-34c: un privilegio de plataforma (plataforma.multiempresa,
+    /// empresa.crear...) solo cuenta si viene de un rol global; si por algún camino quedara asignado a un
+    /// rol de empresa, aquí se ignora (antes bastaba con que existiera la fila en rol_privilegio).
+    /// </summary>
     public async Task<IReadOnlyList<string>> GetClavesEfectivasAsync(Guid usuarioId, Guid? empresaId, CancellationToken cancellationToken = default)
         => await _context.Privilegios
             .AsNoTracking()
@@ -65,6 +72,7 @@ public class PrivilegioRepository : IPrivilegioRepository
                             && _context.Roles.Any(r => r.RolId == rp.RolId
                                 && r.Activo
                                 && (r.EmpresaId == null || r.EmpresaId == empresaId)
+                                && (p.Ambito == AmbitoPrivilegio.Empresa || r.EmpresaId == null)
                                 && _context.UsuarioRoles.Any(ur => ur.UsuarioId == usuarioId && ur.RolId == r.RolId))))
             .Select(p => p.Clave)
             .Distinct()

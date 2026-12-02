@@ -71,6 +71,45 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y l
 - **Espera entre reintentos inyectable (H-28).** El lote GPS ya no usa `Task.Delay` ni `Random.Shared` directamente: `IEsperaReintentos` (Infrastructure: 50, 100, 200 ms con azar). Las pruebas la reemplazan por una que no espera.
 - `OutboxMensaje.Crear` acepta `procesarDesde`; `IOutboxMensajeRepository.ExistePendienteAsync`; `IPuntoRutaRepository.GetTimestampsByViajeAsync` recibe el rango.
 
+#### Fase 9: datos y seguridad en profundidad (H-15, H-16, H-26, H-30 a H-33, H-34c)
+
+**⚠️ Para desplegar:**
+
+- Migración `VersionFilaIndicesYBorradoAuditado`: columna `version` (rowversion) en `viaje`, `carga_combustible` y `solicitud_reserva`; 5 índices nuevos; `usuario_rol` y `rol_privilegio` pasan de `CASCADE` a `RESTRICT`.
+- Variable nueva `MINIO_PUBLIC_USE_SSL` (`.env`): `true` si las URLs de fotos se sirven por HTTPS.
+- Secciones nuevas: `LimiteAuth:Cuenta`, `Retencion` y `Minio:Conciliacion…` (todas con valores por defecto).
+
+**⚠️ Cambios que la app debe revisar:**
+
+- **Login (H-15):** tras 5 contraseñas incorrectas seguidas para un correo, el login responde `429 DEMASIADAS_SOLICITUDES` con `Retry-After` (30 s, y se duplica hasta 15 min), aunque la contraseña sea correcta. El límite por IP subió de 10 a 30 por minuto (varios operadores detrás de la misma red).
+- **Concurrencia (H-31):** editar, corregir o cerrar un viaje, una carga o una solicitud al mismo tiempo que otra petición responde `409 MODIFICADO_POR_OTRO`.
+- **Origen (H-16):** mandar `plataforma` (`android`, `ios`, `web`) en `POST /api/auth/login`; con eso la auditoría registra el origen desde la sesión y no desde `X-Origen`.
+
+**Cambios:**
+
+- **H-15:** pausa progresiva por cuenta (`IntentosLoginEnMemoria`, en memoria) y `ValidadorCredenciales`, que también calcula el hash cuando el correo no existe y pausa igual (no revela qué correos existen). Rehash automático si cambian las iteraciones de PBKDF2 (`IPasswordHasher.NecesitaRehash`).
+- **H-16:** claim `origen` en el JWT según la plataforma de la sesión; `UsuarioActual.Origen` lo prefiere sobre el encabezado.
+- **H-26:** los tipos de Infrastructure son `internal sealed` salvo los 10 que la API necesita; las pruebas los ven con `InternalsVisibleTo`. `SuperficieInfrastructureTests` falla si aparece uno público nuevo. `ExceptionHandlingMiddleware` y `ProcesadorOutbox` son `sealed`.
+- **H-30 (archivos):**
+  - (a) El archivo anterior o eliminado se borra por el outbox (`archivo.eliminar`), en la misma transacción que el cambio y con reintentos, y solo si ninguna fila lo usa (`IReferenciasArchivo`). Antes era un intento único después del commit. `ConciliacionArchivosWorker` encuentra los huérfanos (solo informa por defecto). Borrar un viaje programa el borrado de sus fotos del tablero.
+  - (c) `Minio:PublicUseSsl` separado de `UseSsl`.
+  - (d) `MinioBucketInitializer` reintenta con espera creciente.
+  - (e) Un archivo que no se puede validar se rechaza (antes fallaba abierto).
+- **H-31:** rowversion en `Viaje`, `CargaCombustible` y `SolicitudReserva` (propiedad sombra `Version`).
+- **H-32:**
+  - Borrar un rol, un usuario o un privilegio quita sus asignaciones una por una (auditadas); FK `RESTRICT`.
+  - Borrar un viaje deja en el evento cuántos puntos GPS y pausas se fueron con él.
+  - La auditoría oculta cualquier columna cuyo nombre parezca un secreto (falla cerrado) y no registra `version`.
+  - `RetencionDatosWorker` purga en lotes el outbox procesado (30 días) y las notificaciones leídas (90). Las sesiones viejas se borran en lotes. La auditoría no se purga.
+- **H-33:** índices `viaje (empresa, estado, fecha_inicio)`, `viaje (empresa, operador, fecha_inicio)` (reemplaza a `(empresa, operador)`), `solicitud_reserva (empresa, estado, fecha_solicitud)`, `carga_combustible (empresa, fecha_carga)` y `auditoria_evento (fecha_hora)`. El último kilometraje por carro es una consulta por lote (antes una por carro). Los `Contains` de la revisión de combustible van en lotes de 1000 ids (límite de 2100 parámetros). El tope de cargas del reporte se aplica en la consulta (`Take(max + 1)`), también en la vista previa (50,000).
+- **H-34c:** un privilegio de plataforma solo cuenta si viene de un rol global (`GetClavesEfectivasAsync`) y el guardián de escrituras rechaza asignarlo a un rol de empresa o pasar a plataforma uno que ya está en roles de empresa.
+
+#### Pruebas de la fase 9
+
+- Sin Docker: `SeguridadYDatosFase9Tests` (pausa por cuenta, rehash, origen, rowversion, `RESTRICT`, índices, columnas sensibles, lotes, HTTPS público) y el 429 en `ExceptionHandlingMiddlewareTests`.
+- `EliminacionArchivosTests` (outbox `archivo.eliminar`) y `OrigenSesionTests`.
+- Arquitectura: `SuperficieInfrastructureTests`.
+
 #### Fase 8: resto del contrato HTTP (H-08, H-09 corto plazo, H-21 a H-25)
 
 **⚠️ Cambios que la app debe revisar:**

@@ -3,7 +3,7 @@
 /// <summary>
 /// Sección "Push" de appsettings (o variables de entorno Push__Proveedor, Push__Firebase__CredencialesPath).
 /// </summary>
-public class PushSettings
+public sealed class PushSettings
 {
     public const string SectionName = "Push";
     public const string ProveedorNoOp = "NoOp";
@@ -32,7 +32,7 @@ public class PushSettings
     }
 }
 
-public class FirebasePushSettings
+public sealed class FirebasePushSettings
 {
     /// <summary>
     /// Ruta absoluta del JSON de la service account (Firebase > Configuración del proyecto > Cuentas de servicio).

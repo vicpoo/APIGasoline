@@ -4,7 +4,7 @@ using APIGasoline.Domain.Enums;
 namespace APIGasoline.Infrastructure.Auditoria;
 
 /// <summary>Vive lo que dura la petición (scoped).</summary>
-public sealed class ContextoAuditoria : IContextoAuditoria
+internal sealed class ContextoAuditoria : IContextoAuditoria
 {
     private readonly Dictionary<Guid, (AccionAuditoria? Accion, string? Motivo)> _registros = new();
 

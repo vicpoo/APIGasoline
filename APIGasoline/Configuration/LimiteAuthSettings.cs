@@ -17,8 +17,12 @@ public class LimiteAuthSettings
 
     public bool Habilitado { get; set; } = true;
 
-    /// <summary>Intentos de login por IP por minuto.</summary>
-    public int LoginPorMinuto { get; set; } = 10;
+    /// <summary>
+    /// Intentos de login por IP por minuto. H-15: subió de 10 a 30 porque varios operadores detrás de la
+    /// misma IP (NAT, Wi-Fi del patio) inician turno a la vez; la fuerza bruta contra una cuenta la frena
+    /// ahora la pausa por cuenta (LimiteAuth:Cuenta).
+    /// </summary>
+    public int LoginPorMinuto { get; set; } = 30;
 
     /// <summary>Renovaciones / logouts por IP por minuto (varios celulares pueden compartir IP del operador).</summary>
     public int RefreshPorMinuto { get; set; } = 60;

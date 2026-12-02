@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace APIGasoline.Infrastructure.Persistence.Configurations;
 
-public class OutboxMensajeConfiguration : IEntityTypeConfiguration<OutboxMensaje>
+internal sealed class OutboxMensajeConfiguration : IEntityTypeConfiguration<OutboxMensaje>
 {
     public void Configure(EntityTypeBuilder<OutboxMensaje> builder)
     {

@@ -16,5 +16,8 @@ public interface IRolPrivilegioRepository
     Task<bool> AsignadoARolDeEmpresaAsync(Guid privilegioId, CancellationToken cancellationToken = default);
 
     Task AddAsync(RolPrivilegio rolPrivilegio, CancellationToken cancellationToken = default);
+    /// <summary>H-32: asignaciones con seguimiento, para borrarlas (y auditarlas) antes de borrar el rol o el privilegio.</summary>
+    Task<IReadOnlyList<RolPrivilegio>> GetParaBorrarAsync(Guid? rolId = null, Guid? privilegioId = null, CancellationToken cancellationToken = default);
+
     void Remove(RolPrivilegio rolPrivilegio);
 }

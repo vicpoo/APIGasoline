@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace APIGasoline.Infrastructure.Persistence.Configurations;
 
-public class RolPrivilegioConfiguration : IEntityTypeConfiguration<RolPrivilegio>
+internal sealed class RolPrivilegioConfiguration : IEntityTypeConfiguration<RolPrivilegio>
 {
     public void Configure(EntityTypeBuilder<RolPrivilegio> builder)
     {
@@ -29,13 +29,13 @@ public class RolPrivilegioConfiguration : IEntityTypeConfiguration<RolPrivilegio
             .WithMany()
             .HasForeignKey(rp => rp.RolId)
             .HasConstraintName("fk_rol_privilegio_rol")
-            .OnDelete(DeleteBehavior.Cascade);
+            .OnDelete(DeleteBehavior.Restrict); // H-32: se borran explícitamente (y se auditan) antes del padre
 
         builder.HasOne<Privilegio>()
             .WithMany()
             .HasForeignKey(rp => rp.PrivilegioId)
             .HasConstraintName("fk_rol_privilegio_privilegio")
-            .OnDelete(DeleteBehavior.Cascade);
+            .OnDelete(DeleteBehavior.Restrict); // H-32: se borran explícitamente (y se auditan) antes del padre
 
         builder.HasIndex(rp => rp.RolId)
             .HasDatabaseName("ix_rol_privilegio_rol_id");

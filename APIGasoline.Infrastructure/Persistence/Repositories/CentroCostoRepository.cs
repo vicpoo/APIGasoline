@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace APIGasoline.Infrastructure.Persistence.Repositories;
 
-public class CentroCostoRepository : ICentroCostoRepository
+internal sealed class CentroCostoRepository : ICentroCostoRepository
 {
     private readonly AppDbContext _context;
 

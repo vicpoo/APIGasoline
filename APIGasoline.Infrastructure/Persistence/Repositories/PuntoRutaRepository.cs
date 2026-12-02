@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace APIGasoline.Infrastructure.Persistence.Repositories;
 
-public class PuntoRutaRepository : IPuntoRutaRepository
+internal sealed class PuntoRutaRepository : IPuntoRutaRepository
 {
     private readonly AppDbContext _context;
 
@@ -41,6 +41,9 @@ public class PuntoRutaRepository : IPuntoRutaRepository
 
         return timestamps.ToHashSet();
     }
+
+    public Task<int> ContarByViajeAsync(Guid viajeId, CancellationToken cancellationToken = default)
+        => _context.PuntosRuta.CountAsync(p => p.ViajeId == viajeId, cancellationToken);
 
     public Task AddRangeAsync(IEnumerable<PuntoRuta> puntos, CancellationToken cancellationToken = default)
         => _context.PuntosRuta.AddRangeAsync(puntos, cancellationToken);

@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace APIGasoline.Infrastructure.Persistence.Repositories;
 
-public class SolicitudReservaRepository : ISolicitudReservaRepository
+internal sealed class SolicitudReservaRepository : ISolicitudReservaRepository
 {
     private readonly AppDbContext _context;
 

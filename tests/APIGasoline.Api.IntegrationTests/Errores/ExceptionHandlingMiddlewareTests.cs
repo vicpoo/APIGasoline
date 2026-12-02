@@ -27,6 +27,7 @@ public sealed class ExceptionHandlingMiddlewareTests
         { new NotFoundException("no existe"), 404, CodigosError.NoEncontrado },
         { new ConflictException("conflicto"), 409, CodigosError.Conflicto },
         { new ReintentarMasTardeException("otra vez"), 503, CodigosError.ReintentarMasTarde },
+        { new DemasiadosIntentosException(TimeSpan.FromSeconds(30)), 429, CodigosError.DemasiadasSolicitudes },
         { new AlmacenamientoException("minio"), 503, CodigosError.AlmacenamientoNoDisponible },
         { new BadHttpRequestException("grande", StatusCodes.Status413PayloadTooLarge), 413, CodigosError.ArchivoDemasiadoGrande },
         { new BadHttpRequestException("cortado", StatusCodes.Status400BadRequest), 400, CodigosError.SolicitudNoValida },

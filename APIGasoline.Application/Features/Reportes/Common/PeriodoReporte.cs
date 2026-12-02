@@ -37,10 +37,14 @@ public static class PeriodoReporte
         return (inicio, fin);
     }
 
+    /// <summary>
+    /// F012 / H-33: el detalle se lee con un tope de <paramref name="maximo"/> + 1 filas, así que más de
+    /// <paramref name="maximo"/> significa "demasiadas" sin saber cuántas hay en total.
+    /// </summary>
     public static void ValidarFilas(int filas, int maximo, string formato)
     {
         if (filas > maximo)
             throw new BadRequestException(
-                $"El reporte tiene {filas} cargas y el {formato} admite como máximo {maximo}. Acorta el periodo o filtra por vehículo.");
+                $"El reporte tiene más de {maximo:N0} cargas, el máximo para el {formato}. Acorta el periodo o filtra por vehículo.");
     }
 }

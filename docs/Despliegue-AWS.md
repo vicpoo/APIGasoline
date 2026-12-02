@@ -86,6 +86,7 @@ Desde esta versión la API **no arranca** en Production con valores de ejemplo, 
 | `JWT_KEY` | Una llave real: `openssl rand -base64 48`. La de ejemplo, una corta o una muy repetitiva se rechaza. Al cambiarla, los JWT de acceso vigentes dejan de servir (duran 15 min); los refresh no se afectan y la app renueva sola. |
 | `ADMIN_PASSWORD` | Vacía si el administrador ya existe. Si se usa, debe cumplir la política (8 a 100 caracteres, con letras y números) y no ser la de ejemplo. |
 | `MINIO_PUBLIC_ENDPOINT` | La IP pública o el dominio con el puerto (`3.140.10.20:9000`). `auto` ya no se acepta. |
+| `MINIO_PUBLIC_USE_SSL` | `true` si ese endpoint se sirve por HTTPS (H-30c). Las licencias y comprobantes no deberían viajar por HTTP. |
 | `ALLOWED_HOSTS` | Los hosts de la API separados por `;` (`3.140.10.20;localhost`). `*` ya no se acepta. |
 | `API_VERSION` | Nueva. La etiqueta de la imagen de la API (la versión o el commit). |
 | `MSSQL_IMAGE`, `MINIO_IMAGE` | Nuevas. Fíjalas a la etiqueta o al digest que ya corre: `docker image inspect --format '{{index .RepoDigests 0}}' <imagen>`. |

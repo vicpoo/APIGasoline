@@ -29,8 +29,9 @@ public static class DependencyInjection
         services.AddScoped<IContextoEmpresa, ContextoEmpresa>();
 
         services.AddScoped<NotificadorPush>();
+        services.AddScoped<APIGasoline.Application.Features.Auth.Common.ValidadorCredenciales>();
         services.AddScoped<ProcesadorOutbox>();
 
         return services;
     }
-}
+}

@@ -3,7 +3,7 @@
 /// <summary>
 /// Sección "Minio" de appsettings (o variables de entorno Minio__Endpoint, Minio__AccessKey, etc.).
 /// </summary>
-public class MinioSettings
+public sealed class MinioSettings
 {
     public const string SectionName = "Minio";
 
@@ -36,10 +36,37 @@ public class MinioSettings
     public string AccessKey { get; set; } = string.Empty;
     public string SecretKey { get; set; } = string.Empty;
     public string Bucket { get; set; } = string.Empty;
+    /// <summary>HTTPS entre la API y MinIO (endpoint interno).</summary>
     public bool UseSsl { get; set; }
+
+    /// <summary>
+    /// H-30c: HTTPS en las URLs prefirmadas que recibe el cliente (endpoint público). Separado de
+    /// <see cref="UseSsl"/>: lo normal en producción es MinIO interno por HTTP detrás de un proxy con HTTPS.
+    /// null = igual que <see cref="UseSsl"/> (como antes).
+    /// </summary>
+    public bool? PublicUseSsl { get; set; }
+
+    public bool PublicUseSslEfectivo => PublicUseSsl ?? UseSsl;
 
     /// <summary>MinIO usa "us-east-1" por defecto. Fijarla evita que el SDK consulte la región por red al firmar URLs.</summary>
     public string Region { get; set; } = "us-east-1";
+
+    /// <summary>
+    /// H-30a: conciliación periódica entre el bucket y la BD. Encuentra archivos que ninguna fila usa (por
+    /// ejemplo, si la API se cayó entre subir el archivo y confirmar la transacción).
+    /// </summary>
+    public bool ConciliacionHabilitada { get; set; } = true;
+
+    public int ConciliacionIntervaloHoras { get; set; } = 24;
+
+    /// <summary>Solo se consideran huérfanos los archivos con más de estas horas (para no tocar subidas en curso).</summary>
+    public int ConciliacionAntiguedadHoras { get; set; } = 24;
+
+    /// <summary>
+    /// false (por defecto): solo informa en el log cuántos huérfanos hay. true: los borra. Conviene revisar
+    /// el log unos días antes de activarlo.
+    /// </summary>
+    public bool ConciliacionBorrarHuerfanos { get; set; }
 
     /// <summary>Vigencia de las URLs prefirmadas.</summary>
     public int UrlExpiracionMinutos { get; set; } = 60;
@@ -66,6 +93,9 @@ public class MinioSettings
 
         if (string.IsNullOrWhiteSpace(Bucket))
             throw new InvalidOperationException("Falta Minio:Bucket en la configuración.");
+
+        if (ConciliacionIntervaloHoras < 1 || ConciliacionAntiguedadHoras < 1)
+            throw new InvalidOperationException("Minio:ConciliacionIntervaloHoras y Minio:ConciliacionAntiguedadHoras deben ser mayores a cero.");
 
         // Las URLs prefirmadas de S3 duran como máximo 7 días
         if (UrlExpiracionMinutos <= 0 || UrlExpiracionMinutos > 7 * 24 * 60)

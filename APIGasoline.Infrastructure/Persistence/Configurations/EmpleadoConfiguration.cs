@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace APIGasoline.Infrastructure.Persistence.Configurations;
 
-public class EmpleadoConfiguration : IEntityTypeConfiguration<Empleado>
+internal sealed class EmpleadoConfiguration : IEntityTypeConfiguration<Empleado>
 {
     public void Configure(EntityTypeBuilder<Empleado> builder)
     {

@@ -30,6 +30,10 @@ public sealed class DeleteUsuarioCommandHandler : ICommandHandler<DeleteUsuarioC
         if (await _unitOfWork.AuditoriaEventos.ExistsByUsuarioAsync(usuario.UsuarioId, cancellationToken))
             throw new ConflictException("No se puede eliminar el usuario porque tiene acciones en el historial de auditoría. Desactívalo en su lugar.");
 
+        // H-32: sus roles se quitan uno por uno (cada uno queda en la auditoría) en lugar de la cascada de la BD
+        foreach (var asignacion in await _unitOfWork.UsuarioRoles.GetParaBorrarAsync(usuarioId: usuario.UsuarioId, cancellationToken: cancellationToken))
+            _unitOfWork.UsuarioRoles.Remove(asignacion);
+
         _unitOfWork.Usuarios.Remove(usuario);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
     }

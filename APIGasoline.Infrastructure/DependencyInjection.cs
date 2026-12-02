@@ -13,6 +13,8 @@ using APIGasoline.Infrastructure.Services;
 using APIGasoline.Infrastructure.Storage;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using APIGasoline.Infrastructure.Mantenimiento;
 using APIGasoline.Application.Features.Reportes.Common;
 using APIGasoline.Infrastructure.Reportes;
 using Microsoft.AspNetCore.DataProtection;
@@ -73,11 +75,23 @@ public static class DependencyInjection
         services.AddMemoryCache();
         services.AddScoped<IConsultaPrivilegios, ConsultaPrivilegios>();
 
+        // H-15: pausa progresiva por cuenta tras contraseñas incorrectas
+        services.AddSingleton<IIntentosLogin, IntentosLoginEnMemoria>();
+
         // Almacenamiento de archivos (MinIO). En BD solo se guarda la llave del archivo.
         minioSettings.Validar();
         services.AddSingleton(minioSettings);
-        services.AddSingleton<IFileStorageService, MinioFileStorageService>();
+        services.AddSingleton<MinioFileStorageService>();
+        services.AddSingleton<IFileStorageService>(sp => sp.GetRequiredService<MinioFileStorageService>());
         services.AddHostedService<MinioBucketInitializer>();
+
+        // H-30a: qué archivos siguen en uso (borrado diferido) y conciliación periódica bucket contra BD
+        services.AddScoped<IReferenciasArchivo, ReferenciasArchivo>();
+        services.AddHostedService<ConciliacionArchivosWorker>();
+
+        // H-32: purga por lotes del outbox procesado y de las notificaciones leídas viejas
+        services.TryAddSingleton(new RetencionSettings());
+        services.AddHostedService<RetencionDatosWorker>();
 
         // Notificaciones push con patrón Outbox. El proveedor se elige en Push:Proveedor:
         // "NoOp" (simulado, para desarrollo y pruebas) o "Firebase" (envío real con FCM).

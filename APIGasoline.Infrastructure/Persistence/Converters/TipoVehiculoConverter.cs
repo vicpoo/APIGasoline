@@ -6,7 +6,7 @@ namespace APIGasoline.Infrastructure.Persistence.Converters;
 /// <summary>
 /// TipoVehiculo ⇄ 'carro' | 'moto' | 'camioneta' | 'camion'.
 /// </summary>
-public class TipoVehiculoConverter : ValueConverter<TipoVehiculo, string>
+internal sealed class TipoVehiculoConverter : ValueConverter<TipoVehiculo, string>
 {
     /// <summary>Valores permitidos en la columna (varchar + CHECK, ver TiposSql.EsEnum).</summary>
     public static readonly string[] Valores = ["carro", "moto", "camioneta", "camion"];

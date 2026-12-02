@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace APIGasoline.Infrastructure.Persistence.Repositories;
 
-public class CargaCombustibleRepository : ICargaCombustibleRepository
+internal sealed class CargaCombustibleRepository : ICargaCombustibleRepository
 {
     private readonly AppDbContext _context;
 

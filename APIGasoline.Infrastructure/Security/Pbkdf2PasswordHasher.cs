@@ -8,7 +8,7 @@ namespace APIGasoline.Infrastructure.Security;
 /// Formato guardado: PBKDF2-SHA256$iteraciones$salt(base64)$hash(base64)
 /// Cada contraseña lleva su propia sal aleatoria, así dos contraseñas iguales tienen hashes distintos.
 /// </summary>
-public sealed class Pbkdf2PasswordHasher : IPasswordHasher
+internal sealed class Pbkdf2PasswordHasher : IPasswordHasher
 {
     private const string Prefijo = "PBKDF2-SHA256";
     private const int SaltSize = 16;          // 128 bits
@@ -25,6 +25,16 @@ public sealed class Pbkdf2PasswordHasher : IPasswordHasher
         var key = Rfc2898DeriveBytes.Pbkdf2(password, salt, Iteraciones, Algoritmo, KeySize);
 
         return $"{Prefijo}${Iteraciones}${Convert.ToBase64String(salt)}${Convert.ToBase64String(key)}";
+    }
+
+    public bool NecesitaRehash(string passwordHash)
+    {
+        var partes = passwordHash?.Split('$');
+
+        return partes is not { Length: 4 }
+               || partes[0] != Prefijo
+               || !int.TryParse(partes[1], out var iteraciones)
+               || iteraciones != Iteraciones;
     }
 
     public bool Verify(string password, string passwordHash)

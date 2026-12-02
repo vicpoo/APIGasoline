@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace APIGasoline.Infrastructure.Persistence.Repositories;
 
-public class SesionUsuarioRepository : ISesionUsuarioRepository
+internal sealed class SesionUsuarioRepository : ISesionUsuarioRepository
 {
     private readonly AppDbContext _context;
 
@@ -35,8 +35,11 @@ public class SesionUsuarioRepository : ISesionUsuarioRepository
     public async Task AddAsync(SesionUsuario sesion, CancellationToken cancellationToken = default)
         => await _context.Sesiones.AddAsync(sesion, cancellationToken);
 
+    /// <summary>H-32: en lotes de 1000 (antes un solo DELETE que podía bloquear la tabla de sesiones).</summary>
     public Task<int> EliminarObsoletasAsync(DateTime limite, CancellationToken cancellationToken = default)
-        => _context.Sesiones
+        => APIGasoline.Infrastructure.Mantenimiento.BorradoPorLotes.EjecutarAsync((lote, ct) => _context.Sesiones
             .Where(s => s.ExpiraEn < limite || (s.FechaRevocacion != null && s.FechaRevocacion < limite))
-            .ExecuteDeleteAsync(cancellationToken);
+            .OrderBy(s => s.SesionUsuarioId)
+            .Take(lote)
+            .ExecuteDeleteAsync(ct), 1000, cancellationToken);
 }

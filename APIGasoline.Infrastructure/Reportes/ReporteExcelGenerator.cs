@@ -12,7 +12,7 @@ namespace APIGasoline.Infrastructure.Reportes;
 /// 3. Cargas de gasolina: cada carga con su centro de costos (con filtro, para ver un centro de costos).
 /// Los números se guardan como números (no como texto) para que se puedan sumar, filtrar y graficar.
 /// </summary>
-public sealed class ReporteExcelGenerator : IReporteExcelGenerator
+internal sealed class ReporteExcelGenerator : IReporteExcelGenerator
 {
     private static readonly XLColor Azul = XLColor.FromHtml("#476D9E");
     private static readonly XLColor Marino = XLColor.FromHtml("#080D38");

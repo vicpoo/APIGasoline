@@ -20,6 +20,9 @@ public interface IPuntoRutaRepository
     /// </summary>
     Task<HashSet<DateTime>> GetTimestampsByViajeAsync(Guid viajeId, DateTime desde, DateTime hasta, CancellationToken cancellationToken = default);
 
+    /// <summary>Cuántos puntos tiene el viaje (H-32: queda en el evento de auditoría al borrarlo).</summary>
+    Task<int> ContarByViajeAsync(Guid viajeId, CancellationToken cancellationToken = default);
+
     Task AddRangeAsync(IEnumerable<PuntoRuta> puntos, CancellationToken cancellationToken = default);
     void Remove(PuntoRuta puntoRuta);
 }

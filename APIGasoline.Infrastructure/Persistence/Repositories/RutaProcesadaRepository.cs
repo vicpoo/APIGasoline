@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace APIGasoline.Infrastructure.Persistence.Repositories;
 
-public class RutaProcesadaRepository : IRutaProcesadaRepository
+internal sealed class RutaProcesadaRepository : IRutaProcesadaRepository
 {
     private readonly AppDbContext _context;
 

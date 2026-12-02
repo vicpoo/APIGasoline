@@ -11,7 +11,7 @@ namespace APIGasoline.Infrastructure.Persistence;
 /// (puede cambiar el esquema de la base) y la API sigue operando con el suyo, que solo lee y
 /// escribe datos. Sin ella (desarrollo, pruebas) se usa la conexión normal.
 /// </summary>
-public class MigradorBaseDatos : IMigradorBaseDatos
+internal sealed class MigradorBaseDatos : IMigradorBaseDatos
 {
     private readonly AppDbContext _context;
     private readonly string? _connectionStringMigraciones;

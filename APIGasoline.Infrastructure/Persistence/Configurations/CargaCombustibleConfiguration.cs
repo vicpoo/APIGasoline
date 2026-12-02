@@ -4,11 +4,14 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace APIGasoline.Infrastructure.Persistence.Configurations;
 
-public class CargaCombustibleConfiguration : IEntityTypeConfiguration<CargaCombustible>
+internal sealed class CargaCombustibleConfiguration : IEntityTypeConfiguration<CargaCombustible>
 {
     public void Configure(EntityTypeBuilder<CargaCombustible> builder)
     {
         builder.ToTable("carga_combustible");
+
+        // H-31: dos supervisores que corrigen o cierran el mismo registro a la vez ya no se pisan (409)
+        builder.ConVersionDeFila();
 
         builder.HasKey(c => c.CargaCombustibleId);
         builder.Property(c => c.CargaCombustibleId)
@@ -94,6 +97,10 @@ public class CargaCombustibleConfiguration : IEntityTypeConfiguration<CargaCombu
 
         builder.HasIndex(c => new { c.EmpresaId, c.ViajeId })
             .HasDatabaseName("ix_carga_combustible_empresa_id_viaje_id");
+
+        // H-33: listados y reportes por periodo (fecha de la carga)
+        builder.HasIndex(c => new { c.EmpresaId, c.FechaCarga })
+            .HasDatabaseName("ix_carga_combustible_empresa_id_fecha_carga");
 
         builder.HasIndex(c => new { c.EmpresaId, c.CentroCostoId })
             .HasDatabaseName("ix_carga_combustible_empresa_id_centro_costo_id");

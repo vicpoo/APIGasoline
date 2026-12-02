@@ -8,7 +8,7 @@ namespace APIGasoline.Infrastructure.Persistence.Configurations;
 /// Liga N:M entre corporativos y divisiones. Las dos FK son compuestas con empresa_id,
 /// así la BD impide ligar un corporativo con una división de otra empresa.
 /// </summary>
-public class CorporativoDivisionConfiguration : IEntityTypeConfiguration<CorporativoDivision>
+internal sealed class CorporativoDivisionConfiguration : IEntityTypeConfiguration<CorporativoDivision>
 {
     public void Configure(EntityTypeBuilder<CorporativoDivision> builder)
     {
