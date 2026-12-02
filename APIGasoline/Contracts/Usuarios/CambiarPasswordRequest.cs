@@ -1,4 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿using APIGasoline.Application.Common.Security;
+using System.ComponentModel.DataAnnotations;
 
 namespace APIGasoline.Contracts.Usuarios;
 
@@ -8,6 +9,6 @@ public class CambiarPasswordRequest
     public string PasswordActual { get; set; } = string.Empty;
 
     [Required]
-    [StringLength(100, MinimumLength = 8)]
+    [StringLength(PasswordPolicy.MaxLength, MinimumLength = PasswordPolicy.MinLength)]
     public string PasswordNueva { get; set; } = string.Empty;
 }

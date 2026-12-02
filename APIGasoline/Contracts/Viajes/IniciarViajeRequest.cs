@@ -33,5 +33,7 @@ public class IniciarViajeRequest
     public decimal? UbicacionInicioLat { get; set; }
     public decimal? UbicacionInicioLng { get; set; }
 
-    public decimal KilometrajeInicial { get; set; }
+    /// <summary>H-21: obligatorio. Antes era decimal y, si el cliente lo omitía, llegaba 0 y pasaba la validación.</summary>
+    [Required]
+    public decimal? KilometrajeInicial { get; set; }
 }

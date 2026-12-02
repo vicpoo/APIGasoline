@@ -1,4 +1,5 @@
-﻿using APIGasoline.Domain.Entities;
+﻿using APIGasoline.Domain.Common;
+using APIGasoline.Domain.Entities;
 using APIGasoline.Domain.Interfaces;
 using Microsoft.EntityFrameworkCore;
 
@@ -16,7 +17,7 @@ public class CentroCostoRepository : ICentroCostoRepository
     public Task<CentroCosto?> GetByIdAsync(Guid centroCostoId, CancellationToken cancellationToken = default)
         => _context.CentrosCosto.FirstOrDefaultAsync(cc => cc.CentroCostoId == centroCostoId, cancellationToken);
 
-    public async Task<IReadOnlyList<CentroCosto>> GetAllAsync(Guid? empresaId = null, Guid? corporativoId = null, Guid? divisionId = null, CancellationToken cancellationToken = default)
+    public async Task<PaginaDe<CentroCosto>> GetPaginaAsync(Paginacion pagina, Guid? empresaId = null, Guid? corporativoId = null, Guid? divisionId = null, CancellationToken cancellationToken = default)
     {
         var query = _context.CentrosCosto.AsNoTracking();
 
@@ -31,7 +32,7 @@ public class CentroCostoRepository : ICentroCostoRepository
 
         return await query
             .OrderBy(cc => cc.CentroCostoId)
-            .ToListAsync(cancellationToken);
+            .APaginaAsync(pagina, cancellationToken);
     }
 
     public Task<bool> ExistsByCorporativoAsync(Guid corporativoId, CancellationToken cancellationToken = default)

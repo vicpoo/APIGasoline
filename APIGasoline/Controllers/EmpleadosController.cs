@@ -28,10 +28,14 @@ public sealed class EmpleadosController : ControllerBase
     /// </summary>
     [RequierePrivilegio(Permisos.EmpleadoVer, Permisos.EmpleadoGestionar, Permisos.ViajeVerTodos, Permisos.SolicitudAprobar)]
     [HttpGet]
-    public async Task<ActionResult<IReadOnlyList<EmpleadoDto>>> GetAll([FromQuery] Guid? empresaId, CancellationToken cancellationToken)
+    public async Task<ActionResult<IReadOnlyList<EmpleadoDto>>> GetAll(
+        [FromQuery] Guid? empresaId,
+        [FromQuery] int? pagina,
+        [FromQuery] int? tamanoPagina,
+        CancellationToken cancellationToken)
     {
-        var empleados = await _sender.Send(new GetEmpleadosQuery(empresaId), cancellationToken);
-        return Ok(empleados);
+        var empleados = await _sender.Send(new GetEmpleadosQuery(empresaId, pagina, tamanoPagina), cancellationToken);
+        return this.OkPaginado(empleados);
     }
 
     [HttpGet("{empleadoId:guid}")]

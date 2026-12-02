@@ -1,4 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿using APIGasoline.Domain.Entities;
+using System.ComponentModel.DataAnnotations;
 
 namespace APIGasoline.Contracts.SolicitudesReserva;
 
@@ -22,6 +23,6 @@ public class CreateSolicitudReservaRequest
 
     /// <summary>v8. Para qué necesita el carro (se ve en el detalle de la solicitud).</summary>
     [Required(AllowEmptyStrings = false)]
-    [StringLength(255)]
+    [StringLength(SolicitudReserva.MotivoMaxLength)]
     public string Motivo { get; set; } = string.Empty;
 }

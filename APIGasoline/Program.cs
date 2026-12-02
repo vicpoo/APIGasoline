@@ -39,12 +39,19 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
 var connectionStringMigraciones = builder.Configuration.GetConnectionString("Migraciones");
 
 builder.Services
-    .AddControllers(ValidacionModelo.Configurar)
+    .AddControllers(opciones =>
+    {
+        ValidacionModelo.Configurar(opciones);
+        // H-09: las fechas de formulario y query con zona pasan a hora local (antes, AHoraLocal() a mano)
+        ConfiguracionFechas.ConfigurarMvc(opciones);
+        // H-22: los errores de cada endpoint (ProblemDetails con "codigo") en OpenAPI
+        opciones.Conventions.Add(new ConvencionRespuestasError());
+    })
     .AddJsonOptions(options =>
     {
         options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase));
-        // A001: una fecha con "Z" se pasa a la hora local del servidor, igual que las que traen offset
-        options.JsonSerializerOptions.Converters.Add(new FechaHoraLocalJsonConverter());
+        // A001 / H-09: entrada con zona a hora local; salida siempre sin zona (salvo los campos *Utc)
+        ConfiguracionFechas.ConfigurarJson(options.JsonSerializerOptions);
         ValidacionModelo.ConfigurarJson(options);
     })
     // H-19: el 400 automático (modelo inválido, JSON mal formado) con el mismo formato que los demás errores

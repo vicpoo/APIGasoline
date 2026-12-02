@@ -23,6 +23,12 @@ public sealed record Paginacion
     public int Saltar => (Pagina - 1) * TamanoPagina;
 
     public static Paginacion PorDefecto { get; } = new();
+
+    /// <summary>
+    /// H-24: catálogos que las apps cargan completos (usuarios, empleados, centros de costo, roles):
+    /// sin ?tamanoPagina= devuelven el máximo (200) para no cortar a los clientes que aún no paginan.
+    /// </summary>
+    public static Paginacion Catalogo(int? pagina, int? tamanoPagina) => new(pagina, tamanoPagina, porDefecto: TamanoMaximo);
 }
 
 /// <summary>Una página de resultados y cuántos hay en total con esos filtros.</summary>

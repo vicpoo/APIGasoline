@@ -1,4 +1,5 @@
-﻿using APIGasoline.Domain.Entities;
+﻿using APIGasoline.Domain.Common;
+using APIGasoline.Domain.Entities;
 using APIGasoline.Domain.Enums;
 
 namespace APIGasoline.Domain.Interfaces;
@@ -7,8 +8,9 @@ public interface IRevisionAuditoriaRepository
 {
     Task<RevisionAuditoria?> GetByIdAsync(Guid revisionAuditoriaId, CancellationToken cancellationToken = default);
 
-    /// <summary>Ordenadas de la más reciente a la más antigua.</summary>
-    Task<IReadOnlyList<RevisionAuditoria>> GetAllAsync(
+    /// <summary>Una página, de la más reciente a la más antigua (H-24).</summary>
+    Task<PaginaDe<RevisionAuditoria>> GetPaginaAsync(
+        Paginacion pagina,
         Guid? empresaId = null,
         Guid? viajeId = null,
         Guid? carroId = null,

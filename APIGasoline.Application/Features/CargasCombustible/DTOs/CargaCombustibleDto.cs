@@ -1,5 +1,11 @@
-﻿namespace APIGasoline.Application.Features.CargasCombustible.DTOs;
+﻿using System.Text.Json.Serialization;
 
+namespace APIGasoline.Application.Features.CargasCombustible.DTOs;
+
+/// <summary>
+/// H-23: las llaves de los archivos en MinIO ([JsonIgnore]) solo sirven para firmar las URLs; al cliente
+/// le llega únicamente la URL temporal (...Url). Exponer la llave revelaba la estructura del bucket.
+/// </summary>
 public record CargaCombustibleDto(
     Guid CargaCombustibleId,
     Guid EmpresaId,
@@ -8,7 +14,7 @@ public record CargaCombustibleDto(
     decimal? Monto,
     decimal? PrecioPorLitro,
     /// <summary>Llave del comprobante en el almacenamiento (lo que se guarda en BD).</summary>
-    string FotoComprobante,
+    [property: JsonIgnore] string FotoComprobante,
     /// <summary>URL temporal para ver el comprobante (la llena el handler, no AutoMapper).</summary>
     string? FotoComprobanteUrl,
     DateTime FechaCarga,

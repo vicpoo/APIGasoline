@@ -1,4 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿using APIGasoline.Domain.Entities;
+using System.ComponentModel.DataAnnotations;
 using APIGasoline.Domain.Enums;
 
 namespace APIGasoline.Contracts.Auth;
@@ -16,6 +17,6 @@ public class LoginRequest
     public PlataformaDispositivo? Plataforma { get; set; }
 
     /// <summary>Opcional: nombre del dispositivo (ej. "Moto G84"). Solo informativo.</summary>
-    [StringLength(100)]
+    [StringLength(SesionUsuario.NombreDispositivoMaxLength)]
     public string? NombreDispositivo { get; set; }
 }

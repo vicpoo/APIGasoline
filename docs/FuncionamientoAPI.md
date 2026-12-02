@@ -192,7 +192,19 @@ La sesión dura un mes sin bajar la seguridad porque se usan **dos tokens**:
 
 **Listados paginados (F011):** `GET /api/carros`, `/api/viajes`, `/api/solicitudes-reserva`, `/api/cargas-combustible`, `/api/notificaciones` y `/api/viajes/{id}/puntos-ruta` aceptan `?pagina=` (desde 1) y `?tamanoPagina=` (por defecto 50, máximo 200; en puntos GPS 1000 y máximo 5000). El cuerpo sigue siendo una lista; el total viene en el header `X-Total-Count` (y la página en `X-Pagina` y `X-Tamano-Pagina`). Las URLs firmadas de fotos solo se generan para la página que se devuelve. Las solicitudes pendientes salen de la más antigua a la más nueva (cola); el resto de los listados, lo más reciente primero. El GPX (`/puntos-ruta/gpx`) sigue llevando la ruta completa.
 
-**Reportes de flota (F012):** `/api/reportes/flota`, `/flota/pdf` y `/flota/excel` sin fechas son del último mes; el periodo máximo es de 366 días (si no, `400`). El PDF admite hasta 5,000 cargas en el detalle y el Excel 50,000.
+**Más listados paginados (H-24):** con las mismas reglas y headers, `GET /api/cambios-estatus-carro`, `/api/auditoria/revisiones` y `/api/rutas-procesadas/alertas` (por defecto 50). Los catálogos `GET /api/usuarios`, `/api/empleados`, `/api/centros-costo`, `/api/usuario-roles` y `/api/rol-privilegios` también paginan, pero sin `?tamanoPagina=` devuelven 200 (el máximo) para no cortar a las apps que aún no paginan; si `X-Total-Count` es mayor que lo recibido, hay más páginas. `/api/usuarios` ya no lee el hash de la contraseña. Quedan sin paginar las sesiones activas de un usuario (máximo `Sesiones:MaxSesionesPorUsuario`) y el outbox (`?limite=`, máximo 500).
+
+**Fechas (H-09, corto plazo):**
+- La API trabaja en hora local de `America/Mexico_City` (TZ del servidor) y la BD guarda las fechas sin zona. En producción la API no arranca si el servidor corre en otra zona.
+- Entrada: se aceptan fechas con offset (`2026-11-03T12:30:00-06:00`), con `Z` o sin zona, por JSON, formulario o query. Las que traen zona se convierten a la hora local.
+- Salida: siempre hora local **sin zona** (`2026-11-03T12:30:00`). La única excepción son los campos que terminan en `Utc` (`expiraEnUtc`, `refreshExpiraEnUtc`), que van en UTC con `Z`.
+- Guardar en UTC es el cambio de fondo y sigue pendiente de decisión.
+
+**Datos internos (H-23):** las respuestas ya no traen las llaves de los archivos en MinIO (`fotoVehiculo`, `fotoComprobante`, `fotoPerfil`, `fotoLicencia`, `fotoTableroInicial`, `fotoTableroFinal`, `fotoEvidencia`), solo sus URLs temporales (`...Url`). `DispositivoDto` ya no devuelve `tokenFcm`.
+
+**OpenAPI (H-22):** en desarrollo, `/openapi/v1.json` declara en cada endpoint sus errores (400, 401, 403, 404, 409, 429 y 500 según el caso) con el esquema `ProblemaApi` (incluye `codigo`) e incluye los comentarios `///` de controladores y contratos.
+
+**Reportes de flota (F012, H-08):** `/api/reportes/flota`, `/flota/pdf` y `/flota/excel` sin fechas son del último mes (no "todo el historial"; la respuesta trae `desde` y `hasta` efectivos y `periodoPorDefecto: true`, y el PDF dice "(último mes)"); el periodo máximo es de 366 días (si no, `400`). El PDF admite hasta 5,000 cargas en el detalle y el Excel 50,000.
 
 **Duplicados por concurrencia (F010):** la BD tiene índices únicos para un viaje en curso por carro, una pausa abierta por viaje y un punto GPS por momento de captura. Si dos peticiones chocan, la segunda responde `409` (un lote GPS repetido responde `200` como reintento, sin duplicar puntos).
 
@@ -279,8 +291,8 @@ La sesión dura un mes sin bajar la seguridad porque se usan **dos tokens**:
 | GET | `/api/viajes/{id}/puntos-ruta/gpx` | `viaje.ver_detalle`, `viaje.registrar` | La misma ruta como archivo GPX (hora en UTC), para compararla con Strava, GPX Studio o Google Earth. |
 | GET | `/api/puntos-ruta/{id}` | `viaje.ver_detalle`, `viaje.registrar` | Un punto. |
 | DELETE | `/api/puntos-ruta/{id}` | `viaje.eliminar` | Borra un punto. |
-| GET | `/api/viajes/{id}/ruta-procesada` | `viaje.ver_detalle` | Resumen calculado: kilómetros por GPS, comparación contra el odómetro y rendimiento en km/L. |
-| GET | `/api/viajes/{id}/ruta-procesada/mapa` | `viaje.ver_detalle` | Ruta limpia lista para dibujar en el mapa. |
+| GET | `/api/viajes/{id}/ruta-procesada` | `viaje.ver_detalle`, `viaje.registrar`, `auditoria.ver` (H-25) | Resumen calculado: kilómetros por GPS, comparación contra el odómetro y rendimiento en km/L. |
+| GET | `/api/viajes/{id}/ruta-procesada/mapa` | `viaje.ver_detalle`, `viaje.registrar`, `auditoria.ver` (H-25) | Ruta limpia lista para dibujar en el mapa. |
 | POST | `/api/viajes/{id}/ruta-procesada/recalcular` | `viaje.ver_todos` | Vuelve a calcular la ruta. |
 | GET | `/api/rutas-procesadas/alertas` | `viaje.ver_todos`, `auditoria.ver` | Viajes cuyo odómetro no cuadra con el GPS (más del 10 % y más de 2 km de diferencia). |
 
@@ -288,8 +300,8 @@ La sesión dura un mes sin bajar la seguridad porque se usan **dos tokens**:
 
 | Método | Ruta | Privilegio | Qué hace |
 |---|---|---|---|
-| GET | `/api/cargas-combustible?viajeId=` | `viaje.ver_detalle`, `auditoria.ver` | Cargas de un viaje. Sin `viajeId`, necesita `viaje.ver_todos` o `auditoria.ver`. |
-| GET | `/api/cargas-combustible/{id}` | `viaje.ver_detalle`, `carga.editar`, `carga.eliminar`, `auditoria.ver` | Una carga. |
+| GET | `/api/cargas-combustible?viajeId=` | `viaje.ver_detalle`, `viaje.registrar`, `auditoria.ver` | Cargas de un viaje (H-25: el mismo acceso que su detalle; sin `viaje.ver_todos`, solo de viajes propios). Sin `viajeId`, necesita `viaje.ver_todos` o `auditoria.ver`. |
+| GET | `/api/cargas-combustible/{id}` | `viaje.ver_detalle`, `viaje.registrar`, `carga.editar`, `carga.eliminar`, `auditoria.ver` | Una carga. |
 | POST | `/api/cargas-combustible` | `carga.registrar` | Registra una carga (multipart con `fotoComprobante`). Solo en viajes propios (o con `viaje.corregir_cerrado`). Acepta `cargaCombustibleId`: reenviar con el mismo id regresa la carga ya creada sin duplicarla. |
 | PUT | `/api/cargas-combustible/{id}` | `carga.editar` | La corrige, con `motivo` obligatorio, y queda auditada. |
 | DELETE | `/api/cargas-combustible/{id}?motivo=` | `carga.eliminar` | La elimina, con motivo obligatorio, y queda auditada. |
@@ -357,7 +369,7 @@ Todos estos módulos siguen el CRUD estándar: `GET` (lista), `GET /{id}`, `POST
 | GET | `/api/reportes/flota/pdf` | `auditoria.ver` | El mismo reporte en PDF. |
 | GET | `/api/reportes/flota/excel` | `auditoria.ver` | El mismo reporte en Excel (.xlsx). |
 
-Filtros: `?empresaId=` (solo con `plataforma.multiempresa`), `?carroId=`, `?desde=`, `?hasta=`. Sin fechas es el último mes; el periodo máximo es de 366 días (`400` si se pasa). El PDF admite hasta 5,000 cargas en el detalle y el Excel 50,000.
+Filtros: `?empresaId=` (solo con `plataforma.multiempresa`), `?carroId=`, `?desde=`, `?hasta=`. Sin fechas es el último mes y la respuesta lo marca con `periodoPorDefecto` (H-08); el periodo máximo es de 366 días (`400` si se pasa). El PDF admite hasta 5,000 cargas en el detalle y el Excel 50,000.
 
 ---
 

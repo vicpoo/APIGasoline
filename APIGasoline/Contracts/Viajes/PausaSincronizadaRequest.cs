@@ -1,4 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿using APIGasoline.Domain.Entities;
+using System.ComponentModel.DataAnnotations;
 
 namespace APIGasoline.Contracts.Viajes;
 
@@ -11,7 +12,7 @@ public class PausaSincronizadaRequest
     /// <summary>null = la pausa sigue abierta (solo la última y solo si el viaje sigue en curso).</summary>
     public DateTime? FechaFin { get; set; }
 
-    [StringLength(255)]
+    [StringLength(ViajePausa.MotivoMaxLength)]
     public string? Motivo { get; set; }
 
     public decimal? UbicacionLat { get; set; }

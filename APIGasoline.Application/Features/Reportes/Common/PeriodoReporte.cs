@@ -5,7 +5,7 @@ namespace APIGasoline.Application.Features.Reportes.Common;
 /// <summary>
 /// Acota los reportes de flota (F012): antes, sin fechas se calculaba TODO el historial (y de todas
 /// las empresas con plataforma.multiempresa) en memoria, cada vez que alguien lo pedía.
-/// - Sin fechas: el último mes.
+/// - Sin fechas: el último mes (H-08: NO es "todo el historial"; la respuesta lo indica con PeriodoPorDefecto).
 /// - Solo "desde": hasta ahora. Solo "hasta": el mes anterior a esa fecha.
 /// - Máximo 366 días (igual que la revisión de combustible).
 /// - PDF y Excel con tope de filas en el detalle de cargas.
@@ -19,6 +19,9 @@ public static class PeriodoReporte
 
     /// <summary>Cargas como máximo en el detalle del Excel.</summary>
     public const int MaxFilasExcel = 50_000;
+
+    /// <summary>true si se usará el periodo por defecto (la petición no trae "desde").</summary>
+    public static bool UsaPeriodoPorDefecto(DateTime? desde) => desde is null;
 
     public static (DateTime Desde, DateTime Hasta) Resolver(DateTime? desde, DateTime? hasta, DateTime ahora)
     {

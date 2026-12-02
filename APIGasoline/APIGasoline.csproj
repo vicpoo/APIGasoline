@@ -6,6 +6,10 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <!-- Versión de la API (semver). Se muestra en GET /salud. -->
     <Version>2.0.0</Version>
+    <!-- H-22: los comentarios /// de controladores y contratos aparecen en el documento OpenAPI -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- CS1591: no todo lo público necesita comentario (los controladores ya documentan sus rutas) -->
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>

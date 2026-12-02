@@ -2,6 +2,7 @@
 using APIGasoline.Application.Features.RolPrivilegios.DTOs;
 using APIGasoline.Application.Features.RolPrivilegios.Queries;
 using APIGasoline.Contracts.RolPrivilegios;
+using APIGasoline.Extensions;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using APIGasoline.Application.Common.Security;
@@ -28,10 +29,12 @@ public sealed class RolPrivilegiosController : ControllerBase
     public async Task<ActionResult<IReadOnlyList<RolPrivilegioDto>>> GetAll(
         [FromQuery] Guid? rolId,
         [FromQuery] Guid? privilegioId,
+        [FromQuery] int? pagina,
+        [FromQuery] int? tamanoPagina,
         CancellationToken cancellationToken)
     {
-        var rolPrivilegios = await _sender.Send(new GetRolPrivilegiosQuery(rolId, privilegioId), cancellationToken);
-        return Ok(rolPrivilegios);
+        var rolPrivilegios = await _sender.Send(new GetRolPrivilegiosQuery(rolId, privilegioId, pagina, tamanoPagina), cancellationToken);
+        return this.OkPaginado(rolPrivilegios);
     }
 
     [RequierePrivilegio(Permisos.RolVer, Permisos.RolGestionar)]

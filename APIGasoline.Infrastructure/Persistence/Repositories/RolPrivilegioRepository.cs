@@ -1,4 +1,5 @@
-﻿using APIGasoline.Domain.Entities;
+﻿using APIGasoline.Domain.Common;
+using APIGasoline.Domain.Entities;
 using APIGasoline.Domain.Interfaces;
 using Microsoft.EntityFrameworkCore;
 
@@ -17,6 +18,12 @@ public class RolPrivilegioRepository : IRolPrivilegioRepository
         => _context.RolPrivilegios.FirstOrDefaultAsync(rp => rp.RolPrivilegioId == rolPrivilegioId, cancellationToken);
 
     public async Task<IReadOnlyList<RolPrivilegio>> GetAllAsync(Guid? rolId = null, Guid? privilegioId = null, CancellationToken cancellationToken = default)
+        => await Consultar(rolId, privilegioId).ToListAsync(cancellationToken);
+
+    public Task<PaginaDe<RolPrivilegio>> GetPaginaAsync(Paginacion pagina, Guid? rolId = null, Guid? privilegioId = null, CancellationToken cancellationToken = default)
+        => Consultar(rolId, privilegioId).APaginaAsync(pagina, cancellationToken);
+
+    private IQueryable<RolPrivilegio> Consultar(Guid? rolId, Guid? privilegioId)
     {
         var query = _context.RolPrivilegios.AsNoTracking();
 
@@ -26,9 +33,7 @@ public class RolPrivilegioRepository : IRolPrivilegioRepository
         if (privilegioId is not null)
             query = query.Where(rp => rp.PrivilegioId == privilegioId);
 
-        return await query
-            .OrderBy(rp => rp.RolPrivilegioId)
-            .ToListAsync(cancellationToken);
+        return query.OrderBy(rp => rp.RolPrivilegioId);
     }
 
     public Task<bool> AsignacionExistsAsync(Guid rolId, Guid privilegioId, Guid? excludeRolPrivilegioId = null, CancellationToken cancellationToken = default)

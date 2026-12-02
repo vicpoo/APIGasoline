@@ -1,4 +1,5 @@
-﻿using APIGasoline.Domain.Entities;
+﻿using APIGasoline.Domain.Common;
+using APIGasoline.Domain.Entities;
 using APIGasoline.Domain.Interfaces;
 
 namespace APIGasoline.Application.Tests.EnMemoria;
@@ -21,6 +22,9 @@ internal sealed class EmpleadosEnMemoria : IEmpleadoRepository
 
     public Task<IReadOnlyList<Empleado>> GetAllAsync(Guid? empresaId = null, CancellationToken cancellationToken = default)
         => Task.FromResult<IReadOnlyList<Empleado>>(Empleados.Where(e => empresaId is null || e.EmpresaId == empresaId).ToList());
+
+    public Task<PaginaDe<Empleado>> GetPaginaAsync(Paginacion pagina, Guid? empresaId = null, CancellationToken cancellationToken = default)
+        => Task.FromResult(PaginaEnMemoria.De(Empleados.Where(e => empresaId is null || e.EmpresaId == empresaId).OrderBy(e => e.EmpleadoId), pagina));
 
     public Task<bool> ExistsAsync(Guid empleadoId, CancellationToken cancellationToken = default)
         => Task.FromResult(Empleados.Any(e => e.EmpleadoId == empleadoId));

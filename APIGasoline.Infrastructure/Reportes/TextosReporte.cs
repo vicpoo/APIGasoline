@@ -15,13 +15,9 @@ internal static class TextosReporte
             ? $"Reporte del vehículo {r.Carros[0].Marca} {r.Carros[0].Modelo} ({r.Carros[0].Placas})"
             : "Reporte de la flota";
 
-    public static string Periodo(ReporteFlotaDto r) => (r.Desde, r.Hasta) switch
-    {
-        (null, null) => "Todo el historial",
-        ({ } desde, null) => $"Desde el {Fecha(desde)}",
-        (null, { } hasta) => $"Hasta el {Fecha(hasta)}",
-        ({ } desde, { } hasta) => $"Del {Fecha(desde)} al {Fecha(hasta)}",
-    };
+    /// <summary>"Del 01/10/2026 al 31/10/2026"; con el periodo por defecto lo dice (H-08).</summary>
+    public static string Periodo(ReporteFlotaDto r)
+        => $"Del {Fecha(r.Desde)} al {Fecha(r.Hasta)}" + (r.PeriodoPorDefecto ? " (último mes)" : "");
 
     public static string Fecha(DateTime fecha) => fecha.ToString("dd/MM/yyyy", Cultura);
 

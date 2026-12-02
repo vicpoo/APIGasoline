@@ -72,7 +72,7 @@ public sealed class ViajesController : ControllerBase
             request.FechaInicio!.Value,
             request.UbicacionInicioLat,
             request.UbicacionInicioLng,
-            request.KilometrajeInicial,
+            request.KilometrajeInicial!.Value,
             request.CentroCostoId,
             request.ViajeId);
 
@@ -147,7 +147,7 @@ public sealed class ViajesController : ControllerBase
             request.FechaInicio!.Value,
             request.UbicacionInicioLat,
             request.UbicacionInicioLng,
-            request.KilometrajeInicial,
+            request.KilometrajeInicial!.Value,
             request.Estado,
             request.FechaFin,
             request.UbicacionFinLat,

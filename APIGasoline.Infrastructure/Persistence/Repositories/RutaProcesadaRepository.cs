@@ -1,4 +1,5 @@
-﻿using APIGasoline.Domain.Entities;
+﻿using APIGasoline.Domain.Common;
+using APIGasoline.Domain.Entities;
 using APIGasoline.Domain.Interfaces;
 using Microsoft.EntityFrameworkCore;
 
@@ -16,7 +17,7 @@ public class RutaProcesadaRepository : IRutaProcesadaRepository
     public Task<RutaProcesada?> GetByViajeAsync(Guid viajeId, CancellationToken cancellationToken = default)
         => _context.RutasProcesadas.FirstOrDefaultAsync(r => r.ViajeId == viajeId, cancellationToken);
 
-    public async Task<IReadOnlyList<RutaProcesada>> GetConAlertaAsync(Guid? empresaId = null, CancellationToken cancellationToken = default)
+    public async Task<PaginaDe<RutaProcesada>> GetConAlertaAsync(Paginacion pagina, Guid? empresaId = null, CancellationToken cancellationToken = default)
     {
         var query = _context.RutasProcesadas
             .AsNoTracking()
@@ -28,7 +29,7 @@ public class RutaProcesadaRepository : IRutaProcesadaRepository
         return await query
             .OrderByDescending(r => r.FechaProceso)
             .ThenByDescending(r => r.RutaProcesadaId)
-            .ToListAsync(cancellationToken);
+            .APaginaAsync(pagina, cancellationToken);
     }
 
     public async Task AddAsync(RutaProcesada rutaProcesada, CancellationToken cancellationToken = default)

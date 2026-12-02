@@ -71,6 +71,33 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y l
 - **Espera entre reintentos inyectable (H-28).** El lote GPS ya no usa `Task.Delay` ni `Random.Shared` directamente: `IEsperaReintentos` (Infrastructure: 50, 100, 200 ms con azar). Las pruebas la reemplazan por una que no espera.
 - `OutboxMensaje.Crear` acepta `procesarDesde`; `IOutboxMensajeRepository.ExistePendienteAsync`; `IPuntoRutaRepository.GetTimestampsByViajeAsync` recibe el rango.
 
+#### Fase 8: resto del contrato HTTP (H-08, H-09 corto plazo, H-21 a H-25)
+
+**⚠️ Cambios que la app debe revisar:**
+
+- **Llaves de archivos fuera de las respuestas (H-23).** `fotoVehiculo`, `fotoComprobante`, `fotoPerfil`, `fotoLicencia`, `fotoTableroInicial`, `fotoTableroFinal` y `fotoEvidencia` ya no salen en el JSON (revelaban la estructura del bucket); solo sus `...Url`. Para saber si hay foto, usar la URL (null = sin foto). `DispositivoDto` ya no devuelve `tokenFcm`.
+- **Fechas sin zona en todas las respuestas (H-09).** Las fechas creadas en la misma petición salían con `-06:00` y las leídas de la BD sin zona; ahora todas salen sin zona, en hora local del servidor. Solo `expiraEnUtc` y `refreshExpiraEnUtc` siguen en UTC con `Z`.
+- **Numéricos obligatorios (H-21).** `latitud` y `longitud` de los puntos GPS, `kilometrajeInicial` (iniciar y sincronizar viaje) y `kilometrajeActual` (crear y editar carro) responden 400 `VALIDACION` si faltan; antes llegaban como 0 y pasaban.
+- **Listados paginados (H-24).** Cambios de estatus, revisiones de auditoría y rutas con alerta devuelven 50 por defecto (antes, todo). Usuarios, empleados, centros de costo, usuario-roles y rol-privilegios devuelven hasta 200 sin `?tamanoPagina=`. El total viene en `X-Total-Count`.
+- **Reporte de flota sin fechas (H-08).** Sigue siendo el último mes (no "todo el historial"); la respuesta trae `periodoPorDefecto: true` y el PDF lo indica. La app debe mostrar `desde` y `hasta` de la respuesta.
+
+**Cambios:**
+
+- **Fechas (H-09, corto plazo).** Un binder global (`FechaHoraLocalModelBinder`) convierte a hora local las fechas con zona que llegan por formulario, query o ruta; ya no hace falta `AHoraLocal()` en cada `[FromForm]`. El JSON escribe siempre sin zona. `ValidacionProduccion` rechaza arrancar en producción si el servidor no está en `America/Mexico_City`, y una prueba falla si las pruebas corren en otra zona. Guardar en UTC (mediano plazo) sigue pendiente de decisión.
+- **Contratos (H-21).** Los `[StringLength]` usan las constantes del dominio (`Carro.MarcaMaxLength`…) en lugar de 55 literales. `ContratoEnumsTests` guarda los valores de los enums que ven los clientes: renombrar uno rompe la prueba hasta actualizarla a propósito.
+- **OpenAPI (H-22).** `ConvencionRespuestasError` declara en cada endpoint sus errores (500 siempre; 400, 401, 403, 404, 409 y 429 según el caso) con el esquema `ProblemaApi` (incluye `codigo` y `errors`). `GenerateDocumentationFile` lleva los comentarios `///` al documento.
+- **Paginación (H-24).** `Paginacion.Catalogo` (200 por defecto). `GET /api/usuarios` proyecta en SQL (`UsuarioListado`) sin leer el hash de la contraseña. Las URLs firmadas solo se generan para la página devuelta.
+- **Privilegios del detalle (H-25).** Las cargas de un viaje, su ruta procesada y su mapa piden lo mismo que el detalle del viaje: `viaje.ver_detalle` o `viaje.registrar` (y `auditoria.ver`). Sin `viaje.ver_todos`, solo de los viajes propios (ya lo validaban los handlers). `viaje.ver_propios` solo da la lista; está documentado en `CatalogoPrivilegios.md`.
+
+**Deprecado (H-21):** `empleadoId` en `CambiarEstatusCarroRequest` y `empleadoConfirmadorId` en `AprobarSolicitudReservaRequest` y `RechazarSolicitudReservaRequest` se ignoran desde la versión 2 y **se retiran en la 3.0.0, no antes del 2027-03-01**.
+
+#### Pruebas de la fase 8
+
+- Sin Docker: `ContratoFechasTests` (salida sin zona, `Z` solo en UTC, entrada por JSON, formulario y query, zona del servidor) y `OpenApiErroresTests` (errores declarados en los ~140 endpoints y documento OpenAPI con `ProblemaApi`).
+- Arquitectura: `ContratoEnumsTests` y `DtosSinDatosInternosTests` (ningún DTO expone llaves `Foto…`, `TokenFcm` ni `PasswordHash`).
+- `ListadosPaginadosTests` y `PaginacionYPeriodoTests` (periodo por defecto).
+- Postman: las pruebas de foto y comprobante revisan que la llave no salga y que la URL esté firmada.
+
 #### Fase 7: diseño de handlers y pruebas (H-12, H-13, H-27, H-28, H-29)
 
 - **Una sola forma de usar transacciones (H-28).** `IUnitOfWork.EjecutarEnTransaccionAsync(operacion)` reemplaza los siete bloques `Begin / try / Commit / catch Rollback` escritos a mano (cambio de estatus, reservas, desvincular, siembras, outbox y subida de archivos). Deshace aunque el cliente cancele y se suma a una transacción ya abierta. `BeginTransactionAsync`, `CommitTransactionAsync` y `RollbackTransactionAsync` salieron de la interfaz.

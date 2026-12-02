@@ -1,4 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿using APIGasoline.Domain.Entities;
+using System.ComponentModel.DataAnnotations;
 
 namespace APIGasoline.Contracts.CentrosCosto;
 
@@ -8,11 +9,11 @@ public class UpdateCentroCostoRequest
     public Guid EmpresaId { get; set; }
 
     [Required]
-    [StringLength(150)]
+    [StringLength(CentroCosto.NombreMaxLength)]
     public string Nombre { get; set; } = string.Empty;
 
     [Required]
-    [StringLength(100)]
+    [StringLength(CentroCosto.ClaveMaxLength)]
     public string Clave { get; set; } = string.Empty;
 
     public bool Activo { get; set; } = true;

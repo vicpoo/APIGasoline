@@ -52,6 +52,7 @@ La API (APIGasoline) y la app móvil (GasolineProject) usan **autorización basa
 - **Ver mis viajes (`viaje.ver_propios`) o todos (`viaje.ver_todos`):** funciona igual que con las solicitudes. El detalle (`viaje.ver_detalle`) también respeta esto: sin `viaje.ver_todos` solo se ve el detalle de los viajes propios.
   - Con `viaje.ver_propios`, solo se ven los viajes del usuario.
   - Con `viaje.ver_todos`, se ven los de toda su empresa.
+  - H-25: `viaje.ver_propios` por sí solo da el historial (la lista), no el detalle. Las cargas, la ruta y el mapa de un viaje piden lo mismo que su detalle: `viaje.ver_detalle` (o `viaje.registrar`). Sin ellos la API responde 403 con `codigo`; la app debe mostrar ese aviso en lugar de dejar la sección vacía.
 - **`viaje.registrar`:**
   - Requiere una solicitud aprobada para el vehículo.
   - Funciona sin conexión: el viaje se guarda en el celular y se sincroniza al recuperar la red.
@@ -103,6 +104,7 @@ Algunas funciones necesitan leer datos de otro módulo. En esos casos el endpoin
 | `GET /api/carros/{id}` | `carro.ver_detalle` | `viaje.registrar` | La pestaña Registrar muestra el vehículo asignado. |
 | `GET /api/solicitudes-reserva` | `solicitud.ver_propias` / `solicitud.ver_todas` | `viaje.registrar` | La pestaña Registrar busca las reservas aprobadas del operador. |
 | `GET /api/viajes/{id}` · `GET /api/viajes/{id}/puntos-ruta` | `viaje.ver_detalle` | `viaje.registrar` | La app consulta el viaje en curso. |
+| `GET /api/cargas-combustible?viajeId=` · `GET /api/cargas-combustible/{id}` · `GET /api/viajes/{id}/ruta-procesada` · `GET /api/viajes/{id}/ruta-procesada/mapa` | `viaje.ver_detalle` | `viaje.registrar`, `auditoria.ver` | H-25: el mismo acceso que el detalle del viaje. Sin `viaje.ver_todos` (ni `auditoria.ver`), solo de los viajes propios. |
 | `GET /api/centros-costo` | `centro_costo.ver` | `viaje.registrar`, `carga.registrar` | Se elige el centro de costos al iniciar el viaje y en cada carga. |
 
 ## 6. Reportes de la flota (módulo de auditoría)

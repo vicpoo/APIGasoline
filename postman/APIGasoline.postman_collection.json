@@ -1572,7 +1572,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Código de estado 200', () => pm.response.to.have.status(200));",
-                  "pm.test('fotoVehiculo: en BD solo se guarda la llave (empresa/.../foto/...)', () => pm.expect(pm.response.json().fotoVehiculo).to.match(/^empresa\\/.*\\/foto\\//));",
+                  "pm.test('H-23: la llave interna de la foto no se expone', () => pm.expect(pm.response.json()).to.not.have.property('fotoVehiculo'));",
                   "pm.test('fotoVehiculoUrl: URL prefirmada de MinIO', () => pm.expect(pm.response.json().fotoVehiculoUrl).to.include('X-Amz-Signature'));"
                 ]
               }
@@ -2066,7 +2066,7 @@
                 "exec": [
                   "pm.test('Código de estado 201', () => pm.response.to.have.status(201));",
                   "if (pm.response.code < 300) { const j = pm.response.json(); pm.collectionVariables.set('cargaCombustibleId', j.cargaCombustibleId); console.log('cargaCombustibleId =', j.cargaCombustibleId); }",
-                  "pm.test('fotoComprobante: en BD solo se guarda la llave (empresa/.../carga/...)', () => pm.expect(pm.response.json().fotoComprobante).to.match(/^empresa\\/.*\\/carga\\//));",
+                  "pm.test('H-23: la llave interna del comprobante no se expone', () => pm.expect(pm.response.json()).to.not.have.property('fotoComprobante'));",
                   "pm.test('fotoComprobanteUrl: URL prefirmada de MinIO', () => pm.expect(pm.response.json().fotoComprobanteUrl).to.include('X-Amz-Signature'));",
                   "pm.test('Calcula el precio por litro', () => pm.expect(pm.response.json().precioPorLitro).to.eql(24));",
                   "pm.test('El comprobante ya está en el servidor', () => pm.expect(pm.response.json().fechaSubidaComprobante).to.not.be.null);",
@@ -2166,7 +2166,7 @@
                   "pm.test('Código de estado 200', () => pm.response.to.have.status(200));",
                   "pm.test('Queda marcada como corregida', () => pm.expect(pm.response.json().corregido).to.be.true);",
                   "pm.test('Litros corregidos', () => pm.expect(Number(pm.response.json().litros)).to.eql(44.8));",
-                  "pm.test('Conserva el comprobante', () => pm.expect(pm.response.json().fotoComprobante).to.match(/^empresa\\//));"
+                  "pm.test('Conserva el comprobante', () => pm.expect(pm.response.json().fotoComprobanteUrl).to.include('X-Amz-Signature'));"
                 ]
               }
             }

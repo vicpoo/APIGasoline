@@ -63,7 +63,7 @@ public sealed class PuntosRutaController : ControllerBase
         CancellationToken cancellationToken)
     {
         var puntos = request.Puntos
-            .Select(p => new PuntoRutaNuevoDto(p.Latitud, p.Longitud, p.TimestampCaptura!.Value, p.PrecisionMetros, p.Altitud, p.Velocidad))
+            .Select(p => new PuntoRutaNuevoDto(p.Latitud!.Value, p.Longitud!.Value, p.TimestampCaptura!.Value, p.PrecisionMetros, p.Altitud, p.Velocidad))
             .ToList();
 
         var resultado = await _sender.Send(new RegistrarLotePuntosRutaCommand(viajeId, puntos), cancellationToken);

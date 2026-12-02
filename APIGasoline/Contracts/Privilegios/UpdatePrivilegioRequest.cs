@@ -1,4 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿using APIGasoline.Domain.Entities;
+using System.ComponentModel.DataAnnotations;
 using APIGasoline.Domain.Enums;
 
 namespace APIGasoline.Contracts.Privilegios;
@@ -7,14 +8,14 @@ namespace APIGasoline.Contracts.Privilegios;
 public class UpdatePrivilegioRequest
 {
     /// <summary>Opcional. Si no se manda, se toma el primer segmento de la clave.</summary>
-    [StringLength(50)]
+    [StringLength(Privilegio.ModuloMaxLength)]
     public string? Modulo { get; set; }
 
     [Required]
-    [StringLength(100)]
+    [StringLength(Privilegio.NombreMaxLength)]
     public string Nombre { get; set; } = string.Empty;
 
-    [StringLength(255)]
+    [StringLength(Privilegio.DescripcionMaxLength)]
     public string? Descripcion { get; set; }
 
     public AmbitoPrivilegio Ambito { get; set; } = AmbitoPrivilegio.Empresa;

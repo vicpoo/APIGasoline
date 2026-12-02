@@ -1,4 +1,5 @@
-﻿using APIGasoline.Domain.Entities;
+﻿using APIGasoline.Domain.Common;
+using APIGasoline.Domain.Entities;
 using APIGasoline.Domain.Interfaces;
 
 namespace APIGasoline.Application.Tests.EnMemoria;
@@ -13,13 +14,16 @@ internal sealed class CambiosEstatusCarroEnMemoria : ICambioEstatusCarroReposito
     public Task<CambioEstatusCarro?> GetByIdParaActualizarAsync(Guid cambioEstatusCarroId, CancellationToken cancellationToken = default)
         => GetByIdAsync(cambioEstatusCarroId, cancellationToken);
 
-    public Task<IReadOnlyList<CambioEstatusCarro>> GetAllAsync(
+    public Task<PaginaDe<CambioEstatusCarro>> GetPaginaAsync(
+        Paginacion pagina,
         Guid? empresaId = null,
         Guid? carroId = null,
         DateTime? desde = null,
         DateTime? hasta = null,
         CancellationToken cancellationToken = default)
-        => throw NoImplementado.En(nameof(CambiosEstatusCarroEnMemoria), nameof(GetAllAsync));
+        => Task.FromResult(PaginaEnMemoria.De(Cambios
+            .Where(c => (empresaId is null || c.EmpresaId == empresaId) && (carroId is null || c.CarroId == carroId))
+            .OrderByDescending(c => c.FechaCambio), pagina));
 
     public Task<bool> ExistsByCarroAsync(Guid carroId, CancellationToken cancellationToken = default)
         => Task.FromResult(Cambios.Any(c => c.CarroId == carroId));

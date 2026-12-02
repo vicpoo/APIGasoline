@@ -1,6 +1,7 @@
 ﻿using APIGasoline.Application.Features.RutasProcesadas.Commands;
 using APIGasoline.Application.Features.RutasProcesadas.DTOs;
 using APIGasoline.Application.Features.RutasProcesadas.Queries;
+using APIGasoline.Extensions;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using APIGasoline.Application.Common.Security;
@@ -22,7 +23,11 @@ public sealed class RutasProcesadasController : ControllerBase
         _sender = sender;
     }
 
-    [RequierePrivilegio(Permisos.ViajeVerDetalle)]
+    /// <summary>
+    /// H-25: mismo acceso que el detalle del viaje (viaje.ver_detalle o viaje.registrar) y auditoria.ver.
+    /// Sin viaje.ver_todos ni auditoria.ver, solo de los viajes propios (lo valida el handler).
+    /// </summary>
+    [RequierePrivilegio(Permisos.ViajeVerDetalle, Permisos.ViajeRegistrar, Permisos.AuditoriaVer)]
     [HttpGet("api/viajes/{viajeId:guid}/ruta-procesada")]
     public async Task<ActionResult<RutaProcesadaDto>> GetByViaje(Guid viajeId, CancellationToken cancellationToken)
     {
@@ -31,7 +36,7 @@ public sealed class RutasProcesadasController : ControllerBase
     }
 
     /// <summary>La polyline decodificada en coordenadas (para dibujar o revisar la ruta).</summary>
-    [RequierePrivilegio(Permisos.ViajeVerDetalle)]
+    [RequierePrivilegio(Permisos.ViajeVerDetalle, Permisos.ViajeRegistrar, Permisos.AuditoriaVer)]
     [HttpGet("api/viajes/{viajeId:guid}/ruta-procesada/mapa")]
     public async Task<ActionResult<MapaRutaDto>> GetMapa(Guid viajeId, CancellationToken cancellationToken)
     {
@@ -57,9 +62,13 @@ public sealed class RutasProcesadasController : ControllerBase
     /// </summary>
     [RequierePrivilegio(Permisos.ViajeVerTodos, Permisos.AuditoriaVer)]
     [HttpGet("api/rutas-procesadas/alertas")]
-    public async Task<ActionResult<IReadOnlyList<RutaProcesadaDto>>> GetAlertas([FromQuery] Guid? empresaId, CancellationToken cancellationToken)
+    public async Task<ActionResult<IReadOnlyList<RutaProcesadaDto>>> GetAlertas(
+        [FromQuery] Guid? empresaId,
+        [FromQuery] int? pagina,
+        [FromQuery] int? tamanoPagina,
+        CancellationToken cancellationToken)
     {
-        var rutas = await _sender.Send(new GetRutasConAlertaQuery(empresaId), cancellationToken);
-        return Ok(rutas);
+        var rutas = await _sender.Send(new GetRutasConAlertaQuery(empresaId, pagina, tamanoPagina), cancellationToken);
+        return this.OkPaginado(rutas);
     }
 }

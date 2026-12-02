@@ -1,4 +1,5 @@
-﻿using APIGasoline.Domain.Entities;
+﻿using APIGasoline.Domain.Common;
+using APIGasoline.Domain.Entities;
 
 namespace APIGasoline.Domain.Interfaces;
 
@@ -11,7 +12,7 @@ public interface IRutaProcesadaRepository
     Task<RutaProcesada?> GetByViajeAsync(Guid viajeId, CancellationToken cancellationToken = default);
 
     /// <summary>Viajes cuyo GPS no cuadra con el odómetro, del más reciente al más antiguo.</summary>
-    Task<IReadOnlyList<RutaProcesada>> GetConAlertaAsync(Guid? empresaId = null, CancellationToken cancellationToken = default);
+    Task<PaginaDe<RutaProcesada>> GetConAlertaAsync(Paginacion pagina, Guid? empresaId = null, CancellationToken cancellationToken = default);
 
     Task AddAsync(RutaProcesada rutaProcesada, CancellationToken cancellationToken = default);
     void Remove(RutaProcesada rutaProcesada);

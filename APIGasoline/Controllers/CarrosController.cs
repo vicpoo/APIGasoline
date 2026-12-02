@@ -59,7 +59,7 @@ public sealed class CarrosController : ControllerBase
             request.Color,
             request.Placas,
             request.CapacidadTanque,
-            request.KilometrajeActual,
+            request.KilometrajeActual!.Value,
             request.Estado,
             request.TipoVehiculo,
             request.FechaEdicion,
@@ -83,7 +83,7 @@ public sealed class CarrosController : ControllerBase
             request.Color,
             request.Placas,
             request.CapacidadTanque,
-            request.KilometrajeActual,
+            request.KilometrajeActual!.Value,
             request.TipoVehiculo,
             request.FechaEdicion);
 

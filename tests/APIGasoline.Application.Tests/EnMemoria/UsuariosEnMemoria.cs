@@ -1,4 +1,6 @@
-﻿using APIGasoline.Domain.Entities;
+﻿using APIGasoline.Domain.Common;
+using APIGasoline.Domain.Entities;
+using APIGasoline.Domain.ReadModels;
 using APIGasoline.Domain.Interfaces;
 
 namespace APIGasoline.Application.Tests.EnMemoria;
@@ -22,8 +24,10 @@ internal sealed class UsuariosEnMemoria : IUsuarioRepository
     public Task<Usuario?> GetByEmailAsync(string email, CancellationToken cancellationToken = default)
         => Task.FromResult(_usuarios.Values.FirstOrDefault(u => string.Equals(u.Email, email, StringComparison.OrdinalIgnoreCase)));
 
-    public Task<IReadOnlyList<Usuario>> GetAllAsync(CancellationToken cancellationToken = default)
-        => Task.FromResult<IReadOnlyList<Usuario>>(_usuarios.Values.ToList());
+    public Task<PaginaDe<UsuarioListado>> GetPaginaAsync(Paginacion pagina, CancellationToken cancellationToken = default)
+        => Task.FromResult(PaginaEnMemoria.De(_usuarios.Values
+            .OrderBy(u => u.UsuarioId)
+            .Select(u => new UsuarioListado(u.UsuarioId, u.Email, u.Estado, u.FechaRegistro, u.EmpresaId)), pagina));
 
     public Task<bool> ExistsAsync(Guid usuarioId, CancellationToken cancellationToken = default)
         => Task.FromResult(_usuarios.ContainsKey(usuarioId));

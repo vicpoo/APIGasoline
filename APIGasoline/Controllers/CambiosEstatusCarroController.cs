@@ -37,10 +37,12 @@ public sealed class CambiosEstatusCarroController : ControllerBase
         [FromQuery] Guid? carroId,
         [FromQuery] DateTime? desde,
         [FromQuery] DateTime? hasta,
+        [FromQuery] int? pagina,
+        [FromQuery] int? tamanoPagina,
         CancellationToken cancellationToken)
     {
-        var cambios = await _sender.Send(new GetCambiosEstatusCarroQuery(empresaId, carroId, desde, hasta), cancellationToken);
-        return Ok(cambios);
+        var cambios = await _sender.Send(new GetCambiosEstatusCarroQuery(empresaId, carroId, desde, hasta, pagina, tamanoPagina), cancellationToken);
+        return this.OkPaginado(cambios);
     }
 
     [RequierePrivilegio(Permisos.CarroVer, Permisos.CarroCambiarEstatus)]

@@ -1,4 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿using APIGasoline.Domain.Entities;
+using System.ComponentModel.DataAnnotations;
 using APIGasoline.Domain.Enums;
 
 namespace APIGasoline.Contracts.Viajes;
@@ -36,7 +37,9 @@ public class SincronizarViajeRequest
 
     public decimal? UbicacionInicioLat { get; set; }
     public decimal? UbicacionInicioLng { get; set; }
-    public decimal KilometrajeInicial { get; set; }
+    /// <summary>H-21: obligatorio. Antes era decimal y, si el cliente lo omitía, llegaba 0 y pasaba la validación.</summary>
+    [Required]
+    public decimal? KilometrajeInicial { get; set; }
 
     public EstadoViaje Estado { get; set; } = EstadoViaje.Finalizado;
 
@@ -45,7 +48,7 @@ public class SincronizarViajeRequest
     public decimal? UbicacionFinLng { get; set; }
     public decimal? KilometrajeFinal { get; set; }
 
-    [StringLength(255)]
+    [StringLength(Viaje.MotivoMaxLength)]
     public string? MotivoInterrupcion { get; set; }
 
     /// <summary>Pausas que se hicieron sin conexión (opcional).</summary>

@@ -1,4 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿using APIGasoline.Domain.Entities;
+using System.ComponentModel.DataAnnotations;
 
 namespace APIGasoline.Contracts.Viajes;
 
@@ -8,7 +9,7 @@ public class PausarViajeRequest
     public DateTime? Fecha { get; set; }
 
     /// <summary>Opcional: comida, carga de gasolina, espera...</summary>
-    [StringLength(255)]
+    [StringLength(ViajePausa.MotivoMaxLength)]
     public string? Motivo { get; set; }
 
     public decimal? UbicacionLat { get; set; }

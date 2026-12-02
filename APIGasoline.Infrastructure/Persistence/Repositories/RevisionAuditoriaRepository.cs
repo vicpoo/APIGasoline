@@ -1,4 +1,5 @@
-﻿using APIGasoline.Domain.Entities;
+﻿using APIGasoline.Domain.Common;
+using APIGasoline.Domain.Entities;
 using APIGasoline.Domain.Enums;
 using APIGasoline.Domain.Interfaces;
 using Microsoft.EntityFrameworkCore;
@@ -19,7 +20,8 @@ public class RevisionAuditoriaRepository : IRevisionAuditoriaRepository
         => _context.RevisionesAuditoria
             .FirstOrDefaultAsync(r => r.RevisionAuditoriaId == revisionAuditoriaId, cancellationToken);
 
-    public async Task<IReadOnlyList<RevisionAuditoria>> GetAllAsync(
+    public async Task<PaginaDe<RevisionAuditoria>> GetPaginaAsync(
+        Paginacion pagina,
         Guid? empresaId = null,
         Guid? viajeId = null,
         Guid? carroId = null,
@@ -49,7 +51,7 @@ public class RevisionAuditoriaRepository : IRevisionAuditoriaRepository
         return await query
             .OrderByDescending(r => r.FechaRevision)
             .ThenByDescending(r => r.RevisionAuditoriaId)
-            .ToListAsync(cancellationToken);
+            .APaginaAsync(pagina, cancellationToken);
     }
 
     public Task<bool> ExistsByViajeAsync(Guid viajeId, CancellationToken cancellationToken = default)

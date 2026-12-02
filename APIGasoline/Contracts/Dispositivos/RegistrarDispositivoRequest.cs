@@ -1,4 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿using APIGasoline.Domain.Entities;
+using System.ComponentModel.DataAnnotations;
 using APIGasoline.Domain.Enums;
 
 namespace APIGasoline.Contracts.Dispositivos;
@@ -9,7 +10,7 @@ public class RegistrarDispositivoRequest
     public Guid EmpleadoId { get; set; }
 
     [Required]
-    [StringLength(512)]
+    [StringLength(DispositivoEmpleado.TokenMaxLength)]
     public string TokenFcm { get; set; } = string.Empty;
 
     /// <summary>"android", "ios" o "web".</summary>

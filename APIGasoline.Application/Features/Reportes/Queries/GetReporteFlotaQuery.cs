@@ -62,7 +62,7 @@ public sealed class GetReporteFlotaQueryHandler : IQueryHandler<GetReporteFlotaQ
             viajes,
             cargas,
             kmGps,
-            detalleCargas);
+            detalleCargas) with { PeriodoPorDefecto = PeriodoReporte.UsaPeriodoPorDefecto(request.Desde) };
     }
 }
 
@@ -107,15 +107,13 @@ public sealed class GetReporteFlotaArchivoQueryHandler : IQueryHandler<GetReport
         };
     }
 
-    /// <summary>"reporte-flota_2026-10-01_2026-10-31" o "reporte-ABC-123-A_todo-el-historial".</summary>
+    /// <summary>"reporte-flota_2026-10-01_2026-10-31" o "reporte-ABC-123-A_2026-10-01_2026-10-31".</summary>
     private static string NombreArchivo(ReporteFlotaDto reporte)
     {
         var alcance = reporte.CarroId is not null && reporte.Carros.Count == 1
             ? $"reporte-{reporte.Carros[0].Placas}"
             : "reporte-flota";
-        var periodo = reporte.Desde is null && reporte.Hasta is null
-            ? "todo-el-historial"
-            : $"{reporte.Desde:yyyy-MM-dd}_{reporte.Hasta:yyyy-MM-dd}".Trim('_');
+        var periodo = $"{reporte.Desde:yyyy-MM-dd}_{reporte.Hasta:yyyy-MM-dd}";
 
         var nombre = $"{alcance}_{periodo}";
         return new string(nombre.Select(ch => char.IsLetterOrDigit(ch) || ch is '-' or '_' ? ch : '-').ToArray());

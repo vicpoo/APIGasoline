@@ -12,11 +12,14 @@ public class RegistrarLotePuntosRutaRequest
 
 public class PuntoRutaRequest
 {
+    /// <summary>H-21: obligatoria (0 es una coordenada válida, así que omitirla no puede valer 0).</summary>
+    [Required]
     [Range(-90, 90)]
-    public decimal Latitud { get; set; }
+    public decimal? Latitud { get; set; }
 
+    [Required]
     [Range(-180, 180)]
-    public decimal Longitud { get; set; }
+    public decimal? Longitud { get; set; }
 
     [Required]
     public DateTime? TimestampCaptura { get; set; }

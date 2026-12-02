@@ -40,9 +40,12 @@ public static class ValidacionProduccion
     }
 
     /// <summary>Los problemas de configuración para producción (vacío = todo bien). Pura, para probarla.</summary>
-    public static IReadOnlyList<string> Errores(IConfiguration configuracion, MinioSettings minio, string? jwtKey)
+    public static IReadOnlyList<string> Errores(IConfiguration configuracion, MinioSettings minio, string? jwtKey, TimeZoneInfo? zonaLocal = null)
     {
         var errores = new List<string>();
+
+        if (ZonaHorariaApi.Problema(zonaLocal ?? TimeZoneInfo.Local) is { } zona)
+            errores.Add(zona);
 
         if (ProblemaJwt(jwtKey) is { } jwt)
             errores.Add(jwt);
