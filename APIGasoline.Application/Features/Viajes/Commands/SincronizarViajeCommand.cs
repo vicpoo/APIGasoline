@@ -134,7 +134,7 @@ public sealed class SincronizarViajeCommandHandler : ICommandHandler<Sincronizar
             await _publisher.Publish(new RutaViajeModificadaNotification(viaje.ViajeId), cancellationToken);
 
         var dto = await _mapper.Map<ViajeDto>(viaje).ConUrlsAsync(_storage, cancellationToken);
-        return await dto.ConPausasAsync(_unitOfWork, _mapper, _dateTime.Now, cancellationToken);
+        return await dto.ConPausasAsync(_unitOfWork, _mapper, _dateTime.UtcNow, cancellationToken);
     }
 
     /// <summary>Respuesta de un reintento: el viaje como está en el servidor.</summary>
@@ -143,6 +143,6 @@ public sealed class SincronizarViajeCommandHandler : ICommandHandler<Sincronizar
         await AccesoViaje.ValidarOperadorAsync(_usuarioActual, existente, cancellationToken);
 
         var dto = await _mapper.Map<ViajeDto>(existente).ConUrlsAsync(_storage, cancellationToken);
-        return await dto.ConPausasAsync(_unitOfWork, _mapper, _dateTime.Now, cancellationToken);
+        return await dto.ConPausasAsync(_unitOfWork, _mapper, _dateTime.UtcNow, cancellationToken);
     }
 }

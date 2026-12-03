@@ -39,7 +39,7 @@ public sealed class RechazarSolicitudReservaCommandHandler : ICommandHandler<Rec
         var confirmadorId = _usuarioActual.EmpleadoActor("rechazar solicitudes");
         await SolicitudReservaValidator.ValidarConfirmadorAsync(_unitOfWork, solicitud.EmpresaId, confirmadorId, cancellationToken);
 
-        solicitud.Rechazar(confirmadorId, _dateTime.Now, request.Motivo);
+        solicitud.Rechazar(confirmadorId, _dateTime.UtcNow, request.Motivo);
 
         await _notificador.AgregarAsync(Notificacion.Crear(
             solicitud.EmpresaId,

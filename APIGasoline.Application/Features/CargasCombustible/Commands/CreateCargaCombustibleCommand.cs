@@ -98,7 +98,7 @@ public sealed class CreateCargaCombustibleCommandHandler : ICommandHandler<Creat
         await CargaCombustibleValidator.ValidarAsync(_unitOfWork, _dateTime, viaje, carga, cancellationToken);
 
         // El comprobante se sube junto con los datos; si la subida falla, no se guarda la carga
-        carga.MarcarComprobanteSubido(_dateTime.Now);
+        carga.MarcarComprobanteSubido(_dateTime.UtcNow);
 
         // Sube el comprobante y guarda la carga en una transacción (con compensación si falla)
         await ArchivoTransaccion.SubirYGuardarAsync(_unitOfWork, _storage, request.FotoComprobante, llave,

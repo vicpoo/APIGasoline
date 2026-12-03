@@ -66,7 +66,7 @@ public sealed class InterrumpirViajeCommandHandler : ICommandHandler<Interrumpir
         // Si estaba en pausa, la pausa se cierra a la hora de fin
         viaje.Interrumpir(
             request.Motivo,
-            request.FechaFin ?? _dateTime.Now,
+            request.FechaFin ?? _dateTime.UtcNow,
             request.UbicacionFinLat,
             request.UbicacionFinLng,
             request.KilometrajeFinal,
@@ -91,6 +91,6 @@ public sealed class InterrumpirViajeCommandHandler : ICommandHandler<Interrumpir
     private async Task<ViajeDto> DtoAsync(Domain.Entities.Viaje viaje, CancellationToken cancellationToken)
     {
         var dto = await _mapper.Map<ViajeDto>(viaje).ConUrlsAsync(_storage, cancellationToken);
-        return await dto.ConPausasAsync(_unitOfWork, _mapper, _dateTime.Now, cancellationToken);
+        return await dto.ConPausasAsync(_unitOfWork, _mapper, _dateTime.UtcNow, cancellationToken);
     }
 }

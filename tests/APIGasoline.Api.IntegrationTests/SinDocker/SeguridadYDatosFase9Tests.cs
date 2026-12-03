@@ -222,6 +222,6 @@ public sealed class SeguridadYDatosFase9Tests(ApiSinBaseDatosFactory factory) : 
     {
         public DateTime Ahora { get; set; } = ahora;
 
-        public DateTime Now => Ahora;
+        public DateTime UtcNow => Ahora;
     }
 }

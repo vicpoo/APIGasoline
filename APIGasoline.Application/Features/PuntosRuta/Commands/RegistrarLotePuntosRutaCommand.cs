@@ -82,7 +82,7 @@ public sealed class RegistrarLotePuntosRutaCommandHandler : ICommandHandler<Regi
         // Solo el operador del viaje manda su GPS (o un supervisor con viaje.corregir_cerrado)
         await AccesoViaje.ValidarOperadorAsync(_usuarioActual, viaje, cancellationToken);
 
-        var ahora = _dateTime.Now;
+        var ahora = _dateTime.UtcNow;
         var puntos = new List<PuntoRuta>();
         var fueraDeVentana = 0;
 

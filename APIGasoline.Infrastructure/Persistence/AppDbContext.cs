@@ -63,6 +63,10 @@ public class AppDbContext : DbContext
         configurationBuilder.Properties<Guid>()
             .HaveConversion<GuidBinarioConverter>()
             .HaveColumnType(GuidBinarioConverter.ColumnType);
+
+        // H-09: todas las fechas en UTC (Kind = Utc al leer). Ver FechaUtcConverter.
+        configurationBuilder.Properties<DateTime>()
+            .HaveConversion<FechaUtcConverter>();
     }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)

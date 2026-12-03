@@ -145,7 +145,7 @@ internal sealed class ReporteExcelGenerator : IReporteExcelGenerator
                 (double)carro.Gasto,
                 carro.RendimientoKmPorLitro is { } rendimiento ? (double)rendimiento : Blank.Value,
                 carro.CostoPorKm is { } costo ? (double)costo : Blank.Value,
-                carro.UltimoViaje is { } ultimo ? ultimo : Blank.Value,
+                carro.UltimoViaje is { } ultimo ? Local(ultimo) : Blank.Value,
             };
             Valores(hoja, fila, valores, columnas.Select(c => c.Formato).ToArray());
             fila++;
@@ -190,7 +190,7 @@ internal sealed class ReporteExcelGenerator : IReporteExcelGenerator
         {
             var valores = new XLCellValue[]
             {
-                carga.FechaCarga,
+                Local(carga.FechaCarga),
                 carga.Placas,
                 carga.Vehiculo,
                 (double)carga.Litros,

@@ -55,7 +55,7 @@ public sealed class UpdateEmpresaCommandHandler : ICommandHandler<UpdateEmpresaC
         if (cambiaEstado && !empresa.Activo)
         {
             await _unitOfWork.RevocarDeEmpresaAsync(
-                empresa.EmpresaId, MotivoRevocacionSesion.EmpresaDesactivada, _dateTime.Now, _usuarioActual.UsuarioId,
+                empresa.EmpresaId, MotivoRevocacionSesion.EmpresaDesactivada, _dateTime.UtcNow, _usuarioActual.UsuarioId,
                 cancellationToken);
         }
 

@@ -71,6 +71,35 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y l
 - **Espera entre reintentos inyectable (H-28).** El lote GPS ya no usa `Task.Delay` ni `Random.Shared` directamente: `IEsperaReintentos` (Infrastructure: 50, 100, 200 ms con azar). Las pruebas la reemplazan por una que no espera.
 - `OutboxMensaje.Crear` acepta `procesarDesde`; `IOutboxMensajeRepository.ExistePendienteAsync`; `IPuntoRutaRepository.GetTimestampsByViajeAsync` recibe el rango.
 
+#### Fase 12: fechas en UTC (H-09, mediano plazo)
+
+- **La BD guarda UTC.** La migración `FechasEnUtc` suma 6 horas a las 42 columnas `datetime2` de las 21 tablas (México no tiene horario de verano desde 2022, así que es exacto). Los defaults pasan de `SYSDATETIME()` a `SYSUTCDATETIME()` (migración `DefaultsFechaUtc`). Las columnas `date` (periodo de una revisión) no cambian.
+- **`IDateTimeProvider.Now` pasa a `UtcNow`** y `ZonaNegocio` (hora del centro de México) se usa solo en los bordes: PDF y Excel, el nombre del archivo del reporte, el mensaje de "viaje en curso", el año en curso de un carro y la salida para clientes viejos.
+- **EF Core:** todas las fechas se leen con `Kind = Utc` (`FechaUtcConverter`).
+- **Contrato:**
+  - La entrada no cambia: con zona se respeta; sin zona es hora de México. Ahora todo queda en UTC.
+  - **Nuevo encabezado `X-Formato-Fecha: utc`**: las fechas de la respuesta van en UTC con `Z`. Sin el encabezado salen como antes (hora de México sin zona), así la app y la web actuales siguen funcionando sin cambios.
+  - `expiraEnUtc` y `refreshExpiraEnUtc` siguen siempre en UTC con `Z`.
+- **La API ya no exige `TZ=America/Mexico_City`**: se quitó la validación de zona al arrancar. `TZ` queda solo para que los logs salgan en hora de México.
+- GPX: la hora se escribe tal cual (ya es UTC).
+- Sin cambiar: los JSON ya guardados en `auditoria_evento` (valores antes y después) y en `outbox_mensaje` conservan la hora local de cuando se escribieron; los nuevos llevan UTC con `Z`.
+- **Pendiente (fase 4 del plan):** la app y la web mandan `X-Formato-Fecha: utc` y muestran en la zona del dispositivo. Cuando ya no queden versiones viejas, se retira la salida sin zona.
+
+#### Fase 11: imágenes fijas y SESSION_CONTEXT en serie (H-35)
+
+- **SQL Server fijado a `2022-CU28-ubuntu-22.04`** (16.0.4325.4) en lugar de `2022-latest`, en `docker-compose.prod.yml`, `docker-compose.yml`, el CI, las pruebas de integración (`Escenario.cs`, que ahora lee `MSSQL_IMAGE`) y el AppHost. Una sola versión en todos lados; subir de CU es un cambio explícito.
+- **Banderas de traza 11042 y 9432** al arrancar SQL Server (producción, desarrollo y pruebas de integración). `SESSION_CONTEXT`, que usa la seguridad por filas en cada consulta, puede devolver resultados incorrectos o generar volcados en planes paralelos cuando la conexión se reutiliza del pool; es un problema conocido que sigue abierto en la CU28, y esta es la mitigación de Microsoft. El filtro por empresa de EF Core no depende de `SESSION_CONTEXT`, así que seguía protegiendo los datos.
+- **MinIO fijado por digest** en lugar de solo por fecha.
+- `docs/Despliegue-AWS.md`: pasos para subir de CU, comprobar las banderas (`DBCC TRACESTATUS(-1)`) y volver atrás.
+
+#### Fase 10: riesgos aceptados y licencias (A004, H-35f, H-36)
+
+- **A004 (sin HTTPS):** nueva condición para reabrirlo: antes de que el refresh token o las fotos de identidad pasen por una red que no controlemos, aunque siga siendo una sola empresa. Las mitigaciones se actualizaron con lo que cambió en H-15: el límite por IP es de 30 intentos por minuto (antes 10) y hay pausa progresiva por cuenta.
+- **H-35f aceptado:** `TrustServerCertificate=True` y MinIO sin TLS en la red interna de Docker. Se cierra junto con A004.
+- **H-36 aceptado:** AutoMapper se queda en 15.1.4 (la 14.x libre tiene una vulnerabilidad alta sin parche) y MediatR en 12.5.0, la última con licencia abierta. Falta confirmar si el cliente califica para la licencia Community de AutoMapper.
+- **MediatR fijado exacto (`[12.5.0]`)** en `APIGasoline.Application.csproj`, y Dependabot ignora MediatR 13 en adelante. AutoMapper sigue recibiendo parches de la 15.x.
+- `.env.production.example` explica cuándo aplica la licencia Community de AutoMapper.
+
 #### Fase 9: datos y seguridad en profundidad (H-15, H-16, H-26, H-30 a H-33, H-34c)
 
 **⚠️ Para desplegar:**

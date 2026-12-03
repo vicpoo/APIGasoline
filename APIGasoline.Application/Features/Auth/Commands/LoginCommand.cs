@@ -57,7 +57,7 @@ public sealed class LoginCommandHandler : ICommandHandler<LoginCommand, LoginRes
         var (perfil, empleado) = await PerfilUsuarioBuilder.ConstruirAsync(_unitOfWork, _mapper, _storage, usuario, cancellationToken);
 
         // Sesión del dispositivo: el refresh token se entrega UNA vez y en la BD solo queda su hash
-        var ahora = _dateTime.Now;
+        var ahora = _dateTime.UtcNow;
         var cliente = request.Cliente ?? DatosClienteSesion.Vacio;
         var refreshToken = TokenRefresh.Generar();
 

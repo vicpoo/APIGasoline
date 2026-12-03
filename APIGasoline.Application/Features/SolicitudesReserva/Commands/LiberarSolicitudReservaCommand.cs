@@ -55,7 +55,7 @@ public sealed class LiberarSolicitudReservaCommandHandler : ICommandHandler<Libe
         if (solicitud.YaLiberadaCon(request.FechaLiberacion))
             return _mapper.Map<SolicitudReservaDto>(solicitud);
 
-        var fecha = request.FechaLiberacion ?? _dateTime.Now;
+        var fecha = request.FechaLiberacion ?? _dateTime.UtcNow;
 
         // La bitácora queda a nombre del solicitante (es quien deja el carro)
         await LiberacionReserva.LiberarAsync(

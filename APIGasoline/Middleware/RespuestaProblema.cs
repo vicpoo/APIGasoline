@@ -1,4 +1,6 @@
 ﻿using System.Text.Json;
+using APIGasoline.Application.Common.Fechas;
+using APIGasoline.Configuration;
 using Microsoft.AspNetCore.Mvc;
 
 namespace APIGasoline.Middleware;
@@ -43,11 +45,18 @@ public static class RespuestaProblema
     }
 
     /// <summary>
-    /// Los enums van como texto en camelCase ("finalizado"), igual que en el resto de la API: el cuerpo del
-    /// error se escribe con las opciones JSON por defecto, que los mandarían como número.
+    /// El cuerpo del error se escribe con las opciones JSON por defecto, no con las de MVC, así que aquí se
+    /// aplican a mano las mismas reglas que en el resto de la API:
+    /// - Los enums van como texto en camelCase ("finalizado"), no como número.
+    /// - H-09: las fechas (fechaInicio de VIAJE_EN_CURSO) siguen <c>X-Formato-Fecha</c>: UTC con "Z" o, sin el
+    ///   encabezado, hora de México sin zona (por defecto saldrían siempre con "Z").
     /// </summary>
-    private static object? ComoJson(object? valor)
-        => valor is Enum enumeracion ? JsonNamingPolicy.CamelCase.ConvertName(enumeracion.ToString()) : valor;
+    private static object? ComoJson(object? valor) => valor switch
+    {
+        Enum enumeracion => JsonNamingPolicy.CamelCase.ConvertName(enumeracion.ToString()),
+        DateTime fecha => FormatoFechas.SalidaUtc ? ZonaNegocio.ComoUtc(fecha) : ZonaNegocio.DeUtcALocal(fecha),
+        _ => valor,
+    };
 
     /// <summary>
     /// Escribe el problema en la respuesta. Si la respuesta ya empezó a enviarse no se puede cambiar

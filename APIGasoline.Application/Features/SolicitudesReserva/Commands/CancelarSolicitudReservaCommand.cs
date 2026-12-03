@@ -47,7 +47,7 @@ public sealed class CancelarSolicitudReservaCommandHandler : ICommandHandler<Can
 
         var estabaAprobada = solicitud.EstaAprobada;
 
-        var ahora = _dateTime.Now;
+        var ahora = _dateTime.UtcNow;
 
         solicitud.Cancelar(ahora, request.Motivo);
 

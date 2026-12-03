@@ -28,7 +28,7 @@ public sealed class ReintentarOutboxMensajeCommandHandler : ICommandHandler<Rein
         var mensaje = await _unitOfWork.OutboxMensajes.GetByIdAsync(request.OutboxMensajeId, cancellationToken)
             ?? throw new NotFoundException($"No existe un mensaje del outbox con el id {request.OutboxMensajeId}.");
 
-        mensaje.Reintentar(_dateTime.Now);
+        mensaje.Reintentar(_dateTime.UtcNow);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         return _mapper.Map<OutboxMensajeDto>(mensaje);

@@ -1,4 +1,5 @@
-﻿using APIGasoline.Application.Common.Interfaces;
+﻿using APIGasoline.Application.Common.Fechas;
+using APIGasoline.Application.Common.Interfaces;
 using APIGasoline.Domain.Entities;
 using APIGasoline.Domain.Enums;
 
@@ -33,9 +34,6 @@ internal static class EmisionTokens
         _ => null,
     };
 
-    /// <summary>La BD guarda hora local del servidor; la app recibe UTC.</summary>
-    public static DateTime AUtc(DateTime fechaLocal)
-        => fechaLocal.Kind == DateTimeKind.Utc
-            ? fechaLocal
-            : DateTime.SpecifyKind(fechaLocal, DateTimeKind.Local).ToUniversalTime();
+    /// <summary>H-09: la BD ya guarda UTC; solo asegura Kind = Utc para que el JSON lleve "Z".</summary>
+    public static DateTime AUtc(DateTime fecha) => ZonaNegocio.ComoUtc(fecha);
 }

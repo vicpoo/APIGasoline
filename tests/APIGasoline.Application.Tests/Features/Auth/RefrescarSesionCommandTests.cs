@@ -33,7 +33,7 @@ public class RefrescarSesionCommandTests
     public async Task Refrescar_TokenVigente_RotaYDevuelveTokensNuevos()
     {
         var (sesion, token) = SesionDe(UsuarioActivo());
-        _reloj.Now = Inicio.AddDays(5);
+        _reloj.UtcNow = Inicio.AddDays(5);
 
         var resultado = await Refrescar(token);
 
@@ -52,7 +52,7 @@ public class RefrescarSesionCommandTests
         var (sesion, token) = SesionDe(UsuarioActivo());
 
         var primera = await Refrescar(token);
-        _reloj.Now = Inicio.AddHours(1);
+        _reloj.UtcNow = Inicio.AddHours(1);
         var segunda = await Refrescar(primera.RefreshToken);
 
         Assert.Equal(TokenRefresh.Hash(segunda.RefreshToken), sesion.TokenHash);
@@ -82,7 +82,7 @@ public class RefrescarSesionCommandTests
     {
         var (sesion, robado) = SesionDe(UsuarioActivo());
         var renovado = await Refrescar(robado); // el dueño renueva
-        _reloj.Now = Inicio.AddMinutes(10);     // el atacante usa el token viejo más tarde
+        _reloj.UtcNow = Inicio.AddMinutes(10);     // el atacante usa el token viejo más tarde
 
         var ex = await Assert.ThrowsAsync<UnauthorizedException>(() => Refrescar(robado));
 
@@ -101,7 +101,7 @@ public class RefrescarSesionCommandTests
     {
         var (sesion, token) = SesionDe(UsuarioActivo());
         var renovado = await Refrescar(token);     // la respuesta se pierde en el camino
-        _reloj.Now = Inicio.AddSeconds(5);         // el celular repite con el token que tiene
+        _reloj.UtcNow = Inicio.AddSeconds(5);         // el celular repite con el token que tiene
 
         var reintento = await Refrescar(token);
 
@@ -111,7 +111,7 @@ public class RefrescarSesionCommandTests
         Assert.Equal(1, _uow.Guardados); // no se volvió a rotar
 
         // El token entregado sigue sirviendo para la siguiente renovación
-        _reloj.Now = Inicio.AddHours(1);
+        _reloj.UtcNow = Inicio.AddHours(1);
         var siguiente = await Refrescar(reintento.RefreshToken);
         Assert.Equal(TokenRefresh.Hash(siguiente.RefreshToken), sesion.TokenHash);
     }
@@ -122,7 +122,7 @@ public class RefrescarSesionCommandTests
         var (sesion, token) = SesionDe(UsuarioActivo());
         await Refrescar(token);
         _cifrado.Fallar = true; // por ejemplo, las llaves de cifrado cambiaron al reiniciar la API
-        _reloj.Now = Inicio.AddSeconds(5);
+        _reloj.UtcNow = Inicio.AddSeconds(5);
 
         var ex = await Assert.ThrowsAsync<UnauthorizedException>(() => Refrescar(token));
 
@@ -137,7 +137,7 @@ public class RefrescarSesionCommandTests
         var (sesion, token) = SesionDe(usuario);
         await Refrescar(token);
         usuario.Desactivar();
-        _reloj.Now = Inicio.AddSeconds(5);
+        _reloj.UtcNow = Inicio.AddSeconds(5);
 
         var ex = await Assert.ThrowsAsync<UnauthorizedException>(() => Refrescar(token));
 
@@ -149,7 +149,7 @@ public class RefrescarSesionCommandTests
     public async Task Refrescar_SesionExpirada_Lanza401()
     {
         var (_, token) = SesionDe(UsuarioActivo());
-        _reloj.Now = Inicio + Settings.DuracionRefresh;
+        _reloj.UtcNow = Inicio + Settings.DuracionRefresh;
 
         var ex = await Assert.ThrowsAsync<UnauthorizedException>(() => Refrescar(token));
 
@@ -232,12 +232,12 @@ public class RefrescarSesionCommandTests
 
         for (var dia = 25; dia < Settings.RefreshMaxDias; dia += 25)
         {
-            _reloj.Now = Inicio.AddDays(dia);
+            _reloj.UtcNow = Inicio.AddDays(dia);
             token = (await Refrescar(token)).RefreshToken;
         }
 
         Assert.Equal(sesion.ExpiraAbsolutaEn, sesion.ExpiraEn);
-        _reloj.Now = sesion.ExpiraAbsolutaEn;
+        _reloj.UtcNow = sesion.ExpiraAbsolutaEn;
         await Assert.ThrowsAsync<UnauthorizedException>(() => Refrescar(token));
     }
 

@@ -65,7 +65,7 @@ public sealed class DesvincularAsignacionCommandHandler : ICommandHandler<Desvin
 
         // Un admin de plataforma puede no tener empleado: la bitácora queda a nombre del solicitante
         var responsableId = _usuarioActual.EmpleadoId ?? solicitud.EmpleadoSolicitanteId;
-        var fecha = _dateTime.Now;
+        var fecha = _dateTime.UtcNow;
 
         await _unitOfWork.EjecutarEnTransaccionAsync(async _ =>
         {

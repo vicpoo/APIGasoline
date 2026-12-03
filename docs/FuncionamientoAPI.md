@@ -196,11 +196,13 @@ La sesión dura un mes sin bajar la seguridad porque se usan **dos tokens**:
 
 **Más listados paginados (H-24):** con las mismas reglas y headers, `GET /api/cambios-estatus-carro`, `/api/auditoria/revisiones` y `/api/rutas-procesadas/alertas` (por defecto 50). Los catálogos `GET /api/usuarios`, `/api/empleados`, `/api/centros-costo`, `/api/usuario-roles` y `/api/rol-privilegios` también paginan, pero sin `?tamanoPagina=` devuelven 200 (el máximo) para no cortar a las apps que aún no paginan; si `X-Total-Count` es mayor que lo recibido, hay más páginas. `/api/usuarios` ya no lee el hash de la contraseña. Quedan sin paginar las sesiones activas de un usuario (máximo `Sesiones:MaxSesionesPorUsuario`) y el outbox (`?limite=`, máximo 500).
 
-**Fechas (H-09, corto plazo):**
-- La API trabaja en hora local de `America/Mexico_City` (TZ del servidor) y la BD guarda las fechas sin zona. En producción la API no arranca si el servidor corre en otra zona.
-- Entrada: se aceptan fechas con offset (`2026-11-03T12:30:00-06:00`), con `Z` o sin zona, por JSON, formulario o query. Las que traen zona se convierten a la hora local.
-- Salida: siempre hora local **sin zona** (`2026-11-03T12:30:00`). La única excepción son los campos que terminan en `Utc` (`expiraEnUtc`, `refreshExpiraEnUtc`), que van en UTC con `Z`.
-- Guardar en UTC es el cambio de fondo y sigue pendiente de decisión.
+**Fechas (H-09):**
+- La BD, el dominio y la lógica trabajan en **UTC** (columnas `datetime2`, defaults `SYSUTCDATETIME()`, `IDateTimeProvider.UtcNow`). La API no depende de la zona horaria del servidor.
+- La hora del centro de México (`ZonaNegocio`, siempre UTC-6) solo se usa en los bordes: PDF y Excel, mensajes de error, el nombre del archivo del reporte, el año en curso de un carro y la salida para clientes que no piden UTC.
+- **Entrada** (JSON, formulario o query): con offset (`2026-11-03T12:30:00-06:00`) o con `Z` se respeta la zona; **sin zona** se toma como hora de México (`desde=2026-11-01` es la medianoche en México, `06:00Z`).
+- **Salida:** con el encabezado `X-Formato-Fecha: utc`, todas las fechas van en UTC con `Z` (`2026-11-03T18:30:00Z`). Sin el encabezado van en hora de México **sin zona** (`2026-11-03T12:30:00`), el formato anterior, para las versiones de la app que leen la hora tal cual del texto. Las respuestas llevan `Vary: X-Formato-Fecha`.
+- Los campos que terminan en `Utc` (`expiraEnUtc`, `refreshExpiraEnUtc`) van siempre en UTC con `Z`.
+- Clientes nuevos: mandar siempre `X-Formato-Fecha: utc`, enviar las fechas con offset o con `Z` y mostrar en la zona del dispositivo. La salida sin zona se retira cuando ya no queden versiones viejas de la app (CHANGELOG).
 
 **Datos internos (H-23):** las respuestas ya no traen las llaves de los archivos en MinIO (`fotoVehiculo`, `fotoComprobante`, `fotoPerfil`, `fotoLicencia`, `fotoTableroInicial`, `fotoTableroFinal`, `fotoEvidencia`), solo sus URLs temporales (`...Url`). `DispositivoDto` ya no devuelve `tokenFcm`.
 

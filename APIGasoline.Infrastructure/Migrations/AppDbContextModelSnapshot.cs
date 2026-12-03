@@ -53,7 +53,7 @@ namespace APIGasoline.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2(0)")
                         .HasColumnName("fecha_hora")
-                        .HasDefaultValueSql("SYSDATETIME()");
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
 
                     b.Property<string>("Motivo")
                         .HasMaxLength(500)
@@ -138,13 +138,13 @@ namespace APIGasoline.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2(0)")
                         .HasColumnName("fecha_cambio")
-                        .HasDefaultValueSql("SYSDATETIME()");
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
 
                     b.Property<DateTime?>("FechaRecepcion")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2(0)")
                         .HasColumnName("fecha_recepcion")
-                        .HasDefaultValueSql("SYSDATETIME()");
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
 
                     b.Property<string>("FotoEvidencia")
                         .HasMaxLength(255)
@@ -223,7 +223,7 @@ namespace APIGasoline.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2(0)")
                         .HasColumnName("fecha_recepcion")
-                        .HasDefaultValueSql("SYSDATETIME()");
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
 
                     b.Property<DateTime?>("FechaSubidaComprobante")
                         .HasColumnType("datetime2(0)")
@@ -329,7 +329,7 @@ namespace APIGasoline.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2(0)")
                         .HasColumnName("fecha_alta")
-                        .HasDefaultValueSql("SYSDATETIME()");
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
 
                     b.Property<DateTime?>("FechaBaja")
                         .HasColumnType("datetime2(0)")
@@ -433,7 +433,7 @@ namespace APIGasoline.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2(0)")
                         .HasColumnName("fecha_registro")
-                        .HasDefaultValueSql("SYSDATETIME()");
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
 
                     b.Property<string>("Nombre")
                         .IsRequired()
@@ -482,7 +482,7 @@ namespace APIGasoline.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2(0)")
                         .HasColumnName("fecha_registro")
-                        .HasDefaultValueSql("SYSDATETIME()");
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
 
                     b.Property<string>("Nombre")
                         .IsRequired()
@@ -527,7 +527,7 @@ namespace APIGasoline.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2(0)")
                         .HasColumnName("fecha_registro")
-                        .HasDefaultValueSql("SYSDATETIME()");
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
 
                     b.HasKey("CorporativoDivisionId");
 
@@ -568,7 +568,7 @@ namespace APIGasoline.Infrastructure.Migrations
                     b.Property<DateTime>("FechaRegistro")
                         .HasColumnType("datetime2(0)")
                         .HasColumnName("fecha_registro")
-                        .HasDefaultValueSql("SYSDATETIME()");
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
 
                     b.Property<DateTime?>("FechaUltimoUso")
                         .HasColumnType("datetime2(0)")
@@ -630,7 +630,7 @@ namespace APIGasoline.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2(0)")
                         .HasColumnName("fecha_registro")
-                        .HasDefaultValueSql("SYSDATETIME()");
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
 
                     b.Property<string>("Nombre")
                         .IsRequired()
@@ -670,7 +670,7 @@ namespace APIGasoline.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2(0)")
                         .HasColumnName("fecha_alta")
-                        .HasDefaultValueSql("SYSDATETIME()");
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
 
                     b.Property<DateTime?>("FechaCargaLicencia")
                         .HasColumnType("datetime2(0)")
@@ -732,7 +732,7 @@ namespace APIGasoline.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2(0)")
                         .HasColumnName("fecha_registro")
-                        .HasDefaultValueSql("SYSDATETIME()");
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
 
                     b.Property<string>("Nombre")
                         .IsRequired()
@@ -765,7 +765,7 @@ namespace APIGasoline.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2(0)")
                         .HasColumnName("fecha_envio")
-                        .HasDefaultValueSql("SYSDATETIME()");
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
 
                     b.Property<bool>("Leida")
                         .HasColumnType("bit")
@@ -832,7 +832,7 @@ namespace APIGasoline.Infrastructure.Migrations
                     b.Property<DateTime>("FechaCreacion")
                         .HasColumnType("datetime2(0)")
                         .HasColumnName("fecha_creacion")
-                        .HasDefaultValueSql("SYSDATETIME()");
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
 
                     b.Property<DateTime?>("FechaProcesado")
                         .HasColumnType("datetime2(0)")
@@ -851,7 +851,7 @@ namespace APIGasoline.Infrastructure.Migrations
                     b.Property<DateTime>("ProximoIntento")
                         .HasColumnType("datetime2(0)")
                         .HasColumnName("proximo_intento")
-                        .HasDefaultValueSql("SYSDATETIME()");
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
 
                     b.Property<string>("Tipo")
                         .IsRequired()
@@ -962,7 +962,7 @@ namespace APIGasoline.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2(0)")
                         .HasColumnName("fecha_recepcion")
-                        .HasDefaultValueSql("SYSDATETIME()");
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
 
                     b.Property<decimal>("Latitud")
                         .HasPrecision(9, 6)
@@ -1039,7 +1039,7 @@ namespace APIGasoline.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2(0)")
                         .HasColumnName("fecha_revision")
-                        .HasDefaultValueSql("SYSDATETIME()");
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
 
                     b.Property<string>("Observaciones")
                         .HasMaxLength(1000)
@@ -1196,7 +1196,7 @@ namespace APIGasoline.Infrastructure.Migrations
                     b.Property<DateTime>("FechaProceso")
                         .HasColumnType("datetime2(0)")
                         .HasColumnName("fecha_proceso")
-                        .HasDefaultValueSql("SYSDATETIME()");
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
 
                     b.Property<decimal>("LitrosCargados")
                         .HasPrecision(8, 2)
@@ -1428,7 +1428,7 @@ namespace APIGasoline.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2(0)")
                         .HasColumnName("fecha_solicitud")
-                        .HasDefaultValueSql("SYSDATETIME()");
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
 
                     b.Property<string>("MotivoResolucion")
                         .HasMaxLength(255)
@@ -1507,7 +1507,7 @@ namespace APIGasoline.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2(0)")
                         .HasColumnName("fecha_registro")
-                        .HasDefaultValueSql("SYSDATETIME()");
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
 
                     b.Property<string>("PasswordHash")
                         .IsRequired()
@@ -1614,7 +1614,7 @@ namespace APIGasoline.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2(0)")
                         .HasColumnName("fecha_recepcion")
-                        .HasDefaultValueSql("SYSDATETIME()");
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
 
                     b.Property<string>("FotoTableroFinal")
                         .HasMaxLength(255)

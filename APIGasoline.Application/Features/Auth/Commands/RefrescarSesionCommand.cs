@@ -60,7 +60,7 @@ public sealed class RefrescarSesionCommandHandler : ICommandHandler<RefrescarSes
         if (!TokenRefresh.FormatoValido(request.RefreshToken))
             throw SesionInvalida();
 
-        var ahora = _dateTime.Now;
+        var ahora = _dateTime.UtcNow;
         var hash = TokenRefresh.Hash(request.RefreshToken.Trim());
         var cliente = request.Cliente ?? DatosClienteSesion.Vacio;
 

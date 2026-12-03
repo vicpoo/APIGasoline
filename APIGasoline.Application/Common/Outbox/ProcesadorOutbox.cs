@@ -60,7 +60,7 @@ public sealed class ProcesadorOutbox
     // Transacción corta: solo para apartar los mensajes. El envío ocurre fuera de ella.
     private async Task<IReadOnlyList<OutboxMensaje>> TomarAsync(CancellationToken cancellationToken)
     {
-        var ahora = _dateTime.Now;
+        var ahora = _dateTime.UtcNow;
         var bloqueo = TimeSpan.FromSeconds(_settings.BloqueoSegundos);
 
         IReadOnlyList<OutboxMensaje> mensajes = [];
@@ -95,7 +95,7 @@ public sealed class ProcesadorOutbox
                     break;
 
                 default:
-                    mensaje.RegistrarFallo($"Tipo de mensaje desconocido: {mensaje.Tipo}.", _dateTime.Now);
+                    mensaje.RegistrarFallo($"Tipo de mensaje desconocido: {mensaje.Tipo}.", _dateTime.UtcNow);
                     break;
             }
         }
@@ -107,7 +107,7 @@ public sealed class ProcesadorOutbox
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "No se pudo procesar el mensaje del outbox {OutboxMensajeId} ({Tipo}).", mensaje.OutboxMensajeId, mensaje.Tipo);
-            mensaje.RegistrarFallo(ex.Message, _dateTime.Now);
+            mensaje.RegistrarFallo(ex.Message, _dateTime.UtcNow);
         }
     }
 
@@ -127,12 +127,12 @@ public sealed class ProcesadorOutbox
 
         if (await scope.ServiceProvider.GetRequiredService<IReferenciasArchivo>().EstaReferenciadaAsync(llave, cancellationToken))
         {
-            mensaje.MarcarEnviado(_dateTime.Now, "Sin borrar: el archivo sigue en uso.");
+            mensaje.MarcarEnviado(_dateTime.UtcNow, "Sin borrar: el archivo sigue en uso.");
             return;
         }
 
         await scope.ServiceProvider.GetRequiredService<IFileStorageService>().EliminarAsync(llave, cancellationToken);
-        mensaje.MarcarEnviado(_dateTime.Now);
+        mensaje.MarcarEnviado(_dateTime.UtcNow);
     }
 
     private async Task ProcesarRutaAsync(OutboxMensaje mensaje, CancellationToken cancellationToken)
@@ -143,11 +143,11 @@ public sealed class ProcesadorOutbox
         {
             using var scope = _scopes.CreateScope();
             await scope.ServiceProvider.GetRequiredService<ISender>().Send(new ProcesarRutaViajeCommand(viajeId), cancellationToken);
-            mensaje.MarcarEnviado(_dateTime.Now);
+            mensaje.MarcarEnviado(_dateTime.UtcNow);
         }
         catch (Exception ex) when (ex is NotFoundException or DomainException or BadRequestException)
         {
-            mensaje.MarcarEnviado(_dateTime.Now, $"Sin recalcular: {ex.Message}");
+            mensaje.MarcarEnviado(_dateTime.UtcNow, $"Sin recalcular: {ex.Message}");
         }
     }
 
@@ -159,7 +159,7 @@ public sealed class ProcesadorOutbox
         if (dispositivos.Count == 0)
         {
             // La notificación sigue en la bandeja de la app; solo no hay a qué celular mandarla
-            mensaje.MarcarEnviado(_dateTime.Now, "Sin dispositivos activos.");
+            mensaje.MarcarEnviado(_dateTime.UtcNow, "Sin dispositivos activos.");
             return;
         }
 
@@ -171,7 +171,7 @@ public sealed class ProcesadorOutbox
                 MensajesPush.Datos(payload)),
             cancellationToken);
 
-        var ahora = _dateTime.Now;
+        var ahora = _dateTime.UtcNow;
         var invalidos = resultado.TokensInvalidos.ToHashSet();
 
         foreach (var dispositivo in dispositivos)

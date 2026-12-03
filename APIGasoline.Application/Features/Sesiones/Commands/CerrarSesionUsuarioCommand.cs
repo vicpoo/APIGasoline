@@ -57,7 +57,7 @@ public sealed class CerrarSesionUsuarioCommandHandler : ICommandHandler<CerrarSe
             ? MotivoRevocacionSesion.CerradaPorUsuario
             : MotivoRevocacionSesion.CerradaPorAdministrador;
 
-        sesion.Revocar(motivo, _dateTime.Now, _usuarioActual.UsuarioId);
+        sesion.Revocar(motivo, _dateTime.UtcNow, _usuarioActual.UsuarioId);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
     }
 }

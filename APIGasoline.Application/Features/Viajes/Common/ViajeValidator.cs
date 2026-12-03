@@ -1,4 +1,5 @@
 ﻿using APIGasoline.Application.Common.Exceptions;
+using APIGasoline.Application.Common.Fechas;
 using APIGasoline.Application.Features.CentrosCosto.Common;
 using APIGasoline.Domain.Entities;
 using APIGasoline.Domain.Enums;
@@ -127,7 +128,7 @@ internal static class ViajeValidator
 
     private static ConflictException OtroViajeEnCurso(Carro carro, Viaje enCurso)
         => new(
-            $"El carro {carro.Placas} ya tiene otro viaje en curso (iniciado el {enCurso.FechaInicio:dd/MM/yyyy HH:mm}). Pide a tu supervisor que lo cierre.",
+            $"El carro {carro.Placas} ya tiene otro viaje en curso (iniciado el {ZonaNegocio.DeUtcALocal(enCurso.FechaInicio):dd/MM/yyyy HH:mm}). Pide a tu supervisor que lo cierre.",
             CodigosConflicto.ViajeEnCurso,
             new Dictionary<string, object?>
             {

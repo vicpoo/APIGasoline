@@ -62,7 +62,7 @@ public sealed class CambiarPasswordCommandHandler : ICommandHandler<CambiarPassw
         await _unitOfWork.RevocarDeUsuarioAsync(
             usuario.UsuarioId,
             MotivoRevocacionSesion.CambioPassword,
-            _dateTime.Now,
+            _dateTime.UtcNow,
             _usuarioActual.UsuarioId,
             exceptoSesionId: esPropio ? _usuarioActual.SesionId : null,
             cancellationToken: cancellationToken);

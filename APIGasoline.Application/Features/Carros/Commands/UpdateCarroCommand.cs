@@ -1,4 +1,5 @@
 ﻿using APIGasoline.Application.Common.Exceptions;
+using APIGasoline.Application.Common.Fechas;
 using APIGasoline.Application.Common.Interfaces;
 using APIGasoline.Application.Common.Storage;
 using APIGasoline.Application.Features.Carros.Common;
@@ -52,7 +53,7 @@ public sealed class UpdateCarroCommandHandler : ICommandHandler<UpdateCarroComma
             ?? throw new NotFoundException($"No existe un carro con el id {request.CarroId}.");
 
         // Gana el cambio más reciente: si otro celular ya guardó uno posterior, este no se aplica
-        var fechaEdicion = Carro.NormalizarFechaEdicion(request.FechaEdicion, _dateTime.Now);
+        var fechaEdicion = Carro.NormalizarFechaEdicion(request.FechaEdicion, _dateTime.UtcNow);
         if (carro.EsCambioAnterior(fechaEdicion))
             throw new ConflictException(
                 "Otro dispositivo guardó un cambio más reciente de este carro.",
@@ -71,7 +72,7 @@ public sealed class UpdateCarroCommandHandler : ICommandHandler<UpdateCarroComma
             request.KilometrajeActual,
             request.TipoVehiculo,
             fechaEdicion,
-            _dateTime.Now.Year);
+            ZonaNegocio.Hoy(_dateTime.UtcNow).Year); // H-09: el año en curso en México, no en UTC
 
         if (!await _unitOfWork.Empresas.ExistsAsync(carro.EmpresaId, cancellationToken))
             throw new NotFoundException($"No existe una empresa con el id {carro.EmpresaId}.");

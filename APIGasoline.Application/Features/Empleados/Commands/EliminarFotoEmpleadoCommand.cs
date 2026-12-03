@@ -49,7 +49,7 @@ public sealed class EliminarFotoEmpleadoCommandHandler : ICommandHandler<Elimina
             empleado.CambiarFotoPerfil(null);
 
         // H-30a: el archivo se borra después del commit, con reintentos (outbox)
-        await EliminacionArchivos.ProgramarAsync(_unitOfWork, empleado.EmpresaId, empleado.EmpleadoId, archivo, _dateTime.Now, cancellationToken);
+        await EliminacionArchivos.ProgramarAsync(_unitOfWork, empleado.EmpresaId, empleado.EmpleadoId, archivo, _dateTime.UtcNow, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
     }
 }

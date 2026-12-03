@@ -71,7 +71,7 @@ public sealed class UpdateEmpleadoCommandHandler : ICommandHandler<UpdateEmplead
 
         if (usuarioAnterior != empleado.UsuarioId || empresaAnterior != empleado.EmpresaId)
         {
-            var ahora = _dateTime.Now;
+            var ahora = _dateTime.UtcNow;
 
             await _unitOfWork.RevocarDeUsuarioAsync(
                 usuarioAnterior, MotivoRevocacionSesion.EmpleadoReasignado, ahora, _usuarioActual.UsuarioId,

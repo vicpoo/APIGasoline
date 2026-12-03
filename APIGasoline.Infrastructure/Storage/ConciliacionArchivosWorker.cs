@@ -70,8 +70,8 @@ internal sealed class ConciliacionArchivosWorker : BackgroundService
         using (var scope = _scopes.CreateScope())
             enUso = await scope.ServiceProvider.GetRequiredService<IReferenciasArchivo>().GetLlavesEnUsoAsync(cancellationToken);
 
-        // MinIO reporta UTC; la BD y el reloj de la API usan hora local
-        var limite = _reloj.Now.ToUniversalTime().AddHours(-_settings.ConciliacionAntiguedadHoras);
+        // MinIO reporta UTC, igual que la BD y el reloj de la API (H-09)
+        var limite = _reloj.UtcNow.AddHours(-_settings.ConciliacionAntiguedadHoras);
         var huerfanos = new List<string>();
 
         await foreach (var (llave, modificado) in _storage.ListarAsync(cancellationToken))

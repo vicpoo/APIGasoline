@@ -19,7 +19,7 @@ internal static class CargaCombustibleValidator
         CargaCombustible carga,
         CancellationToken cancellationToken)
     {
-        if (!VentanaViaje.Contiene(carga.FechaCarga, viaje.FechaInicio, viaje.FechaFin, dateTime.Now))
+        if (!VentanaViaje.Contiene(carga.FechaCarga, viaje.FechaInicio, viaje.FechaFin, dateTime.UtcNow))
             throw new BadRequestException("La fecha de carga está fuera del periodo del viaje.");
 
         // No se pueden cargar más litros de los que caben en el tanque

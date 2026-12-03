@@ -49,7 +49,7 @@ public sealed class RegistrarResultadoRevisionCommandHandler : ICommandHandler<R
         revision.Registrar(request.EstadoRevision, request.Observaciones);
 
         if (request.Cerrar)
-            revision.Cerrar(_dateTime.Now);
+            revision.Cerrar(_dateTime.UtcNow);
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 

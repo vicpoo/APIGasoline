@@ -1,5 +1,6 @@
 using APIGasoline.Domain.Common;
 using System.Globalization;
+using APIGasoline.Application.Common.Fechas;
 using APIGasoline.Application.Features.Reportes.DTOs;
 using APIGasoline.Domain.Enums;
 
@@ -19,9 +20,12 @@ internal static class TextosReporte
     public static string Periodo(ReporteFlotaDto r)
         => $"Del {Fecha(r.Desde)} al {Fecha(r.Hasta)}" + (r.PeriodoPorDefecto ? " (último mes)" : "");
 
-    public static string Fecha(DateTime fecha) => fecha.ToString("dd/MM/yyyy", Cultura);
+    /// <summary>H-09: la BD guarda UTC; los reportes se leen en la hora de México.</summary>
+    public static DateTime Local(DateTime fechaUtc) => ZonaNegocio.DeUtcALocal(fechaUtc);
 
-    public static string FechaHora(DateTime fecha) => fecha.ToString("dd/MM/yyyy HH:mm", Cultura);
+    public static string Fecha(DateTime fechaUtc) => Local(fechaUtc).ToString("dd/MM/yyyy", Cultura);
+
+    public static string FechaHora(DateTime fechaUtc) => Local(fechaUtc).ToString("dd/MM/yyyy HH:mm", Cultura);
 
     public static string Numero(decimal valor) => valor.ToString("N2", Cultura);
 

@@ -35,7 +35,7 @@ public sealed class EliminarFotoVehiculoCommandHandler : ICommandHandler<Elimina
         carro.CambiarFotoVehiculo(null);
 
         // H-30a: el archivo se borra después del commit, con reintentos (outbox)
-        await EliminacionArchivos.ProgramarAsync(_unitOfWork, carro.EmpresaId, carro.CarroId, foto, _dateTime.Now, cancellationToken);
+        await EliminacionArchivos.ProgramarAsync(_unitOfWork, carro.EmpresaId, carro.CarroId, foto, _dateTime.UtcNow, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
     }
 }

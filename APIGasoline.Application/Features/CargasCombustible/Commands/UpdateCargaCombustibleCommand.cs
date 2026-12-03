@@ -99,7 +99,7 @@ public sealed class UpdateCargaCombustibleCommandHandler : ICommandHandler<Updat
         carga.MarcarCorregida();
 
         if (request.NuevaFotoComprobante is not null)
-            carga.MarcarComprobanteSubido(_dateTime.Now);
+            carga.MarcarComprobanteSubido(_dateTime.UtcNow);
 
         // El interceptor guarda el valor anterior y el nuevo con esta acción y motivo
         _auditoria.Registrar(carga.CargaCombustibleId, AccionAuditoria.Corregir, motivo);

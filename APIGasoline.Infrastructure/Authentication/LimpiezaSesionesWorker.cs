@@ -52,7 +52,7 @@ internal sealed class LimpiezaSesionesWorker : BackgroundService
                 var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
                 var dateTime = scope.ServiceProvider.GetRequiredService<IDateTimeProvider>();
 
-                var limite = dateTime.Now.AddDays(-_settings.LimpiezaRetencionDias);
+                var limite = dateTime.UtcNow.AddDays(-_settings.LimpiezaRetencionDias);
                 var borradas = await unitOfWork.Sesiones.EliminarObsoletasAsync(limite, stoppingToken);
 
                 if (borradas > 0)

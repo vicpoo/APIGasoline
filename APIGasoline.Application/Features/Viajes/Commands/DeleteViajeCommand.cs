@@ -51,7 +51,7 @@ public sealed class DeleteViajeCommandHandler : ICommandHandler<DeleteViajeComma
         _auditoria.Registrar(viaje.ViajeId, AccionAuditoria.Eliminar,
             $"Se borraron también {puntos} puntos GPS, {pausas} pausas{(conRuta ? " y la ruta procesada" : "")}.");
 
-        var ahora = _dateTime.Now;
+        var ahora = _dateTime.UtcNow;
         await EliminacionArchivos.ProgramarAsync(_unitOfWork, viaje.EmpresaId, viaje.ViajeId, viaje.FotoTableroInicial, ahora, cancellationToken);
         await EliminacionArchivos.ProgramarAsync(_unitOfWork, viaje.EmpresaId, viaje.ViajeId, viaje.FotoTableroFinal, ahora, cancellationToken);
 

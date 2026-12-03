@@ -48,7 +48,7 @@ public class LiberarReservaIdempotenteTests
     public async Task Liberar_sin_fecha_reintentado_mas_tarde_responde_igual()
     {
         await Liberar(null);
-        _reloj.Now = _reloj.Now.AddMinutes(3);
+        _reloj.UtcNow = _reloj.UtcNow.AddMinutes(3);
 
         var reintento = await Liberar(null);
 

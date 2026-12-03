@@ -21,9 +21,12 @@ services:
   # La BD "apigasoline" no se crea aquí: la crea la API al arrancar (BaseDatos:MigrarAlIniciar)
   # con la intercalación Modern_Spanish_CI_AI, o "dotnet ef database update".
   db:
-    image: mcr.microsoft.com/mssql/server:2022-latest
+    # Misma versión y mismas banderas que producción (docker-compose.prod.yml, H-35)
+    image: mcr.microsoft.com/mssql/server:2022-CU28-ubuntu-22.04
     container_name: apigasoline-db
     restart: unless-stopped
+    # SESSION_CONTEXT en serie (11042 + 9432): ver la explicación en docker-compose.prod.yml
+    command: ["/opt/mssql/bin/sqlservr", "-T11042", "-T9432"]
     environment:
       ACCEPT_EULA: "Y"
       # Developer = gratis y completa, solo para desarrollo (en producción se usa Express)
@@ -47,7 +50,7 @@ services:
   minio:
     # MinIO retiró sus imágenes de Docker Hub (sep. 2026) y Quay ya no permite descargas anónimas.
     # pgsty/minio es un fork comunitario compatible (mismas variables, puertos y cliente "mc").
-    image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z
+    image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z@sha256:b6bfe7239bfc83fb90d31612d9704d86039dd714f7904b3f1ad68f211e602372
     container_name: apigasoline-minio
     restart: unless-stopped
     command: server /data --console-address ":9001"
@@ -70,7 +73,7 @@ services:
   # ---------- Crea el bucket privado (se ejecuta una vez y termina) ----------
   minio-init:
     # La imagen del servidor ya incluye el cliente "mc"; así no se depende de otra imagen
-    image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z
+    image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z@sha256:b6bfe7239bfc83fb90d31612d9704d86039dd714f7904b3f1ad68f211e602372
     container_name: apigasoline-minio-init
     depends_on:
       minio:

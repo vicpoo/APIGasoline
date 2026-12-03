@@ -43,7 +43,7 @@ public class Carro
     public DateTime? FechaAlta { get; private set; }
 
     /// <summary>
-    /// Cuándo se hizo el último cambio de los datos del carro (alta o edición), en hora local del servidor.
+    /// Cuándo se hizo el último cambio de los datos del carro (alta o edición), en UTC (H-09).
     /// Varios celulares pueden editar el mismo carro sin red y mandar sus cambios después: gana el cambio
     /// MÁS RECIENTE (por la hora en que se hizo), no el último que llega. Null en carros anteriores a esta regla.
     /// </summary>

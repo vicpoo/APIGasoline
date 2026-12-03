@@ -44,7 +44,7 @@ public sealed class RegistrarDispositivoCommandHandler : ICommandHandler<Registr
         var empleado = await _unitOfWork.Empleados.GetByIdAsync(request.EmpleadoId, cancellationToken)
             ?? throw new NotFoundException($"No existe un empleado con el id {request.EmpleadoId}.");
 
-        var ahora = _dateTime.Now;
+        var ahora = _dateTime.UtcNow;
         var existente = await _unitOfWork.Dispositivos.GetByTokenAsync(request.TokenFcm.Trim(), cancellationToken);
 
         DispositivoEmpleado dispositivo;

@@ -5,7 +5,7 @@ namespace APIGasoline.Application.Tests.Features.Auth;
 
 internal sealed class RelojFijo(DateTime ahora) : IDateTimeProvider
 {
-    public DateTime Now { get; set; } = ahora;
+    public DateTime UtcNow { get; set; } = ahora;
 }
 
 internal sealed class JwtFalso : IJwtTokenGenerator

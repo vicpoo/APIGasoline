@@ -29,7 +29,7 @@ internal sealed class IntentosLoginEnMemoria : IIntentosLogin
         if (!_settings.Habilitado || !_cache.TryGetValue(Llave(email), out Registro? registro) || registro!.PausaHasta is not { } hasta)
             return null;
 
-        var restante = hasta - _reloj.Now;
+        var restante = hasta - _reloj.UtcNow;
         return restante > TimeSpan.Zero ? restante : null;
     }
 
@@ -46,7 +46,7 @@ internal sealed class IntentosLoginEnMemoria : IIntentosLogin
 
             _cache.Set(
                 Llave(email),
-                new Registro(fallos, pausa > TimeSpan.Zero ? _reloj.Now + pausa : null),
+                new Registro(fallos, pausa > TimeSpan.Zero ? _reloj.UtcNow + pausa : null),
                 new MemoryCacheEntryOptions
                 {
                     SlidingExpiration = TimeSpan.FromMinutes(_settings.OlvidarFallosTrasMinutos),

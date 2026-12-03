@@ -5,39 +5,56 @@ using Microsoft.AspNetCore.Mvc;
 namespace APIGasoline.Configuration;
 
 /// <summary>
-/// H-09 (corto plazo): contrato único de fechas de la API.
-/// - Entrada: con offset, con "Z" o sin zona. Las que traen zona se convierten a la hora local del
-///   servidor, vengan por JSON, formulario o query. Las que no traen zona se toman como hora local.
-/// - Salida: siempre hora local SIN zona ("2026-11-03T12:30:00"). Única excepción: los campos cuyo
-///   nombre termina en "Utc" (expiraEnUtc, refreshExpiraEnUtc), que van en UTC con "Z".
-/// - El servidor debe correr en <see cref="ZonaHorariaApi.Id"/>: la BD guarda hora local sin zona.
-/// Guardar en UTC es el cambio de fondo (H-09 a mediano plazo) y queda pendiente de decisión.
+/// H-09: contrato de fechas de la API.
+/// - La BD, el dominio y la lógica trabajan en UTC (ver ZonaNegocio).
+/// - Entrada (JSON, formulario, query): una fecha con zona ("Z" u offset) se respeta; una sin zona se toma
+///   como hora del centro de México, que es lo que mandaban los clientes antes. Todo queda en UTC.
+/// - Salida: con el encabezado <c>X-Formato-Fecha: utc</c> las fechas van en UTC con "Z". Sin el encabezado
+///   van en hora de México SIN zona, el formato anterior, para que las versiones de la app que leen la hora
+///   tal cual del texto sigan mostrando la hora correcta. Los campos que terminan en "Utc" (expiración de
+///   los tokens) van siempre en UTC con "Z".
+/// - Cuando ya no queden versiones de la app sin el encabezado, la salida sin zona se retira (CHANGELOG).
 /// </summary>
 public static class ConfiguracionFechas
 {
+    /// <summary>Encabezado con el que el cliente pide las fechas en UTC.</summary>
+    public const string EncabezadoFormato = "X-Formato-Fecha";
+
+    /// <summary>Valor de <see cref="EncabezadoFormato"/> para recibir UTC con "Z".</summary>
+    public const string FormatoUtc = "utc";
+
     public static void ConfigurarMvc(MvcOptions opciones)
-        => opciones.ModelBinderProviders.Insert(0, new FechaHoraLocalModelBinderProvider());
+        => opciones.ModelBinderProviders.Insert(0, new FechaModelBinderProvider());
 
     public static void ConfigurarJson(JsonSerializerOptions opciones)
-        => opciones.Converters.Add(new FechaHoraLocalJsonConverter());
-}
-
-/// <summary>Zona horaria en la que la API guarda y compara fechas (TZ del contenedor).</summary>
-public static class ZonaHorariaApi
-{
-    public const string Id = "America/Mexico_City";
+        => opciones.Converters.Add(new FechaJsonConverter());
 
     /// <summary>
-    /// true si <paramref name="zona"/> es la esperada. Compara reglas, no el nombre: en Windows la zona
-    /// local se llama "Central Standard Time (Mexico)".
+    /// Lee <see cref="EncabezadoFormato"/> en cada petición y deja el formato de salida en
+    /// <see cref="FormatoFechas"/>. "Vary" avisa a cualquier caché que la respuesta depende del encabezado.
     /// </summary>
-    public static bool EsLaEsperada(TimeZoneInfo zona)
-        => zona.Id == Id || zona.HasSameRules(TimeZoneInfo.FindSystemTimeZoneById(Id));
+    public static IApplicationBuilder UsarFormatoFechas(this IApplicationBuilder app)
+        => app.Use(async (contexto, siguiente) =>
+        {
+            FormatoFechas.SalidaUtc = string.Equals(
+                contexto.Request.Headers[EncabezadoFormato], FormatoUtc, StringComparison.OrdinalIgnoreCase);
+            contexto.Response.Headers.Append("Vary", EncabezadoFormato);
+            await siguiente(contexto);
+        });
+}
 
-    /// <summary>null si la zona sirve; si no, por qué.</summary>
-    public static string? Problema(TimeZoneInfo zona)
-        => EsLaEsperada(zona)
-            ? null
-            : $"El servidor corre en la zona \"{zona.Id}\" y la API guarda las fechas en hora local de {Id}. " +
-              $"Configura TZ={Id} (H-09): con otra zona las ventanas de viajes, cargas y reportes se corren.";
+/// <summary>
+/// Formato de salida de las fechas de la petición en curso (lo fija <see cref="ConfiguracionFechas.UsarFormatoFechas"/>).
+/// AsyncLocal: cada petición tiene el suyo y lo hereda todo lo que corre dentro de ella.
+/// </summary>
+public static class FormatoFechas
+{
+    private static readonly AsyncLocal<bool> Utc = new();
+
+    /// <summary>true: UTC con "Z". false (por defecto): hora de México sin zona (formato anterior a H-09).</summary>
+    public static bool SalidaUtc
+    {
+        get => Utc.Value;
+        set => Utc.Value = value;
+    }
 }

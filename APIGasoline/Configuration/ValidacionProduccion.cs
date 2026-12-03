@@ -40,12 +40,10 @@ public static class ValidacionProduccion
     }
 
     /// <summary>Los problemas de configuración para producción (vacío = todo bien). Pura, para probarla.</summary>
-    public static IReadOnlyList<string> Errores(IConfiguration configuracion, MinioSettings minio, string? jwtKey, TimeZoneInfo? zonaLocal = null)
+    /// <remarks>H-09: ya no se exige TZ=America/Mexico_City; la API trabaja en UTC y no depende de la zona del servidor.</remarks>
+    public static IReadOnlyList<string> Errores(IConfiguration configuracion, MinioSettings minio, string? jwtKey)
     {
         var errores = new List<string>();
-
-        if (ZonaHorariaApi.Problema(zonaLocal ?? TimeZoneInfo.Local) is { } zona)
-            errores.Add(zona);
 
         if (ProblemaJwt(jwtKey) is { } jwt)
             errores.Add(jwt);

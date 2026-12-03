@@ -44,7 +44,7 @@ builder.Services
     .AddControllers(opciones =>
     {
         ValidacionModelo.Configurar(opciones);
-        // H-09: las fechas de formulario y query con zona pasan a hora local (antes, AHoraLocal() a mano)
+        // H-09: las fechas de formulario y query quedan en UTC (sin zona = hora de México)
         ConfiguracionFechas.ConfigurarMvc(opciones);
         // H-22: los errores de cada endpoint (ProblemDetails con "codigo") en OpenAPI
         opciones.Conventions.Add(new ConvencionRespuestasError());
@@ -52,7 +52,7 @@ builder.Services
     .AddJsonOptions(options =>
     {
         options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase));
-        // A001 / H-09: entrada con zona a hora local; salida siempre sin zona (salvo los campos *Utc)
+        // H-09: entrada a UTC; salida en UTC con X-Formato-Fecha: utc, o en hora de México sin zona (formato anterior)
         ConfiguracionFechas.ConfigurarJson(options.JsonSerializerOptions);
         ValidacionModelo.ConfigurarJson(options);
     })
@@ -242,6 +242,9 @@ if (jwtKeyGenerada)
         "Para fijarla, ponla en APIGasoline/appsettings.Local.json.");
 }
 
+// H-09: formato de salida de las fechas según X-Formato-Fecha. Va ANTES del middleware de errores: el valor
+// (AsyncLocal) fluye hacia adentro, así los 409 con fechas también lo respetan.
+app.UsarFormatoFechas();
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 
 if (app.Environment.IsDevelopment())

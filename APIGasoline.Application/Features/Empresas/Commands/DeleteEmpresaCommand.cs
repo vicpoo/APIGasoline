@@ -34,7 +34,7 @@ public sealed class DeleteEmpresaCommandHandler : ICommandHandler<DeleteEmpresaC
         empresa.Eliminar();
 
         await _unitOfWork.RevocarDeEmpresaAsync(
-            empresa.EmpresaId, MotivoRevocacionSesion.EmpresaEliminada, _dateTime.Now, _usuarioActual.UsuarioId,
+            empresa.EmpresaId, MotivoRevocacionSesion.EmpresaEliminada, _dateTime.UtcNow, _usuarioActual.UsuarioId,
             cancellationToken);
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);

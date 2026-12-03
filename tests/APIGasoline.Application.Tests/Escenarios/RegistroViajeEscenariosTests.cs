@@ -89,7 +89,7 @@ public class RegistroViajeEscenariosTests
     public async Task CargaOffline_SubidaDespuesDeFinalizar_DentroDeLaVentana_SeAcepta()
     {
         _viaje.Finalizar(Fin, null, null, 15140m);
-        _reloj.Now = Fin.AddHours(5);
+        _reloj.UtcNow = Fin.AddHours(5);
 
         var carga = await RegistrarCarga(litros: 45.30m, fecha: Fin.AddMinutes(3));
 
@@ -101,7 +101,7 @@ public class RegistroViajeEscenariosTests
     public async Task CargaOffline_ConFechaPosteriorAlFinMasTolerancia_SeRechaza()
     {
         _viaje.Finalizar(Fin, null, null, 15140m);
-        _reloj.Now = Fin.AddHours(5);
+        _reloj.UtcNow = Fin.AddHours(5);
 
         await Assert.ThrowsAsync<BadRequestException>(() => RegistrarCarga(fecha: Fin.AddMinutes(6)));
 

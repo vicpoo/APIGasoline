@@ -101,6 +101,52 @@ Otros cambios en el servidor:
 
 **Volver a la imagen anterior sin recompilar** (si no hubo migraciones nuevas): pon en `.env` la `API_VERSION` anterior y corre `docker compose -f docker-compose.prod.yml up -d api` (sin `--build`).
 
+## Imágenes fijas de SQL Server y MinIO (H-35, fase 11)
+
+Desde esta versión SQL Server corre con una CU exacta (`2022-CU28-ubuntu-22.04`) y con las banderas de traza 11042 y 9432. Las banderas evitan un problema conocido de SQL Server: `SESSION_CONTEXT`, que usa la seguridad por filas en cada consulta, puede devolver resultados incorrectos o generar volcados en planes paralelos cuando la conexión se reutiliza del pool.
+
+1. **Respaldar** la base como en el paso 1: subir de CU actualiza el motor sobre el mismo volumen.
+2. **Anotar la versión actual** (para saber de dónde se sube):
+
+   ```bash
+   docker compose -f docker-compose.prod.yml exec db sh -c '/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -h -1 -Q "SELECT @@VERSION"' | tee ~/version-sql-anterior.txt
+   ```
+
+3. **En `.env`:** `MSSQL_IMAGE=mcr.microsoft.com/mssql/server:2022-CU28-ubuntu-22.04` (o borra la línea para usar la del compose) y `MINIO_IMAGE` con el digest de `.env.production.example`.
+4. **Bajar las imágenes y recrear** solo lo que cambió:
+
+   ```bash
+   git pull
+   docker compose -f docker-compose.prod.yml pull db minio
+   docker compose -f docker-compose.prod.yml up -d
+   ```
+
+5. **Comprobar** que la CU y las banderas están activas:
+
+   ```bash
+   docker compose -f docker-compose.prod.yml exec db sh -c '/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -Q "SELECT @@VERSION; DBCC TRACESTATUS(-1);"'
+   ```
+
+   Debe decir `16.0.4325.4` (CU28) y listar `11042` y `9432` con `Global = 1`. Después, `docker compose -f docker-compose.prod.yml ps` debe mostrar `db`, `minio` y `api` como `healthy`.
+
+**Volver atrás:** pon en `MSSQL_IMAGE` la imagen anterior y restaura el respaldo (sección siguiente). Una base que ya abrió una CU nueva no siempre la abre una anterior.
+
+## Fechas en UTC (H-09, fase 12)
+
+La migración `FechasEnUtc` suma 6 horas a todas las fechas guardadas (pasan de hora de México a UTC) y `DefaultsFechaUtc` cambia los defaults a `SYSUTCDATETIME()`. Las dos se aplican solas al arrancar la API.
+
+1. **Respaldar** la base como en el paso 1. Es obligatorio: si algo falla, el respaldo es la forma de volver.
+2. **Anotar una fecha de control** antes de actualizar:
+
+   ```bash
+   docker compose -f docker-compose.prod.yml exec db sh -c '/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -d apigasoline -Q "EXEC sys.sp_set_session_context N'"'"'apigasoline.ve_todas'"'"', 1; SELECT TOP 3 viaje_id, fecha_inicio FROM viaje ORDER BY fecha_inicio DESC;"'
+   ```
+
+3. `git pull` y `docker compose -f docker-compose.prod.yml up -d --build`.
+4. **Comprobar:** la misma consulta debe mostrar las mismas filas con 6 horas más. En la app, la hora de esos viajes debe verse igual que antes: la app actual no manda `X-Formato-Fecha`, así que recibe la hora de México sin zona, como siempre.
+
+**Volver atrás:** restaurar el respaldo y la versión anterior (sección siguiente). No basta con volver el código: la base ya tiene las fechas en UTC.
+
 ## Si algo sale mal (volver atrás)
 
 Las migraciones cambian la base, así que volver solo el código no basta: hay que restaurar el respaldo.

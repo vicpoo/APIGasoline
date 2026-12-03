@@ -15,8 +15,11 @@ internal static class TiposSql
     /// </summary>
     public const string FechaHora = "datetime2(0)";
 
-    /// <summary>Default "ahora" con la hora local del servidor de BD (variable TZ del contenedor).</summary>
-    public const string Ahora = "SYSDATETIME()";
+    /// <summary>
+    /// Default "ahora" en UTC (H-09). No depende de la zona del contenedor de SQL Server. Cambiarlo genera un
+    /// AlterColumn por cada columna con este default en la siguiente migración.
+    /// </summary>
+    public const string Ahora = "SYSUTCDATETIME()";
 
     /// <summary>Texto largo (antes text de MySQL).</summary>
     public const string TextoLargo = "nvarchar(max)";

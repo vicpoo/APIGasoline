@@ -85,10 +85,16 @@ services:
   # ---------- Base de datos (sin puerto público) ----------
   # db-init crea la base y los logins; la API crea las tablas al arrancar (BaseDatos__MigrarAlIniciar = true).
   db:
-    # H-35: fija la versión en .env (MSSQL_IMAGE con la etiqueta del CU o el digest) para no actualizar sin querer
-    image: ${MSSQL_IMAGE:-mcr.microsoft.com/mssql/server:2022-latest}
+    # H-35: versión fija (CU exacta); en .env se puede fijar además por digest (MSSQL_IMAGE=...@sha256:...).
+    # Para subir de CU: cambiarla aquí, en docker-compose.yml, ci.yml, Escenario.cs y AppHost.cs, y probar.
+    image: ${MSSQL_IMAGE:-mcr.microsoft.com/mssql/server:2022-CU28-ubuntu-22.04}
     container_name: apigasoline-db
     restart: unless-stopped
+    # H-35/RLS: SESSION_CONTEXT puede dar resultados incorrectos o volcados (AV) en planes paralelos cuando la
+    # conexión se reutiliza del pool (problema conocido de SQL Server 2019 CU14+, 2022 y 2025, sigue en CU28).
+    # La seguridad por filas lo usa en cada consulta. Mitigación de Microsoft: 11042 (SESSION_CONTEXT en serie)
+    # junto con 9432. Comprobar: DBCC TRACESTATUS(-1) debe listar 11042 y 9432 con Global = 1.
+    command: ["/opt/mssql/bin/sqlservr", "-T11042", "-T9432"]
     # H-35: SQL Server toma toda la memoria que encuentra; con el límite propio y el del contenedor deja espacio a la API
     mem_limit: ${DB_MEM_LIMIT:-2560m}
     environment:
@@ -114,7 +120,7 @@ services:
   # ---------- Crea la base y los logins de la API (se ejecuta en cada arranque y termina) ----------
   # Idempotente: si ya existen, solo actualiza las contraseñas con las del .env.
   db-init:
-    image: ${MSSQL_IMAGE:-mcr.microsoft.com/mssql/server:2022-latest}
+    image: ${MSSQL_IMAGE:-mcr.microsoft.com/mssql/server:2022-CU28-ubuntu-22.04}
     container_name: apigasoline-db-init
     depends_on:
       db:
@@ -136,8 +142,8 @@ services:
 
   # ---------- Almacenamiento de objetos (imágenes) ----------
   minio:
-    # Imagen de un tercero: fíjala por digest en .env (MINIO_IMAGE=pgsty/minio@sha256:...) (H-35)
-    image: ${MINIO_IMAGE:-pgsty/minio:RELEASE.2026-08-04T00-00-00Z}
+    # Imagen de un tercero, fijada por digest (H-35): si alguien vuelve a publicar la etiqueta, no se descarga otra cosa
+    image: ${MINIO_IMAGE:-pgsty/minio:RELEASE.2026-08-04T00-00-00Z@sha256:b6bfe7239bfc83fb90d31612d9704d86039dd714f7904b3f1ad68f211e602372}
     container_name: apigasoline-minio
     restart: unless-stopped
     command: server /data --console-address ":9001"
@@ -159,7 +165,7 @@ services:
 
   # ---------- Crea el bucket privado (se ejecuta una vez y termina) ----------
   minio-init:
-    image: ${MINIO_IMAGE:-pgsty/minio:RELEASE.2026-08-04T00-00-00Z}
+    image: ${MINIO_IMAGE:-pgsty/minio:RELEASE.2026-08-04T00-00-00Z@sha256:b6bfe7239bfc83fb90d31612d9704d86039dd714f7904b3f1ad68f211e602372}
     container_name: apigasoline-minio-init
     depends_on:
       minio:

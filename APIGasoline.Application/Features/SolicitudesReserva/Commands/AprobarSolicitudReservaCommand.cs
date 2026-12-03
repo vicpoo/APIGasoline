@@ -53,7 +53,7 @@ public sealed class AprobarSolicitudReservaCommandHandler : ICommandHandler<Apro
         if (await _unitOfWork.SolicitudesReserva.GetAprobadaByCarroAsync(carro.CarroId, cancellationToken) is not null)
             throw new ConflictException($"El carro {carro.Placas} ya está asignado a otra solicitud aprobada.");
 
-        var ahora = _dateTime.Now;
+        var ahora = _dateTime.UtcNow;
 
         // Reglas de dominio: solo pendientes, no aprobar la propia, carro disponible
         solicitud.Aprobar(confirmadorId, ahora, request.Motivo);

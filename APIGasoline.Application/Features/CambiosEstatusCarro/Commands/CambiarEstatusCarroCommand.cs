@@ -139,7 +139,7 @@ public sealed class CambiarEstatusCarroCommandHandler : ICommandHandler<CambiarE
 
         viajeAfectado.Interrumpir(
             cambio.Motivo ?? $"El carro cambió a estatus {cambio.EstatusNuevo}.",
-            fechaCambio ?? _dateTime.Now,
+            fechaCambio ?? _dateTime.UtcNow,
             null,
             null,
             null,

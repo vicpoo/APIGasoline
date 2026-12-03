@@ -21,11 +21,12 @@ updates:
       pruebas:
         patterns: ["xunit*", "coverlet.*", "Testcontainers*", "Microsoft.NET.Test.Sdk"]
     ignore:
-      # Licencia comercial desde estas versiones (H-36): se decide aparte
+      # H-36 (docs/RiesgosAceptados.md): AutoMapper sigue recibiendo parches y correcciones de
+      # seguridad de la 15.x, pero no la 16; MediatR se queda en 12.5.0, la última con licencia abierta.
       - dependency-name: "AutoMapper"
         update-types: ["version-update:semver-major"]
       - dependency-name: "MediatR"
-        update-types: ["version-update:semver-major"]
+        versions: [">= 13.0.0"]
 
   - package-ecosystem: github-actions
     directory: /

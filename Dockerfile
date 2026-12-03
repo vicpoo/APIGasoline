@@ -31,6 +31,7 @@ ARG VERSION=dev
 LABEL org.opencontainers.image.title="APIGasoline" \
       org.opencontainers.image.version="${VERSION}"
 
+# TZ solo da la hora de México a los logs: desde H-09 la API guarda y compara en UTC y no depende de la zona.
 ENV ASPNETCORE_URLS=http://+:8080 \
     ASPNETCORE_ENVIRONMENT=Production \
     TZ=America/Mexico_City \

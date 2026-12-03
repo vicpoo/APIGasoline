@@ -34,7 +34,7 @@ public sealed class DeleteEmpleadoCommandHandler : ICommandHandler<DeleteEmplead
         empleado.Eliminar();
 
         await _unitOfWork.RevocarDeUsuarioAsync(
-            empleado.UsuarioId, MotivoRevocacionSesion.EmpleadoDadoDeBaja, _dateTime.Now, _usuarioActual.UsuarioId,
+            empleado.UsuarioId, MotivoRevocacionSesion.EmpleadoDadoDeBaja, _dateTime.UtcNow, _usuarioActual.UsuarioId,
             cancellationToken: cancellationToken);
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);

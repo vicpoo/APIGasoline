@@ -44,7 +44,7 @@ public sealed class SubirFotoVehiculoCommandHandler : ICommandHandler<SubirFotoV
         await ArchivoTransaccion.SubirYGuardarAsync(_unitOfWork, _storage, request.Archivo, llave, async ct =>
         {
             carro.CambiarFotoVehiculo(llave); // el dominio valida la longitud
-            await EliminacionArchivos.ProgramarAsync(_unitOfWork, carro.EmpresaId, carro.CarroId, fotoAnterior, _dateTime.Now, ct);
+            await EliminacionArchivos.ProgramarAsync(_unitOfWork, carro.EmpresaId, carro.CarroId, fotoAnterior, _dateTime.UtcNow, ct);
         }, cancellationToken);
 
         return await _mapper.Map<CarroDto>(carro).ConUrlsAsync(_storage, cancellationToken);

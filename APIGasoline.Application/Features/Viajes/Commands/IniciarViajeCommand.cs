@@ -96,6 +96,6 @@ public sealed class IniciarViajeCommandHandler : ICommandHandler<IniciarViajeCom
         await AccesoViaje.ValidarOperadorAsync(_usuarioActual, existente, cancellationToken);
 
         var dto = await _mapper.Map<ViajeDto>(existente).ConUrlsAsync(_storage, cancellationToken);
-        return await dto.ConPausasAsync(_unitOfWork, _mapper, _dateTime.Now, cancellationToken);
+        return await dto.ConPausasAsync(_unitOfWork, _mapper, _dateTime.UtcNow, cancellationToken);
     }
 }

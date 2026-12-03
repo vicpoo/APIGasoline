@@ -105,7 +105,16 @@ public sealed class Escenario : IAsyncLifetime
 
     public static readonly JsonSerializerOptions Json = CrearOpcionesJson();
 
-    private readonly MsSqlContainer _sql = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-latest").Build();
+    /// <summary>
+    /// H-35: la misma CU que producción. El CI la pasa en MSSQL_IMAGE; sin ella se usa la de docker-compose.prod.yml.
+    /// </summary>
+    private const string ImagenSqlServerPorDefecto = "mcr.microsoft.com/mssql/server:2022-CU28-ubuntu-22.04";
+
+    // Mismas banderas que producción: SESSION_CONTEXT (que usa la seguridad por filas) en serie (11042 + 9432).
+    private readonly MsSqlContainer _sql = new MsSqlBuilder(
+            Environment.GetEnvironmentVariable("MSSQL_IMAGE") is { Length: > 0 } imagen ? imagen : ImagenSqlServerPorDefecto)
+        .WithCommand("/opt/mssql/bin/sqlservr", "-T11042", "-T9432")
+        .Build();
     private readonly Dictionary<Actor, HttpClient> _clientes = new();
     private ApiFactory? _factory;
 

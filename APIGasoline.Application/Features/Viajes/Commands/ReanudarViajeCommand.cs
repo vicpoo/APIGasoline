@@ -47,7 +47,7 @@ public sealed class ReanudarViajeCommandHandler : ICommandHandler<ReanudarViajeC
 
         // La pausa abierta, si hay, es siempre la más reciente
         var ultimaPausa = await _unitOfWork.ViajePausas.GetUltimaByViajeAsync(viaje.ViajeId, cancellationToken);
-        var ahora = _dateTime.Now;
+        var ahora = _dateTime.UtcNow;
         var fecha = request.Fecha ?? ahora;
 
         // Reintento: la reanudación ya se guardó

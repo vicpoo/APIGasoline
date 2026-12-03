@@ -36,7 +36,7 @@ public sealed class GetSesionesUsuarioQueryHandler : IQueryHandler<GetSesionesUs
         if (request.UsuarioId != _usuarioActual.UsuarioId && !await _unitOfWork.Usuarios.ExistsAsync(request.UsuarioId, cancellationToken))
             throw new NotFoundException($"No existe un usuario con el id {request.UsuarioId}.");
 
-        var sesiones = await _unitOfWork.Sesiones.GetActivasByUsuarioAsync(request.UsuarioId, _dateTime.Now, cancellationToken);
+        var sesiones = await _unitOfWork.Sesiones.GetActivasByUsuarioAsync(request.UsuarioId, _dateTime.UtcNow, cancellationToken);
         var sesionActual = _usuarioActual.SesionId;
 
         return sesiones

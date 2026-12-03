@@ -54,7 +54,7 @@ public sealed class CerrarSesionesUsuarioCommandHandler : ICommandHandler<Cerrar
         var excepto = esPropio && request.ConservarActual ? _usuarioActual.SesionId : null;
 
         var cerradas = await _unitOfWork.RevocarDeUsuarioAsync(
-            request.UsuarioId, motivo, _dateTime.Now, _usuarioActual.UsuarioId, excepto, cancellationToken);
+            request.UsuarioId, motivo, _dateTime.UtcNow, _usuarioActual.UsuarioId, excepto, cancellationToken);
 
         if (cerradas > 0)
             await _unitOfWork.SaveChangesAsync(cancellationToken);

@@ -59,7 +59,7 @@ internal sealed class RetencionDatosWorker : BackgroundService
     {
         using var scope = _scopes.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        var ahora = scope.ServiceProvider.GetRequiredService<IDateTimeProvider>().Now;
+        var ahora = scope.ServiceProvider.GetRequiredService<IDateTimeProvider>().UtcNow;
 
         var limiteOutbox = ahora.AddDays(-_settings.OutboxDias);
         var outbox = await BorradoPorLotes.EjecutarAsync((lote, ct) => context.OutboxMensajes

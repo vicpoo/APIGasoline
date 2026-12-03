@@ -1,4 +1,5 @@
 using APIGasoline.Application.Common.Exceptions;
+using APIGasoline.Application.Common.Fechas;
 using APIGasoline.Application.Common.Interfaces;
 using APIGasoline.Application.Features.Auditoria.Common;
 using APIGasoline.Application.Features.Reportes.Common;
@@ -38,7 +39,7 @@ public sealed class GetReporteFlotaQueryHandler : IQueryHandler<GetReporteFlotaQ
     {
         var empresaId = await PermisosAuditoria.ResolverEmpresaAsync(_usuarioActual, request.EmpresaId, cancellationToken);
 
-        var (desde, hasta) = PeriodoReporte.Resolver(request.Desde, request.Hasta, _reloj.Now);
+        var (desde, hasta) = PeriodoReporte.Resolver(request.Desde, request.Hasta, _reloj.UtcNow);
 
         var repositorio = _unitOfWork.ReportesFlota;
 
@@ -66,7 +67,7 @@ public sealed class GetReporteFlotaQueryHandler : IQueryHandler<GetReporteFlotaQ
             request.CarroId,
             desde,
             hasta,
-            _reloj.Now,
+            _reloj.UtcNow,
             carros,
             viajes,
             cargas,
@@ -115,7 +116,8 @@ public sealed class GetReporteFlotaArchivoQueryHandler : IQueryHandler<GetReport
         var alcance = reporte.CarroId is not null && reporte.Carros.Count == 1
             ? $"reporte-{reporte.Carros[0].Placas}"
             : "reporte-flota";
-        var periodo = $"{reporte.Desde:yyyy-MM-dd}_{reporte.Hasta:yyyy-MM-dd}";
+        // H-09: el nombre del archivo con los días de México, no los de UTC
+        var periodo = $"{ZonaNegocio.DeUtcALocal(reporte.Desde):yyyy-MM-dd}_{ZonaNegocio.DeUtcALocal(reporte.Hasta):yyyy-MM-dd}";
 
         var nombre = $"{alcance}_{periodo}";
         return new string(nombre.Select(ch => char.IsLetterOrDigit(ch) || ch is '-' or '_' ? ch : '-').ToArray());

@@ -86,7 +86,7 @@ public class EstadosViajeIdempotentesTests
     public async Task Interrumpir_sin_fecha_reintentado_mas_tarde_se_reconoce_por_motivo_y_kilometraje()
     {
         await Interrumpir("Ponchadura", null, null);
-        _reloj.Now = _reloj.Now.AddMinutes(2);
+        _reloj.UtcNow = _reloj.UtcNow.AddMinutes(2);
 
         var reintento = await Interrumpir("Ponchadura", null, null);
 

@@ -48,7 +48,7 @@ internal sealed class JwtTokenGenerator : IJwtTokenGenerator
 
         claims.AddRange(usuario.Roles.Select(rol => new Claim(ClaimRol, rol)));
 
-        var expira = _dateTime.Now.ToUniversalTime().AddMinutes(_settings.ExpiracionMinutos);
+        var expira = _dateTime.UtcNow.AddMinutes(_settings.ExpiracionMinutos);
 
         var descriptor = new SecurityTokenDescriptor
         {

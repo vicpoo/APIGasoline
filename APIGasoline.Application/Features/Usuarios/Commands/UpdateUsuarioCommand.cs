@@ -48,7 +48,7 @@ public sealed class UpdateUsuarioCommandHandler : ICommandHandler<UpdateUsuarioC
         if (estabaActivo && !usuario.EstaActivo)
         {
             await _unitOfWork.RevocarDeUsuarioAsync(
-                usuario.UsuarioId, MotivoRevocacionSesion.UsuarioDesactivado, _dateTime.Now, _usuarioActual.UsuarioId,
+                usuario.UsuarioId, MotivoRevocacionSesion.UsuarioDesactivado, _dateTime.UtcNow, _usuarioActual.UsuarioId,
                 cancellationToken: cancellationToken);
         }
 

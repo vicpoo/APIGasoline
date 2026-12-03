@@ -22,7 +22,7 @@ public class NotificadorPush
     public async Task AgregarAsync(Notificacion notificacion, CancellationToken cancellationToken = default)
     {
         await _unitOfWork.Notificaciones.AddAsync(notificacion, cancellationToken);
-        await _unitOfWork.OutboxMensajes.AddAsync(MensajesPush.CrearMensaje(notificacion, _dateTime.Now), cancellationToken);
+        await _unitOfWork.OutboxMensajes.AddAsync(MensajesPush.CrearMensaje(notificacion, _dateTime.UtcNow), cancellationToken);
     }
 
     public async Task AgregarAsync(IEnumerable<Notificacion> notificaciones, CancellationToken cancellationToken = default)

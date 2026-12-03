@@ -1,4 +1,5 @@
 ﻿using APIGasoline.Application.Common.Exceptions;
+using APIGasoline.Application.Common.Fechas;
 using APIGasoline.Application.Common.Interfaces;
 using APIGasoline.Application.Common.Storage;
 using APIGasoline.Application.Features.Carros.Common;
@@ -69,12 +70,12 @@ public sealed class CreateCarroCommandHandler : ICommandHandler<CreateCarroComma
             null, // foto: se sube con SubirFotoVehiculoCommand
             request.CapacidadTanque,
             request.KilometrajeActual,
-            _dateTime.Now.Year,
+            ZonaNegocio.Hoy(_dateTime.UtcNow).Year, // H-09: el año en curso en México, no en UTC
             request.Estado,
             request.TipoVehiculo,
             request.CarroId);
         // Hora del alta: si después otro celular lo edita, se compara contra esta
-        carro.RegistrarEdicion(Carro.NormalizarFechaEdicion(request.FechaEdicion, _dateTime.Now));
+        carro.RegistrarEdicion(Carro.NormalizarFechaEdicion(request.FechaEdicion, _dateTime.UtcNow));
 
         // Las empresas eliminadas (soft delete) no cuentan como existentes
         if (!await _unitOfWork.Empresas.ExistsAsync(carro.EmpresaId, cancellationToken))

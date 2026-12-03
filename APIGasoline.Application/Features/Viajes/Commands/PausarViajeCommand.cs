@@ -53,7 +53,7 @@ public sealed class PausarViajeCommandHandler : ICommandHandler<PausarViajeComma
         await AccesoViaje.ValidarOperadorAsync(_usuarioActual, viaje, cancellationToken);
 
         var ultimaPausa = await _unitOfWork.ViajePausas.GetUltimaByViajeAsync(viaje.ViajeId, cancellationToken);
-        var ahora = _dateTime.Now;
+        var ahora = _dateTime.UtcNow;
 
         var fecha = request.Fecha ?? ahora;
 

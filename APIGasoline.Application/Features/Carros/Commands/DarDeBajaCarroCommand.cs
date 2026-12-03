@@ -42,7 +42,7 @@ public sealed class DarDeBajaCarroCommandHandler : ICommandHandler<DarDeBajaCarr
         if (await _unitOfWork.SolicitudesReserva.GetAprobadaByCarroAsync(carro.CarroId, cancellationToken) is not null)
             throw new ConflictException("No se puede dar de baja el carro porque está asignado. Primero debe liberarse.");
 
-        var ahora = _dateTime.Now;
+        var ahora = _dateTime.UtcNow;
 
         // El dominio valida el motivo y que el carro no esté en uso
         carro.DarDeBaja(request.FechaBaja ?? ahora, request.Motivo);

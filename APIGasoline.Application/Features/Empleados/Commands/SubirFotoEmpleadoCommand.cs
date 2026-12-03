@@ -68,11 +68,11 @@ public sealed class SubirFotoEmpleadoCommandHandler : ICommandHandler<SubirFotoE
         await ArchivoTransaccion.SubirYGuardarAsync(_unitOfWork, _storage, request.Archivo, llave, async ct =>
         {
             if (request.Tipo == TipoFotoEmpleado.Licencia)
-                empleado.CambiarFotoLicencia(llave, _dateTime.Now); // HU-LOG-01: fecha de carga
+                empleado.CambiarFotoLicencia(llave, _dateTime.UtcNow); // HU-LOG-01: fecha de carga
             else
                 empleado.CambiarFotoPerfil(llave);
 
-            await EliminacionArchivos.ProgramarAsync(_unitOfWork, empleado.EmpresaId, empleado.EmpleadoId, archivoAnterior, _dateTime.Now, ct);
+            await EliminacionArchivos.ProgramarAsync(_unitOfWork, empleado.EmpresaId, empleado.EmpleadoId, archivoAnterior, _dateTime.UtcNow, ct);
         }, cancellationToken);
 
         return await _mapper.Map<EmpleadoDto>(empleado).ConUrlsAsync(_storage, cancellationToken);
