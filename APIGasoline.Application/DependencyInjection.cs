@@ -30,6 +30,9 @@ public static class DependencyInjection
 
         services.AddScoped<NotificadorPush>();
         services.AddScoped<APIGasoline.Application.Features.Auth.Common.ValidadorCredenciales>();
+        // H-12: servicios con los repositorios que usan (antes helpers estáticos que recibían todo el IUnitOfWork)
+        services.AddScoped<APIGasoline.Application.Features.Auth.Common.PerfilUsuarioBuilder>();
+        services.AddScoped<APIGasoline.Application.Features.Viajes.Common.ViajeValidator>();
         services.AddScoped<ProcesadorOutbox>();
 
         return services;

@@ -35,7 +35,11 @@ public sealed record UpdateCargaCombustibleCommand(
 
 internal sealed class UpdateCargaCombustibleCommandHandler : ICommandHandler<UpdateCargaCombustibleCommand, CargaCombustibleDto>
 {
-    private readonly IUnitOfWork _unitOfWork;
+    private readonly IUnidadDeTrabajo _unidad;
+    private readonly ICargaCombustibleRepository _cargas;
+    private readonly ICarroRepository _carros;
+    private readonly ICentroCostoRepository _centrosCosto;
+    private readonly IViajeRepository _viajes;
     private readonly IMapper _mapper;
     private readonly IDateTimeProvider _dateTime;
     private readonly IFileStorageService _storage;
@@ -44,7 +48,11 @@ internal sealed class UpdateCargaCombustibleCommandHandler : ICommandHandler<Upd
     private readonly IContextoAuditoria _auditoria;
 
     public UpdateCargaCombustibleCommandHandler(
-        IUnitOfWork unitOfWork,
+        IUnidadDeTrabajo unidad,
+        ICargaCombustibleRepository cargas,
+        ICarroRepository carros,
+        ICentroCostoRepository centrosCosto,
+        IViajeRepository viajes,
         IMapper mapper,
         IDateTimeProvider dateTime,
         IFileStorageService storage,
@@ -52,7 +60,11 @@ internal sealed class UpdateCargaCombustibleCommandHandler : ICommandHandler<Upd
         IUsuarioActual usuarioActual,
         IContextoAuditoria auditoria)
     {
-        _unitOfWork = unitOfWork;
+        _unidad = unidad;
+        _cargas = cargas;
+        _carros = carros;
+        _centrosCosto = centrosCosto;
+        _viajes = viajes;
         _mapper = mapper;
         _dateTime = dateTime;
         _storage = storage;
@@ -68,10 +80,10 @@ internal sealed class UpdateCargaCombustibleCommandHandler : ICommandHandler<Upd
             ? null
             : await ArchivoValidator.ValidarAsync(request.NuevaFotoComprobante, TiposArchivo.Imagenes, "el comprobante", cancellationToken);
 
-        var carga = await _unitOfWork.CargasCombustible.GetByIdAsync(request.CargaCombustibleId, cancellationToken)
+        var carga = await _cargas.GetByIdAsync(request.CargaCombustibleId, cancellationToken)
             ?? throw new NotFoundException($"No existe una carga de combustible con el id {request.CargaCombustibleId}.");
 
-        var viaje = await _unitOfWork.Viajes.GetByIdAsync(carga.ViajeId, cancellationToken)
+        var viaje = await _viajes.GetByIdAsync(carga.ViajeId, cancellationToken)
             ?? throw new NotFoundException($"No existe un viaje con el id {carga.ViajeId}.");
 
         // Quién puede corregir y con qué motivo
@@ -94,7 +106,7 @@ internal sealed class UpdateCargaCombustibleCommandHandler : ICommandHandler<Upd
         if (request.CentroCostoId is not null)
             carga.CambiarCentroCosto(request.CentroCostoId);
 
-        await CargaCombustibleValidator.ValidarAsync(_unitOfWork, _dateTime, viaje, carga, cancellationToken);
+        await CargaCombustibleValidator.ValidarAsync(_carros, _centrosCosto, _cargas, _dateTime, viaje, carga, cancellationToken);
 
         carga.MarcarCorregida();
 
@@ -107,12 +119,12 @@ internal sealed class UpdateCargaCombustibleCommandHandler : ICommandHandler<Upd
         if (request.NuevaFotoComprobante is null)
         {
             // Sin archivo nuevo: solo cambios en BD
-            await _unitOfWork.SaveChangesAsync(cancellationToken);
+            await _unidad.SaveChangesAsync(cancellationToken);
         }
         else
         {
             // Con archivo nuevo: subir + guardar en transacción (con compensación si falla)
-            await ArchivoTransaccion.SubirYGuardarAsync(_unitOfWork, _storage, request.NuevaFotoComprobante, llave,
+            await ArchivoTransaccion.SubirYGuardarAsync(_unidad, _storage, request.NuevaFotoComprobante, llave,
                 _ => Task.CompletedTask, // los cambios ya están en la entidad; el Commit hace SaveChanges
                 cancellationToken);
 

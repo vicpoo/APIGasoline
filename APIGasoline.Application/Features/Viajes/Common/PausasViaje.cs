@@ -13,15 +13,15 @@ internal static class PausasViaje
 {
     public static async Task<ViajeDto> ConPausasAsync(
         this ViajeDto dto,
-        IUnitOfWork unitOfWork,
+        IViajePausaRepository viajePausas,
         IMapper mapper,
         DateTime ahora,
         CancellationToken cancellationToken)
-        => (await new[] { dto }.ConPausasAsync(unitOfWork, mapper, ahora, cancellationToken))[0];
+        => (await new[] { dto }.ConPausasAsync(viajePausas, mapper, ahora, cancellationToken))[0];
 
     public static async Task<IReadOnlyList<ViajeDto>> ConPausasAsync(
         this IReadOnlyList<ViajeDto> dtos,
-        IUnitOfWork unitOfWork,
+        IViajePausaRepository viajePausas,
         IMapper mapper,
         DateTime ahora,
         CancellationToken cancellationToken)
@@ -29,7 +29,7 @@ internal static class PausasViaje
         if (dtos.Count == 0)
             return dtos;
 
-        var pausas = await unitOfWork.ViajePausas.GetByViajesAsync(dtos.Select(v => v.ViajeId).ToList(), cancellationToken);
+        var pausas = await viajePausas.GetByViajesAsync(dtos.Select(v => v.ViajeId).ToList(), cancellationToken);
         var porViaje = pausas.ToLookup(p => p.ViajeId);
 
         return dtos

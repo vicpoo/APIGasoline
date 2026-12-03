@@ -26,7 +26,10 @@ public sealed record FinalizarViajeCommand(
 
 internal sealed class FinalizarViajeCommandHandler : ICommandHandler<FinalizarViajeCommand, ViajeDto>
 {
-    private readonly IUnitOfWork _unitOfWork;
+    private readonly IUnidadDeTrabajo _unidad;
+    private readonly ICarroRepository _carros;
+    private readonly IViajePausaRepository _viajePausas;
+    private readonly IViajeRepository _viajes;
     private readonly IMapper _mapper;
     private readonly IFileStorageService _storage;
     private readonly IPublisher _publisher;
@@ -34,14 +37,20 @@ internal sealed class FinalizarViajeCommandHandler : ICommandHandler<FinalizarVi
     private readonly IDateTimeProvider _dateTime;
 
     public FinalizarViajeCommandHandler(
-        IUnitOfWork unitOfWork,
+        IUnidadDeTrabajo unidad,
+        ICarroRepository carros,
+        IViajePausaRepository viajePausas,
+        IViajeRepository viajes,
         IMapper mapper,
         IFileStorageService storage,
         IPublisher publisher,
         IUsuarioActual usuarioActual,
         IDateTimeProvider dateTime)
     {
-        _unitOfWork = unitOfWork;
+        _unidad = unidad;
+        _carros = carros;
+        _viajePausas = viajePausas;
+        _viajes = viajes;
         _mapper = mapper;
         _storage = storage;
         _publisher = publisher;
@@ -51,7 +60,7 @@ internal sealed class FinalizarViajeCommandHandler : ICommandHandler<FinalizarVi
 
     public async Task<ViajeDto> Handle(FinalizarViajeCommand request, CancellationToken cancellationToken)
     {
-        var viaje = await _unitOfWork.Viajes.GetByIdAsync(request.ViajeId, cancellationToken)
+        var viaje = await _viajes.GetByIdAsync(request.ViajeId, cancellationToken)
             ?? throw new NotFoundException($"No existe un viaje con el id {request.ViajeId}.");
 
         await AccesoViaje.ValidarOperadorAsync(_usuarioActual, viaje, cancellationToken);
@@ -60,15 +69,15 @@ internal sealed class FinalizarViajeCommandHandler : ICommandHandler<FinalizarVi
         if (viaje.YaFinalizadoCon(request.FechaFin, request.KilometrajeFinal))
             return await DtoAsync(viaje, cancellationToken);
 
-        var carro = await _unitOfWork.Carros.GetByIdAsync(viaje.CarroId, cancellationToken)
+        var carro = await _carros.GetByIdAsync(viaje.CarroId, cancellationToken)
             ?? throw new NotFoundException($"No existe un carro con el id {viaje.CarroId}.");
 
-        var pausaAbierta = await _unitOfWork.ViajePausas.GetAbiertaByViajeAsync(viaje.ViajeId, cancellationToken);
+        var pausaAbierta = await _viajePausas.GetAbiertaByViajeAsync(viaje.ViajeId, cancellationToken);
 
         viaje.Finalizar(request.FechaFin, request.UbicacionFinLat, request.UbicacionFinLng, request.KilometrajeFinal, pausaAbierta);
         carro.AvanzarKilometraje(request.KilometrajeFinal);
 
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        await _unidad.SaveChangesAsync(cancellationToken);
 
         // El viaje ya quedó cerrado; procesar la ruta no puede deshacerlo
         await _publisher.Publish(new RutaViajeModificadaNotification(viaje.ViajeId), cancellationToken);
@@ -79,6 +88,6 @@ internal sealed class FinalizarViajeCommandHandler : ICommandHandler<FinalizarVi
     private async Task<ViajeDto> DtoAsync(Domain.Entities.Viaje viaje, CancellationToken cancellationToken)
     {
         var dto = await _mapper.Map<ViajeDto>(viaje).ConUrlsAsync(_storage, cancellationToken);
-        return await dto.ConPausasAsync(_unitOfWork, _mapper, _dateTime.UtcNow, cancellationToken);
+        return await dto.ConPausasAsync(_viajePausas, _mapper, _dateTime.UtcNow, cancellationToken);
     }
 }

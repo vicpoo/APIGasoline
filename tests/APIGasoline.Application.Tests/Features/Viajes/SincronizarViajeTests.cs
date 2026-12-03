@@ -136,7 +136,8 @@ public class SincronizarViajeTests
     {
         var usuario = new UsuarioActualFalso(_operador.UsuarioId, null) { EmpleadoId = _operador.EmpleadoId, EmpresaId = _empresa.EmpresaId };
         var handler = new SincronizarViajeCommandHandler(
-            _uow, MapeadorReal.Crear(), new AlmacenamientoEnMemoria(), _publicador, new RelojFijo(Fin.AddDays(1)), usuario);
+            _uow, _uow.ViajePausas, _uow.Viajes, ServiciosConRepositorios.ViajeValidator(_uow),
+            MapeadorReal.Crear(), new AlmacenamientoEnMemoria(), _publicador, new RelojFijo(Fin.AddDays(1)), usuario);
 
         return handler.Handle(comando, CancellationToken.None);
     }

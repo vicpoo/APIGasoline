@@ -201,7 +201,8 @@ public class CambiarEstatusCarroTests
         var reloj = new RelojFijo(Ahora);
         var usuario = new UsuarioActualFalso(actor.UsuarioId, null) { EmpleadoId = actor.EmpleadoId, EmpresaId = actor.EmpresaId };
         var handler = new CambiarEstatusCarroCommandHandler(
-            _uow, MapeadorReal.Crear(), new AlmacenamientoEnMemoria(), reloj, new NotificadorPush(_uow, reloj), usuario);
+            _uow, _uow.CambiosEstatusCarro, _uow.Carros, _uow.Empleados, _uow.SolicitudesReserva, _uow.ViajePausas, _uow.Viajes,
+            MapeadorReal.Crear(), new AlmacenamientoEnMemoria(), reloj, new NotificadorPush(_uow, reloj), usuario);
 
         return handler.Handle(comando, CancellationToken.None);
     }

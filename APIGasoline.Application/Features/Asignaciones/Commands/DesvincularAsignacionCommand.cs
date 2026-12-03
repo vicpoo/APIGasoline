@@ -95,6 +95,6 @@ internal sealed class DesvincularAsignacionCommandHandler : ICommandHandler<Desv
             }
         }, cancellationToken);
 
-        return await _mapper.Map<SolicitudReservaDto>(solicitud).ConDatosAsync(_unitOfWork, _storage, cancellationToken);
+        return await _mapper.Map<SolicitudReservaDto>(solicitud).ConDatosAsync(_unitOfWork.Empleados, _unitOfWork.Carros, _storage, cancellationToken);
     }
 }

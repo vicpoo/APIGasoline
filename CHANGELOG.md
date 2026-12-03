@@ -71,6 +71,22 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y l
 - **Espera entre reintentos inyectable (H-28).** El lote GPS ya no usa `Task.Delay` ni `Random.Shared` directamente: `IEsperaReintentos` (Infrastructure: 50, 100, 200 ms con azar). Las pruebas la reemplazan por una que no espera.
 - `OutboxMensaje.Crear` acepta `procesarDesde`; `IOutboxMensajeRepository.ExistePendienteAsync`; `IPuntoRutaRepository.GetTimestampsByViajeAsync` recibe el rango.
 
+#### Fase 14: cada handler recibe solo los repositorios que usa (H-12)
+
+- **`IUnidadDeTrabajo`** (Domain): solo `SaveChangesAsync`, `SaveChangesSalvoConcurrenciaAsync` y `EjecutarEnTransaccionAsync`. `IUnitOfWork` la extiende y sigue con los 27 repositorios para los handlers sin migrar.
+- **Repositorios en DI**: `IUnidadDeTrabajo` y cada repositorio se resuelven desde el mismo `IUnitOfWork` del scope (mismo `DbContext`, mismos cambios pendientes y misma transacción).
+- **Handlers migrados (11):** `CambiarEstatusCarro`, `CreateSolicitudReserva`, `CreateCargaCombustible`, `UpdateCargaCombustible`, `SincronizarViaje`, `FinalizarViaje`, `InterrumpirViaje`, `Login`, `RefrescarSesion`, `GetPerfil` y `GetPrivilegiosUsuario`.
+- **Helpers con dependencias precisas:**
+  - `PausasViaje`, `DatosSolicitud`, `CentroCostoValidator` y `CargaCombustibleValidator` reciben los repositorios que usan.
+  - `ArchivoTransaccion` recibe `IUnidadDeTrabajo`.
+  - `ViajeValidator` y `PerfilUsuarioBuilder` pasan a ser servicios inyectables (scoped) con sus repositorios.
+- **Reglas:**
+  - `DependenciasUnitOfWorkTests`: un handler nuevo con `IUnitOfWork` falla, y la lista de los 127 que aún lo reciben solo puede bajar.
+  - `ReglasHandlersTests`: hasta 7 servicios sin contar el acceso a datos, y hasta 6 repositorios.
+  - `QueriesSoloLeenTests` también revisa `IUnidadDeTrabajo`.
+- Pruebas: `ServiciosConRepositorios` arma `ViajeValidator` y `PerfilUsuarioBuilder` con los repositorios en memoria.
+- Sin cambios de comportamiento ni de contrato HTTP.
+
 #### Fase 13: Application más cerrada (H-26)
 
 - **Handlers, perfiles de AutoMapper y helpers pasan a `internal sealed`**: 141 handlers, 21 perfiles y 36 helpers y tipos de soporte (validadores de viaje y carga, cálculo de rutas y reportes, almacenamiento, sesiones, outbox, notificaciones internas). MediatR y AutoMapper los siguen registrando: recorren todos los tipos del ensamblado.

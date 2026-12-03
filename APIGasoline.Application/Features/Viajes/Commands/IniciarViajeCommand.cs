@@ -41,19 +41,22 @@ internal sealed class IniciarViajeCommandHandler : ICommandHandler<IniciarViajeC
     private readonly IFileStorageService _storage;
     private readonly IUsuarioActual _usuarioActual;
     private readonly IDateTimeProvider _dateTime;
+    private readonly ViajeValidator _viajeValidator;
 
     public IniciarViajeCommandHandler(
         IUnitOfWork unitOfWork,
         IMapper mapper,
         IFileStorageService storage,
         IUsuarioActual usuarioActual,
-        IDateTimeProvider dateTime)
+        IDateTimeProvider dateTime,
+        ViajeValidator viajeValidator)
     {
         _unitOfWork = unitOfWork;
         _mapper = mapper;
         _storage = storage;
         _usuarioActual = usuarioActual;
         _dateTime = dateTime;
+        _viajeValidator = viajeValidator;
     }
 
     public async Task<ViajeDto> Handle(IniciarViajeCommand request, CancellationToken cancellationToken)
@@ -79,13 +82,13 @@ internal sealed class IniciarViajeCommandHandler : ICommandHandler<IniciarViajeC
             request.CentroCostoId,
             request.ViajeId);
 
-        var carro = await ViajeValidator.ValidarInicioEnLineaAsync(_unitOfWork, viaje, cancellationToken);
+        var carro = await _viajeValidator.ValidarInicioEnLineaAsync(viaje, cancellationToken);
 
         await _unitOfWork.Viajes.AddAsync(viaje, cancellationToken);
 
         // Otra petición guardó al mismo tiempo (el mismo reintento, u otro viaje en el mismo carro)
         if (!await _unitOfWork.SaveChangesSalvoConcurrenciaAsync(cancellationToken))
-            return await ExistenteAsync(await ViajeValidator.ResolverChoqueAlRegistrarAsync(_unitOfWork, viaje, carro, cancellationToken), cancellationToken);
+            return await ExistenteAsync(await _viajeValidator.ResolverChoqueAlRegistrarAsync(viaje, carro, cancellationToken), cancellationToken);
 
         return await _mapper.Map<ViajeDto>(viaje).ConUrlsAsync(_storage, cancellationToken);
     }
@@ -96,6 +99,6 @@ internal sealed class IniciarViajeCommandHandler : ICommandHandler<IniciarViajeC
         await AccesoViaje.ValidarOperadorAsync(_usuarioActual, existente, cancellationToken);
 
         var dto = await _mapper.Map<ViajeDto>(existente).ConUrlsAsync(_storage, cancellationToken);
-        return await dto.ConPausasAsync(_unitOfWork, _mapper, _dateTime.UtcNow, cancellationToken);
+        return await dto.ConPausasAsync(_unitOfWork.ViajePausas, _mapper, _dateTime.UtcNow, cancellationToken);
     }
 }

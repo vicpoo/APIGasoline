@@ -58,7 +58,7 @@ internal sealed class GetViajesQueryHandler : IQueryHandler<GetViajesQuery, Pagi
 
         // Fotos firmadas, pausas y operador: solo de la página que se devuelve
         var dtos = await _mapper.Map<IReadOnlyList<ViajeDto>>(pagina.Elementos).ConUrlsAsync(_storage, cancellationToken);
-        var conPausas = await dtos.ConPausasAsync(_unitOfWork, _mapper, _dateTime.UtcNow, cancellationToken);
+        var conPausas = await dtos.ConPausasAsync(_unitOfWork.ViajePausas, _mapper, _dateTime.UtcNow, cancellationToken);
         return pagina.Con(await conPausas.ConOperadorAsync(_unitOfWork, _storage, cancellationToken));
     }
 }

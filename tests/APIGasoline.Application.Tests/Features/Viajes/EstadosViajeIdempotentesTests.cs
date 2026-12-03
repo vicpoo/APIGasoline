@@ -191,11 +191,11 @@ public class EstadosViajeIdempotentesTests
     }
 
     private Task<Application.Features.Viajes.DTOs.ViajeDto> Finalizar(DateTime fechaFin, decimal kilometraje)
-        => new FinalizarViajeCommandHandler(_uow, MapeadorReal.Crear(), new AlmacenamientoEnMemoria(), _publicador, _operador, _reloj)
+        => new FinalizarViajeCommandHandler(_uow, _uow.Carros, _uow.ViajePausas, _uow.Viajes, MapeadorReal.Crear(), new AlmacenamientoEnMemoria(), _publicador, _operador, _reloj)
             .Handle(new FinalizarViajeCommand(_viaje.ViajeId, fechaFin, null, null, kilometraje), CancellationToken.None);
 
     private Task<Application.Features.Viajes.DTOs.ViajeDto> Interrumpir(string motivo, DateTime? fechaFin, decimal? kilometraje)
-        => new InterrumpirViajeCommandHandler(_uow, MapeadorReal.Crear(), new AlmacenamientoEnMemoria(), _reloj, _publicador, _operador)
+        => new InterrumpirViajeCommandHandler(_uow, _uow.Carros, _uow.ViajePausas, _uow.Viajes, MapeadorReal.Crear(), new AlmacenamientoEnMemoria(), _reloj, _publicador, _operador)
             .Handle(new InterrumpirViajeCommand(_viaje.ViajeId, motivo, fechaFin, null, null, kilometraje), CancellationToken.None);
 
     private Task<Application.Features.Viajes.DTOs.ViajeDto> Pausar(DateTime fecha)

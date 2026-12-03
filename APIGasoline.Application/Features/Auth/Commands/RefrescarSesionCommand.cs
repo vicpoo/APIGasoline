@@ -32,7 +32,10 @@ internal sealed class RefrescarSesionCommandHandler : ICommandHandler<RefrescarS
     private const string MensajeSesionRevocada = "La sesión se cerró. Inicia sesión de nuevo.";
     private const string MensajeSesionYaRenovada = "La sesión ya se renovó con otra petición. Usa el token más reciente.";
 
-    private readonly IUnitOfWork _unitOfWork;
+    private readonly IUnidadDeTrabajo _unidad;
+    private readonly ISesionUsuarioRepository _sesionesUsuario;
+    private readonly IUsuarioRepository _usuarios;
+    private readonly PerfilUsuarioBuilder _perfiles;
     private readonly IJwtTokenGenerator _jwtTokenGenerator;
     private readonly IDateTimeProvider _dateTime;
     private readonly SesionesSettings _sesiones;
@@ -40,14 +43,20 @@ internal sealed class RefrescarSesionCommandHandler : ICommandHandler<RefrescarS
     private readonly ILogger<RefrescarSesionCommandHandler> _logger;
 
     public RefrescarSesionCommandHandler(
-        IUnitOfWork unitOfWork,
+        IUnidadDeTrabajo unidad,
+        ISesionUsuarioRepository sesionesUsuario,
+        IUsuarioRepository usuarios,
+        PerfilUsuarioBuilder perfiles,
         IJwtTokenGenerator jwtTokenGenerator,
         IDateTimeProvider dateTime,
         SesionesSettings sesiones,
         ICifradoTokens cifrado,
         ILogger<RefrescarSesionCommandHandler> logger)
     {
-        _unitOfWork = unitOfWork;
+        _unidad = unidad;
+        _sesionesUsuario = sesionesUsuario;
+        _usuarios = usuarios;
+        _perfiles = perfiles;
         _jwtTokenGenerator = jwtTokenGenerator;
         _dateTime = dateTime;
         _sesiones = sesiones;
@@ -68,7 +77,7 @@ internal sealed class RefrescarSesionCommandHandler : ICommandHandler<RefrescarS
         // (una sola vez): ahora el token es el anterior y se responde como el reintento de esa rotación.
         for (var intento = 1; ; intento++)
         {
-            var sesion = await _unitOfWork.Sesiones.GetByTokenHashAsync(hash, cancellationToken)
+            var sesion = await _sesionesUsuario.GetByTokenHashAsync(hash, cancellationToken)
                 ?? throw SesionInvalida();
 
             if (sesion.EsTokenAnterior(hash))
@@ -90,7 +99,7 @@ internal sealed class RefrescarSesionCommandHandler : ICommandHandler<RefrescarS
 
             try
             {
-                await _unitOfWork.SaveChangesAsync(cancellationToken);
+                await _unidad.SaveChangesAsync(cancellationToken);
             }
             catch (ConflictoDeConcurrenciaException) when (intento == 1)
             {
@@ -146,14 +155,14 @@ internal sealed class RefrescarSesionCommandHandler : ICommandHandler<RefrescarS
     /// <summary>Mismas reglas que el login: usuario activo, empleado y empresa vigentes; roles actualizados.</summary>
     private async Task<(Usuario Usuario, AccesoUsuario Acceso)> ValidarAccesoAsync(SesionUsuario sesion, DateTime ahora, CancellationToken cancellationToken)
     {
-        var usuario = await _unitOfWork.Usuarios.GetByIdAsync(sesion.UsuarioId, cancellationToken);
+        var usuario = await _usuarios.GetByIdAsync(sesion.UsuarioId, cancellationToken);
 
         if (usuario is null)
             await CerrarYRechazarAsync(sesion, MotivoRevocacionSesion.AccesoRevocado, ahora, MensajeSesionRevocada, cancellationToken);
 
         try
         {
-            return (usuario!, await PerfilUsuarioBuilder.CargarAccesoAsync(_unitOfWork, usuario!, cancellationToken));
+            return (usuario!, await _perfiles.CargarAccesoAsync(usuario!, cancellationToken));
         }
         catch (ForbiddenException ex)
         {
@@ -189,7 +198,7 @@ internal sealed class RefrescarSesionCommandHandler : ICommandHandler<RefrescarS
 
         try
         {
-            await _unitOfWork.SaveChangesAsync(cancellationToken);
+            await _unidad.SaveChangesAsync(cancellationToken);
         }
         catch (ConflictoDeConcurrenciaException)
         {

@@ -43,12 +43,12 @@ API REST en **.NET 10** con **SQL Server 2022** para la app de control de combus
 - **Domain:**
   - Entidades con sus reglas (por ejemplo `Viaje.Pausar`, `Carro.AvanzarKilometraje`).
   - Enums y excepciones de dominio.
-  - Interfaces de repositorios e `IUnitOfWork`.
+  - Interfaces de repositorios, `IUnidadDeTrabajo` e `IUnitOfWork`.
   - Modelos de lectura.
 
 **Patrones:**
 
-- **Unit of Work:** todo el acceso a datos pasa por `IUnitOfWork` y sus 27 repositorios. Las transacciones se abren solo con `EjecutarEnTransaccionAsync(operacion)`: guarda y confirma si la operación termina bien, deshace si lanza y se suma a una transacción ya abierta. `Begin/Commit/Rollback` son privados de `UnitOfWork`, así un handler no puede olvidar el rollback.
+- **Unit of Work (H-12):** un handler recibe solo los repositorios que usa (`ICarroRepository`, `IViajeRepository`...) e `IUnidadDeTrabajo` para guardar; los dos salen de la misma unidad de trabajo del scope, así comparten el `DbContext` y la transacción. `IUnitOfWork` (los 27 repositorios) queda para los handlers que aún no se migran; `DependenciasUnitOfWorkTests` lleva esa lista, que solo puede bajar. Las transacciones se abren solo con `EjecutarEnTransaccionAsync(operacion)`: guarda y confirma si la operación termina bien, deshace si lanza y se suma a una transacción ya abierta. `Begin/Commit/Rollback` son privados de `UnitOfWork`, así un handler no puede olvidar el rollback.
 - **CQRS:** los Commands cambian datos y las Queries solo leen.
 - **Autorización basada en permisos:** se decide por las claves de privilegio del usuario, nunca por el nombre de su rol.
 - **Outbox:** las notificaciones push se guardan en la misma transacción que el cambio de negocio, y un worker las envía después.

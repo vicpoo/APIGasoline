@@ -1,5 +1,6 @@
 ﻿using System.Reflection;
 using APIGasoline.Application.Common.Interfaces;
+using APIGasoline.Domain.Interfaces;
 using Microsoft.AspNetCore.Mvc;
 
 namespace APIGasoline.Architecture.Tests;
@@ -9,14 +10,18 @@ namespace APIGasoline.Architecture.Tests;
 /// - Application no lee el reloj del sistema ni espera "a mano": usa IDateTimeProvider e IEsperaReintentos,
 ///   así las pruebas controlan el tiempo y no se quedan esperando.
 /// - Application no usa números aleatorios propios (Random) ni decide por el nombre de un tipo.
-/// - Un handler con muchas dependencias está haciendo varias cosas: se divide.
+/// - Un handler con muchas dependencias está haciendo varias cosas: se divide. H-12: los repositorios y la
+///   unidad de trabajo se cuentan aparte (recibir solo los repositorios que usa es lo deseado, no un exceso).
 /// - Los controladores son sealed (nadie hereda de ellos ni sobreescribe sus acciones).
-/// Las transacciones manuales ya no se pueden abrir: IUnitOfWork solo expone EjecutarEnTransaccionAsync (H-28).
+/// Las transacciones manuales ya no se pueden abrir: IUnidadDeTrabajo solo expone EjecutarEnTransaccionAsync (H-28).
 /// </summary>
 public sealed class ReglasHandlersTests
 {
     /// <summary>Más de esto en el constructor de un handler es señal de que hay que partirlo (H-13).</summary>
     public const int MaximoDependenciasPorHandler = 7;
+
+    /// <summary>H-12: repositorios como máximo en un handler; más es señal de que hace varias cosas.</summary>
+    public const int MaximoRepositoriosPorHandler = 6;
 
     private static readonly (Type Tipo, string Miembro, string Usar)[] Prohibidos =
     [
@@ -59,8 +64,21 @@ public sealed class ReglasHandlersTests
     [Fact]
     public void Los_handlers_no_tienen_demasiadas_dependencias()
         => CommandsYQueriesTests.SinViolaciones(Ensamblados.Handlers,
-            h => h.GetConstructors().Any(c => c.GetParameters().Length > MaximoDependenciasPorHandler),
-            $"recibe más de {MaximoDependenciasPorHandler} dependencias: divídelo en pasos o servicios");
+            h => h.GetConstructors().Any(c => c.GetParameters().Count(p => !EsAccesoADatos(p.ParameterType)) > MaximoDependenciasPorHandler),
+            $"recibe más de {MaximoDependenciasPorHandler} servicios (sin contar repositorios): divídelo en pasos o servicios");
+
+    [Fact]
+    public void Los_handlers_no_usan_demasiados_repositorios()
+        => CommandsYQueriesTests.SinViolaciones(Ensamblados.Handlers,
+            h => h.GetConstructors().Any(c => c.GetParameters().Count(p => EsRepositorio(p.ParameterType)) > MaximoRepositoriosPorHandler),
+            $"recibe más de {MaximoRepositoriosPorHandler} repositorios: divídelo en pasos o servicios");
+
+    /// <summary>Interfaces de repositorio del dominio (ICarroRepository, IViajeRepository...).</summary>
+    private static bool EsRepositorio(Type tipo)
+        => tipo.IsInterface && tipo.Namespace == typeof(IUnitOfWork).Namespace && tipo.Name.EndsWith("Repository", StringComparison.Ordinal);
+
+    private static bool EsAccesoADatos(Type tipo)
+        => EsRepositorio(tipo) || tipo == typeof(IUnidadDeTrabajo) || tipo == typeof(IUnitOfWork);
 
     [Fact]
     public void Los_controladores_son_sealed()

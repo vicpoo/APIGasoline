@@ -166,6 +166,7 @@ internal sealed class GetCarroByIdQueryHandler : IQueryHandler<GetCarroByIdQuery
 | Cada tabla tiene el filtro por empresa (o está en la lista de exentas) y el guardián sabe aislarla; nadie quita todos los filtros sin revisión | `AislamientoEmpresaTests` |
 | Los controladores solo reciben `ISender` | `ControladoresTests` |
 | Application solo expone Commands, Queries, DTOs, interfaces, excepciones y settings (más una lista explícita); los handlers son `internal sealed` | `SuperficieApplicationTests` |
+| Un handler nuevo recibe sus repositorios e `IUnidadDeTrabajo`, no `IUnitOfWork`; la lista de los que aún lo usan solo baja. Máximo 7 servicios y 6 repositorios por handler | `DependenciasUnitOfWorkTests`, `ReglasHandlersTests` |
 | Domain ← Application ← Infrastructure ← API (nadie depende hacia afuera) | `CapasTests` |
 
 ---

@@ -49,6 +49,14 @@ public static class DependencyInjection
                     serviceProvider.GetRequiredService<AuditoriaInterceptor>()));
 
         services.AddScoped<IUnitOfWork, UnitOfWork>();
+
+        // H-12: los handlers migrados reciben solo lo que usan. IUnidadDeTrabajo y cada repositorio salen de la
+        // MISMA unidad de trabajo del scope: comparten el DbContext, los cambios pendientes y la transacción.
+        services.AddScoped<IUnidadDeTrabajo>(sp => sp.GetRequiredService<IUnitOfWork>());
+        foreach (var repositorio in typeof(IUnitOfWork).GetProperties())
+        {
+            services.AddScoped(repositorio.PropertyType, sp => repositorio.GetValue(sp.GetRequiredService<IUnitOfWork>())!);
+        }
         // Migraciones: con "ConnectionStrings:Migraciones" usan su propio login (F013); si no, el de la API
         services.AddScoped<IMigradorBaseDatos>(sp => new MigradorBaseDatos(sp.GetRequiredService<AppDbContext>(), connectionStringMigraciones));
         services.AddSingleton<IDateTimeProvider, DateTimeProvider>();

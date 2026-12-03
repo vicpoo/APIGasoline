@@ -39,7 +39,7 @@ public class ReservaVigenteAlRegistrarViajeTests
     {
         _reserva.Finalizar(InicioViaje.AddHours(1)); // el administrador desvinculó el carro con el viaje en camino
 
-        var carro = await ViajeValidator.ValidarSincronizacionAsync(_uow, ViajeCerrado(InicioViaje), CancellationToken.None);
+        var carro = await ServiciosConRepositorios.ViajeValidator(_uow).ValidarSincronizacionAsync(ViajeCerrado(InicioViaje), CancellationToken.None);
 
         Assert.Same(_carro, carro);
     }
@@ -49,7 +49,7 @@ public class ReservaVigenteAlRegistrarViajeTests
     {
         _reserva.Finalizar(InicioViaje.AddHours(1));
 
-        await ViajeValidator.ValidarInicioEnLineaAsync(_uow, ViajeEnCurso(InicioViaje), CancellationToken.None);
+        await ServiciosConRepositorios.ViajeValidator(_uow).ValidarInicioEnLineaAsync(ViajeEnCurso(InicioViaje), CancellationToken.None);
     }
 
     [Fact]
@@ -58,7 +58,7 @@ public class ReservaVigenteAlRegistrarViajeTests
         _reserva.Finalizar(InicioViaje.AddHours(-0.5));
 
         var ex = await Assert.ThrowsAsync<ConflictException>(() =>
-            ViajeValidator.ValidarSincronizacionAsync(_uow, ViajeCerrado(InicioViaje), CancellationToken.None));
+            ServiciosConRepositorios.ViajeValidator(_uow).ValidarSincronizacionAsync(ViajeCerrado(InicioViaje), CancellationToken.None));
 
         Assert.Equal(CodigosConflicto.ReservaNoVigente, ex.Codigo);
         Assert.Equal(_reserva.SolicitudReservaId, ex.Datos!["solicitudReservaId"]);
@@ -70,7 +70,7 @@ public class ReservaVigenteAlRegistrarViajeTests
     {
         _reserva.Cancelar(InicioViaje.AddMinutes(30));
 
-        await ViajeValidator.ValidarSincronizacionAsync(_uow, ViajeCerrado(InicioViaje), CancellationToken.None);
+        await ServiciosConRepositorios.ViajeValidator(_uow).ValidarSincronizacionAsync(ViajeCerrado(InicioViaje), CancellationToken.None);
     }
 
     [Fact]
@@ -79,7 +79,7 @@ public class ReservaVigenteAlRegistrarViajeTests
         var viaje = Viaje.Iniciar(_empresa.EmpresaId, _carro.CarroId, null, _operador.EmpleadoId, InicioViaje, null, null, 15000m);
 
         var ex = await Assert.ThrowsAsync<ConflictException>(() =>
-            ViajeValidator.ValidarInicioEnLineaAsync(_uow, viaje, CancellationToken.None));
+            ServiciosConRepositorios.ViajeValidator(_uow).ValidarInicioEnLineaAsync(viaje, CancellationToken.None));
 
         Assert.Equal(CodigosConflicto.CarroNoDisponible, ex.Codigo);
     }

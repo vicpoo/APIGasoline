@@ -15,12 +15,36 @@ namespace APIGasoline.Application.Features.Viajes.Common;
 /// La única diferencia: en línea y sin reserva, el carro debe estar disponible ahora. La reserva se valida
 /// igual en los dos por la fecha de inicio del viaje (H-07), porque un "iniciar" también puede llegar tarde
 /// desde la cola del teléfono.
+/// H-12: es un servicio (scoped) con los repositorios que usa, no un helper que recibe todo el IUnitOfWork.
 /// </summary>
-internal static class ViajeValidator
+internal sealed class ViajeValidator
 {
-    public static async Task<Carro> ValidarInicioEnLineaAsync(IUnitOfWork unitOfWork, Viaje viaje, CancellationToken cancellationToken)
+    private readonly IEmpresaRepository _empresas;
+    private readonly ICarroRepository _carros;
+    private readonly IEmpleadoRepository _empleados;
+    private readonly ISolicitudReservaRepository _solicitudes;
+    private readonly IViajeRepository _viajes;
+    private readonly ICentroCostoRepository _centrosCosto;
+
+    public ViajeValidator(
+        IEmpresaRepository empresas,
+        ICarroRepository carros,
+        IEmpleadoRepository empleados,
+        ISolicitudReservaRepository solicitudes,
+        IViajeRepository viajes,
+        ICentroCostoRepository centrosCosto)
     {
-        var (carro, solicitud) = await ValidarComunAsync(unitOfWork, viaje, cancellationToken);
+        _empresas = empresas;
+        _carros = carros;
+        _empleados = empleados;
+        _solicitudes = solicitudes;
+        _viajes = viajes;
+        _centrosCosto = centrosCosto;
+    }
+
+    public async Task<Carro> ValidarInicioEnLineaAsync(Viaje viaje, CancellationToken cancellationToken)
+    {
+        var (carro, solicitud) = await ValidarComunAsync(viaje, cancellationToken);
 
         // Sin reserva, el carro debe estar libre
         if (solicitud is null && !carro.EstaDisponible)
@@ -31,30 +55,30 @@ internal static class ViajeValidator
                 new Dictionary<string, object?> { ["estado"] = carro.Estado });
         }
 
-        await ValidarSinOtroViajeEnCursoAsync(unitOfWork, viaje, carro, cancellationToken);
+        await ValidarSinOtroViajeEnCursoAsync(viaje, carro, cancellationToken);
         return carro;
     }
 
-    public static async Task<Carro> ValidarSincronizacionAsync(IUnitOfWork unitOfWork, Viaje viaje, CancellationToken cancellationToken)
+    public async Task<Carro> ValidarSincronizacionAsync(Viaje viaje, CancellationToken cancellationToken)
     {
-        var (carro, _) = await ValidarComunAsync(unitOfWork, viaje, cancellationToken);
+        var (carro, _) = await ValidarComunAsync(viaje, cancellationToken);
 
-        await ValidarSinOtroViajeEnCursoAsync(unitOfWork, viaje, carro, cancellationToken);
+        await ValidarSinOtroViajeEnCursoAsync(viaje, carro, cancellationToken);
         return carro;
     }
 
-    private static async Task<(Carro Carro, SolicitudReserva? Solicitud)> ValidarComunAsync(IUnitOfWork unitOfWork, Viaje viaje, CancellationToken cancellationToken)
+    private async Task<(Carro Carro, SolicitudReserva? Solicitud)> ValidarComunAsync(Viaje viaje, CancellationToken cancellationToken)
     {
-        if (!await unitOfWork.Empresas.ExistsAsync(viaje.EmpresaId, cancellationToken))
+        if (!await _empresas.ExistsAsync(viaje.EmpresaId, cancellationToken))
             throw new NotFoundException($"No existe una empresa con el id {viaje.EmpresaId}.");
 
-        var carro = await unitOfWork.Carros.GetByIdAsync(viaje.CarroId, cancellationToken)
+        var carro = await _carros.GetByIdAsync(viaje.CarroId, cancellationToken)
             ?? throw new NotFoundException($"No existe un carro con el id {viaje.CarroId}.");
 
         if (carro.EmpresaId != viaje.EmpresaId)
             throw new BadRequestException($"El carro {carro.CarroId} no pertenece a la empresa {viaje.EmpresaId}.");
 
-        var operador = await unitOfWork.Empleados.GetByIdAsync(viaje.EmpleadoOperadorId, cancellationToken)
+        var operador = await _empleados.GetByIdAsync(viaje.EmpleadoOperadorId, cancellationToken)
             ?? throw new NotFoundException($"No existe un empleado con el id {viaje.EmpleadoOperadorId}.");
 
         if (operador.EmpresaId != viaje.EmpresaId)
@@ -64,7 +88,7 @@ internal static class ViajeValidator
 
         if (viaje.SolicitudReservaId is not null)
         {
-            solicitud = await unitOfWork.SolicitudesReserva.GetByIdAsync(viaje.SolicitudReservaId.Value, cancellationToken)
+            solicitud = await _solicitudes.GetByIdAsync(viaje.SolicitudReservaId.Value, cancellationToken)
                 ?? throw new NotFoundException($"No existe una solicitud de reserva con el id {viaje.SolicitudReservaId}.");
 
             if (solicitud.CarroId != viaje.CarroId || solicitud.EmpresaId != viaje.EmpresaId)
@@ -88,14 +112,14 @@ internal static class ViajeValidator
             }
         }
 
-        await CentroCostoValidator.ValidarAsync(unitOfWork, viaje.EmpresaId, viaje.CentroCostoId, cancellationToken);
+        await CentroCostoValidator.ValidarAsync(_centrosCosto, viaje.EmpresaId, viaje.CentroCostoId, cancellationToken);
 
         return (carro, solicitud);
     }
 
-    private static async Task ValidarSinOtroViajeEnCursoAsync(IUnitOfWork unitOfWork, Viaje viaje, Carro carro, CancellationToken cancellationToken)
+    private async Task ValidarSinOtroViajeEnCursoAsync(Viaje viaje, Carro carro, CancellationToken cancellationToken)
     {
-        if (viaje.EstaEnCurso && await unitOfWork.Viajes.GetEnCursoPorCarroAsync(viaje.CarroId, cancellationToken) is { } enCurso)
+        if (viaje.EstaEnCurso && await _viajes.GetEnCursoPorCarroAsync(viaje.CarroId, cancellationToken) is { } enCurso)
         {
             // Con el UUID del cliente un reintento ya no llega aquí (se reconoce antes), así que este
             // sí es OTRO viaje. Se mandan sus datos para que la app (o un supervisor) sepa cuál cerrar.
@@ -112,15 +136,15 @@ internal static class ViajeValidator
     ///   antes salía el 409 genérico del índice, sin código ni id).
     /// - Cualquier otro choque es temporal: 503 para que la app repita la petición.
     /// </summary>
-    public static async Task<Viaje> ResolverChoqueAlRegistrarAsync(IUnitOfWork unitOfWork, Viaje nuevo, Carro carro, CancellationToken cancellationToken)
+    public async Task<Viaje> ResolverChoqueAlRegistrarAsync(Viaje nuevo, Carro carro, CancellationToken cancellationToken)
     {
-        if (await unitOfWork.Viajes.GetByIdAsync(nuevo.ViajeId, cancellationToken) is { } mismo)
+        if (await _viajes.GetByIdAsync(nuevo.ViajeId, cancellationToken) is { } mismo)
         {
             ReintentoRegistro.ValidarViaje(mismo, nuevo.EmpresaId, nuevo.CarroId, nuevo.EmpleadoOperadorId);
             return mismo;
         }
 
-        if (nuevo.EstaEnCurso && await unitOfWork.Viajes.GetEnCursoPorCarroAsync(nuevo.CarroId, cancellationToken) is { } enCurso)
+        if (nuevo.EstaEnCurso && await _viajes.GetEnCursoPorCarroAsync(nuevo.CarroId, cancellationToken) is { } enCurso)
             throw OtroViajeEnCurso(carro, enCurso);
 
         throw new ReintentarMasTardeException("El viaje chocó con otro registro guardado al mismo tiempo. Vuelve a intentarlo en unos segundos.");

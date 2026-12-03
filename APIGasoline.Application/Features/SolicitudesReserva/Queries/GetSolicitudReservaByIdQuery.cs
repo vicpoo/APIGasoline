@@ -36,6 +36,6 @@ internal sealed class GetSolicitudReservaByIdQueryHandler : IQueryHandler<GetSol
         await _usuarioActual.ValidarPropioOPrivilegioAsync(
             solicitud.EmpleadoSolicitanteId == _usuarioActual.EmpleadoId, Permisos.SolicitudVerTodas, cancellationToken);
 
-        return await DatosSolicitud.DetalleAsync(solicitud, _unitOfWork, _storage, cancellationToken);
+        return await DatosSolicitud.DetalleAsync(solicitud, _unitOfWork.Empleados, _unitOfWork.Carros, _storage, cancellationToken);
     }
 }

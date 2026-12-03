@@ -77,7 +77,7 @@ public class ChoqueAlRegistrarViajeTests
     }
 
     private Task<Viaje> Resolver(Viaje nuevo)
-        => ViajeValidator.ResolverChoqueAlRegistrarAsync(_uow, nuevo, _carro, CancellationToken.None);
+        => ServiciosConRepositorios.ViajeValidator(_uow).ResolverChoqueAlRegistrarAsync(nuevo, _carro, CancellationToken.None);
 
     private Viaje Viaje(Guid viajeId, Guid? operador = null)
         => Domain.Entities.Viaje.Iniciar(Id(1), _carro.CarroId, null, operador ?? Id(3), Inicio, null, null, 15000m, viajeId: viajeId);

@@ -30,14 +30,22 @@ public sealed record CreateSolicitudReservaCommand(Guid EmpresaId, Guid CarroId,
 
 internal sealed class CreateSolicitudReservaCommandHandler : ICommandHandler<CreateSolicitudReservaCommand, SolicitudReservaDto>
 {
-    private readonly IUnitOfWork _unitOfWork;
+    private readonly IUnidadDeTrabajo _unidad;
+    private readonly ICarroRepository _carros;
+    private readonly IEmpleadoRepository _empleados;
+    private readonly IEmpresaRepository _empresas;
+    private readonly ISolicitudReservaRepository _solicitudes;
     private readonly IMapper _mapper;
     private readonly NotificadorPush _notificador;
     private readonly IFileStorageService _storage;
 
-    public CreateSolicitudReservaCommandHandler(IUnitOfWork unitOfWork, IMapper mapper, NotificadorPush notificador, IFileStorageService storage)
+    public CreateSolicitudReservaCommandHandler(IUnidadDeTrabajo unidad, ICarroRepository carros, IEmpleadoRepository empleados, IEmpresaRepository empresas, ISolicitudReservaRepository solicitudes, IMapper mapper, NotificadorPush notificador, IFileStorageService storage)
     {
-        _unitOfWork = unitOfWork;
+        _unidad = unidad;
+        _carros = carros;
+        _empleados = empleados;
+        _empresas = empresas;
+        _solicitudes = solicitudes;
         _mapper = mapper;
         _notificador = notificador;
         _storage = storage;
@@ -47,19 +55,19 @@ internal sealed class CreateSolicitudReservaCommandHandler : ICommandHandler<Cre
     {
         // Reintento: la solicitud ya se creó pero la respuesta no llegó al teléfono
         if (request.SolicitudReservaId is { } solicitudId
-            && await _unitOfWork.SolicitudesReserva.GetByIdAsync(solicitudId, cancellationToken) is { } existente)
+            && await _solicitudes.GetByIdAsync(solicitudId, cancellationToken) is { } existente)
         {
             ReintentoRegistro.ValidarSolicitud(existente, request.EmpresaId, request.CarroId, request.EmpleadoSolicitanteId);
-            return await _mapper.Map<SolicitudReservaDto>(existente).ConDatosAsync(_unitOfWork, _storage, cancellationToken);
+            return await _mapper.Map<SolicitudReservaDto>(existente).ConDatosAsync(_empleados, _carros, _storage, cancellationToken);
         }
 
         // El dominio valida los datos
         var solicitud = SolicitudReserva.Crear(request.EmpresaId, request.CarroId, request.EmpleadoSolicitanteId, request.Motivo, request.SolicitudReservaId);
 
-        if (!await _unitOfWork.Empresas.ExistsAsync(solicitud.EmpresaId, cancellationToken))
+        if (!await _empresas.ExistsAsync(solicitud.EmpresaId, cancellationToken))
             throw new NotFoundException($"No existe una empresa con el id {solicitud.EmpresaId}.");
 
-        var carro = await _unitOfWork.Carros.GetByIdAsync(solicitud.CarroId, cancellationToken)
+        var carro = await _carros.GetByIdAsync(solicitud.CarroId, cancellationToken)
             ?? throw new NotFoundException($"No existe un carro con el id {solicitud.CarroId}.");
 
         if (carro.EmpresaId != solicitud.EmpresaId)
@@ -74,7 +82,7 @@ internal sealed class CreateSolicitudReservaCommandHandler : ICommandHandler<Cre
         if (carro.Estado == EstadoCarro.Ocupado)
             throw new ConflictException($"El carro {carro.CarroId} está ocupado.");
 
-        var solicitante = await _unitOfWork.Empleados.GetByIdAsync(solicitud.EmpleadoSolicitanteId, cancellationToken)
+        var solicitante = await _empleados.GetByIdAsync(solicitud.EmpleadoSolicitanteId, cancellationToken)
             ?? throw new NotFoundException($"No existe un empleado con el id {solicitud.EmpleadoSolicitanteId}.");
 
         if (solicitante.EmpresaId != solicitud.EmpresaId)
@@ -85,7 +93,7 @@ internal sealed class CreateSolicitudReservaCommandHandler : ICommandHandler<Cre
             throw new BadRequestException("El empleado debe subir su licencia de conducir antes de solicitar un carro.");
 
         // Con el id de la pendiente la app puede quedarse con ella (por ejemplo, una versión sin UUID que reintenta)
-        if (await _unitOfWork.SolicitudesReserva.GetIdPendienteAsync(solicitud.EmpleadoSolicitanteId, solicitud.CarroId, cancellationToken) is { } pendienteId)
+        if (await _solicitudes.GetIdPendienteAsync(solicitud.EmpleadoSolicitanteId, solicitud.CarroId, cancellationToken) is { } pendienteId)
         {
             throw new ConflictException(
                 "El empleado ya tiene una solicitud pendiente para este carro.",
@@ -95,12 +103,12 @@ internal sealed class CreateSolicitudReservaCommandHandler : ICommandHandler<Cre
 
         // Unit of Work con transacción: primero se guarda la solicitud (para tener su id)
         // y luego las notificaciones que la referencian; si algo falla, no queda nada a medias.
-        await _unitOfWork.EjecutarEnTransaccionAsync(async _ =>
+        await _unidad.EjecutarEnTransaccionAsync(async _ =>
         {
-            await _unitOfWork.SolicitudesReserva.AddAsync(solicitud, cancellationToken);
-            await _unitOfWork.SaveChangesAsync(cancellationToken);
+            await _solicitudes.AddAsync(solicitud, cancellationToken);
+            await _unidad.SaveChangesAsync(cancellationToken);
 
-            var confirmadores = await _unitOfWork.Empleados.GetIdsConPrivilegioAsync(solicitud.EmpresaId, Permisos.SolicitudAprobar, cancellationToken);
+            var confirmadores = await _empleados.GetIdsConPrivilegioAsync(solicitud.EmpresaId, Permisos.SolicitudAprobar, cancellationToken);
 
             var notificaciones = confirmadores
                 .Where(id => id != solicitud.EmpleadoSolicitanteId)
@@ -115,6 +123,6 @@ internal sealed class CreateSolicitudReservaCommandHandler : ICommandHandler<Cre
         }, cancellationToken);
 
         // SolicitudReservaId y FechaSolicitud ya vienen asignados por la base de datos
-        return await _mapper.Map<SolicitudReservaDto>(solicitud).ConDatosAsync(_unitOfWork, _storage, cancellationToken);
+        return await _mapper.Map<SolicitudReservaDto>(solicitud).ConDatosAsync(_empleados, _carros, _storage, cancellationToken);
     }
 }

@@ -202,7 +202,7 @@ public class CargasCombustibleHandlersTests
 
     private Task<CargaCombustibleDto> Crear(decimal litros, decimal? lat = null, decimal? lng = null, DateTime? fecha = null, Guid? id = null)
     {
-        var handler = new CreateCargaCombustibleCommandHandler(_uow, MapeadorReal.Crear(), _reloj, _storage, _publicador, Operador());
+        var handler = new CreateCargaCombustibleCommandHandler(_uow, _uow.CargasCombustible, _uow.Carros, _uow.CentrosCosto!, _uow.Viajes, MapeadorReal.Crear(), _reloj, _storage, _publicador, Operador());
         var comando = new CreateCargaCombustibleCommand(
             _viaje.ViajeId, litros, 900m, ArchivosPrueba.Jpeg(), fecha ?? Inicio.AddHours(1), lat, lng, CargaCombustibleId: id);
 
@@ -212,7 +212,7 @@ public class CargasCombustibleHandlersTests
     private Task<CargaCombustibleDto> Corregir(CargaCombustible carga, decimal litros, string? motivo, ArchivoEntrada? foto = null, UsuarioActualFalso? usuario = null)
     {
         var handler = new UpdateCargaCombustibleCommandHandler(
-            _uow, MapeadorReal.Crear(), _reloj, _storage, _publicador, usuario ?? Operador(), _auditoria);
+            _uow, _uow.CargasCombustible, _uow.Carros, _uow.CentrosCosto!, _uow.Viajes, MapeadorReal.Crear(), _reloj, _storage, _publicador, usuario ?? Operador(), _auditoria);
         var comando = new UpdateCargaCombustibleCommand(
             carga.CargaCombustibleId, litros, carga.Monto, foto, carga.FechaCarga, carga.UbicacionLat, carga.UbicacionLng, motivo);
 

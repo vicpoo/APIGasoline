@@ -16,7 +16,7 @@ namespace APIGasoline.Application.Common.Storage;
 internal static class ArchivoTransaccion
 {
     public static async Task SubirYGuardarAsync(
-        IUnitOfWork unitOfWork,
+        IUnidadDeTrabajo unitOfWork,
         IFileStorageService storage,
         ArchivoEntrada archivo,
         string llave,

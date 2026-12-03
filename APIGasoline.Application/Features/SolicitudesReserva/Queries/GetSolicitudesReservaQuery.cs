@@ -49,6 +49,6 @@ internal sealed class GetSolicitudesReservaQueryHandler : IQueryHandler<GetSolic
             empresaId, request.CarroId, empleadoSolicitanteId, request.Estado, cancellationToken);
 
         return pagina.Con(await _mapper.Map<IReadOnlyList<SolicitudReservaDto>>(pagina.Elementos)
-            .ConDatosAsync(_unitOfWork, _storage, cancellationToken));
+            .ConDatosAsync(_unitOfWork.Empleados, _unitOfWork.Carros, _storage, cancellationToken));
     }
 }

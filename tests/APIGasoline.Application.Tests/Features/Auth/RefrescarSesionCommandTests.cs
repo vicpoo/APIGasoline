@@ -26,7 +26,9 @@ public class RefrescarSesionCommandTests
 
     public RefrescarSesionCommandTests()
     {
-        _handler = new RefrescarSesionCommandHandler(_uow, _jwt, _reloj, Settings, _cifrado, NullLogger<RefrescarSesionCommandHandler>.Instance);
+        _handler = new RefrescarSesionCommandHandler(
+            _uow, _uow.Sesiones, _uow.Usuarios, ServiciosConRepositorios.Perfiles(_uow),
+            _jwt, _reloj, Settings, _cifrado, NullLogger<RefrescarSesionCommandHandler>.Instance);
     }
 
     [Fact]

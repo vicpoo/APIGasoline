@@ -31,17 +31,29 @@ public sealed record CambiarEstatusCarroCommand(
 
 internal sealed class CambiarEstatusCarroCommandHandler : ICommandHandler<CambiarEstatusCarroCommand, CambioEstatusCarroDto>
 {
-    private readonly IUnitOfWork _unitOfWork;
+    private readonly IUnidadDeTrabajo _unidad;
+    private readonly ICambioEstatusCarroRepository _cambiosEstatus;
+    private readonly ICarroRepository _carros;
+    private readonly IEmpleadoRepository _empleados;
+    private readonly ISolicitudReservaRepository _solicitudes;
+    private readonly IViajePausaRepository _viajePausas;
+    private readonly IViajeRepository _viajes;
     private readonly IMapper _mapper;
     private readonly IFileStorageService _storage;
     private readonly IDateTimeProvider _dateTime;
     private readonly NotificadorPush _notificador;
     private readonly IUsuarioActual _usuarioActual;
 
-    public CambiarEstatusCarroCommandHandler(IUnitOfWork unitOfWork, IMapper mapper, IFileStorageService storage, IDateTimeProvider dateTime, NotificadorPush notificador, IUsuarioActual usuarioActual)
+    public CambiarEstatusCarroCommandHandler(IUnidadDeTrabajo unidad, ICambioEstatusCarroRepository cambiosEstatus, ICarroRepository carros, IEmpleadoRepository empleados, ISolicitudReservaRepository solicitudes, IViajePausaRepository viajePausas, IViajeRepository viajes, IMapper mapper, IFileStorageService storage, IDateTimeProvider dateTime, NotificadorPush notificador, IUsuarioActual usuarioActual)
     {
         _usuarioActual = usuarioActual;
-        _unitOfWork = unitOfWork;
+        _unidad = unidad;
+        _cambiosEstatus = cambiosEstatus;
+        _carros = carros;
+        _empleados = empleados;
+        _solicitudes = solicitudes;
+        _viajePausas = viajePausas;
+        _viajes = viajes;
         _mapper = mapper;
         _storage = storage;
         _dateTime = dateTime;
@@ -65,13 +77,13 @@ internal sealed class CambiarEstatusCarroCommandHandler : ICommandHandler<Cambia
         await InterrumpirViajeAfectadoAsync(viajeAfectado, cambio, request.FechaCambio, cancellationToken);
 
         // Quién tiene el carro asignado (reserva aprobada vigente), para avisarle
-        var reservaVigente = await _unitOfWork.SolicitudesReserva.GetAprobadaByCarroAsync(carro.CarroId, cancellationToken);
+        var reservaVigente = await _solicitudes.GetAprobadaByCarroAsync(carro.CarroId, cancellationToken);
 
         // Primero se guarda el cambio (para tener su id) y luego las notificaciones que lo referencian
-        await _unitOfWork.EjecutarEnTransaccionAsync(async ct =>
+        await _unidad.EjecutarEnTransaccionAsync(async ct =>
         {
-            await _unitOfWork.CambiosEstatusCarro.AddAsync(cambio, ct);
-            await _unitOfWork.SaveChangesAsync(ct);
+            await _cambiosEstatus.AddAsync(cambio, ct);
+            await _unidad.SaveChangesAsync(ct);
 
             await NotificarCambioAsync(carro, empleado, cambio, reservaVigente, ct);
         }, cancellationToken);
@@ -93,11 +105,11 @@ internal sealed class CambiarEstatusCarroCommandHandler : ICommandHandler<Cambia
         if (request.EstatusNuevo == EstadoCarro.Ocupado)
             throw new BadRequestException("El estatus 'ocupado' se asigna al aprobar una solicitud de reserva.");
 
-        var carro = await _unitOfWork.Carros.GetByIdAsync(request.CarroId, cancellationToken)
+        var carro = await _carros.GetByIdAsync(request.CarroId, cancellationToken)
             ?? throw new NotFoundException($"No existe un carro con el id {request.CarroId}.");
 
         var empleadoId = _usuarioActual.EmpleadoActor("cambiar el estatus de un carro");
-        var empleado = await _unitOfWork.Empleados.GetByIdAsync(empleadoId, cancellationToken)
+        var empleado = await _empleados.GetByIdAsync(empleadoId, cancellationToken)
             ?? throw new NotFoundException($"No existe un empleado con el id {empleadoId}.");
 
         if (empleado.EmpresaId != carro.EmpresaId)
@@ -112,7 +124,7 @@ internal sealed class CambiarEstatusCarroCommandHandler : ICommandHandler<Cambia
         if (request.ViajeAfectadoId is null)
         {
             if (request.EstatusNuevo == EstadoCarro.EnMantenimiento
-                && await _unitOfWork.Viajes.ExisteEnCursoPorCarroAsync(carro.CarroId, cancellationToken))
+                && await _viajes.ExisteEnCursoPorCarroAsync(carro.CarroId, cancellationToken))
             {
                 throw new ConflictException("El carro tiene un viaje en curso. Indica el viaje afectado para interrumpirlo.");
             }
@@ -120,7 +132,7 @@ internal sealed class CambiarEstatusCarroCommandHandler : ICommandHandler<Cambia
             return (carro, empleado, null);
         }
 
-        var viajeAfectado = await _unitOfWork.Viajes.GetByIdAsync(request.ViajeAfectadoId.Value, cancellationToken)
+        var viajeAfectado = await _viajes.GetByIdAsync(request.ViajeAfectadoId.Value, cancellationToken)
             ?? throw new NotFoundException($"No existe un viaje con el id {request.ViajeAfectadoId}.");
 
         if (viajeAfectado.CarroId != carro.CarroId)
@@ -135,7 +147,7 @@ internal sealed class CambiarEstatusCarroCommandHandler : ICommandHandler<Cambia
         if (viajeAfectado is not { EstaEnCurso: true })
             return;
 
-        var pausaAbierta = await _unitOfWork.ViajePausas.GetAbiertaByViajeAsync(viajeAfectado.ViajeId, cancellationToken);
+        var pausaAbierta = await _viajePausas.GetAbiertaByViajeAsync(viajeAfectado.ViajeId, cancellationToken);
 
         viajeAfectado.Interrumpir(
             cambio.Motivo ?? $"El carro cambió a estatus {cambio.EstatusNuevo}.",
@@ -175,7 +187,7 @@ internal sealed class CambiarEstatusCarroCommandHandler : ICommandHandler<Cambia
         if (cambio.EstatusNuevo != EstadoCarro.EnMantenimiento)
             return;
 
-        var confirmadores = await _unitOfWork.Empleados.GetIdsConPrivilegioAsync(carro.EmpresaId, Permisos.SolicitudAprobar, cancellationToken);
+        var confirmadores = await _empleados.GetIdsConPrivilegioAsync(carro.EmpresaId, Permisos.SolicitudAprobar, cancellationToken);
 
         var avisos = confirmadores
             .Where(id => id != empleado.EmpleadoId)

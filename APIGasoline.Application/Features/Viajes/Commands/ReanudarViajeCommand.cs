@@ -58,6 +58,6 @@ internal sealed class ReanudarViajeCommandHandler : ICommandHandler<ReanudarViaj
         }
 
         var dto = await _mapper.Map<ViajeDto>(viaje).ConUrlsAsync(_storage, cancellationToken);
-        return await dto.ConPausasAsync(_unitOfWork, _mapper, ahora, cancellationToken);
+        return await dto.ConPausasAsync(_unitOfWork.ViajePausas, _mapper, ahora, cancellationToken);
     }
 }

@@ -67,7 +67,7 @@ public class CrearSolicitudOfflineTests
     private Task<SolicitudReservaDto> Crear(Guid? solicitudId)
     {
         var reloj = new RelojFijo(new DateTime(2026, 11, 20, 10, 0, 0));
-        var handler = new CreateSolicitudReservaCommandHandler(_uow, MapeadorReal.Crear(), new NotificadorPush(_uow, reloj), new AlmacenamientoEnMemoria());
+        var handler = new CreateSolicitudReservaCommandHandler(_uow, _uow.Carros, _uow.Empleados, _uow.Empresas, _uow.SolicitudesReserva, MapeadorReal.Crear(), new NotificadorPush(_uow, reloj), new AlmacenamientoEnMemoria());
 
         return handler.Handle(new CreateSolicitudReservaCommand(_empresa.EmpresaId, _carro.CarroId, _operador.EmpleadoId, "Visita", solicitudId), CancellationToken.None);
     }

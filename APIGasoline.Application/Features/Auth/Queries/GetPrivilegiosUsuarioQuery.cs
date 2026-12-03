@@ -14,19 +14,21 @@ public sealed record GetPrivilegiosUsuarioQuery(Guid UsuarioId) : IQuery<Privile
 
 internal sealed class GetPrivilegiosUsuarioQueryHandler : IQueryHandler<GetPrivilegiosUsuarioQuery, PrivilegiosUsuarioDto>
 {
-    private readonly IUnitOfWork _unitOfWork;
+    private readonly IUsuarioRepository _usuarios;
+    private readonly PerfilUsuarioBuilder _perfiles;
 
-    public GetPrivilegiosUsuarioQueryHandler(IUnitOfWork unitOfWork)
+    public GetPrivilegiosUsuarioQueryHandler(IUsuarioRepository usuarios, PerfilUsuarioBuilder perfiles)
     {
-        _unitOfWork = unitOfWork;
+        _usuarios = usuarios;
+        _perfiles = perfiles;
     }
 
     public async Task<PrivilegiosUsuarioDto> Handle(GetPrivilegiosUsuarioQuery request, CancellationToken cancellationToken)
     {
-        var usuario = await _unitOfWork.Usuarios.GetByIdAsync(request.UsuarioId, cancellationToken)
+        var usuario = await _usuarios.GetByIdAsync(request.UsuarioId, cancellationToken)
             ?? throw new UnauthorizedException("El usuario del token ya no existe.");
 
-        var acceso = await PerfilUsuarioBuilder.CargarAccesoAsync(_unitOfWork, usuario, cancellationToken);
+        var acceso = await _perfiles.CargarAccesoAsync(usuario, cancellationToken);
 
         return new PrivilegiosUsuarioDto(acceso.Privilegios, acceso.VersionPrivilegios);
     }

@@ -122,7 +122,7 @@ public class RegistroViajeEscenariosTests
             .Handle(new RegistrarLotePuntosRutaCommand(_viaje.ViajeId, puntos), CancellationToken.None);
 
     private Task<CargaCombustibleDto> RegistrarCarga(decimal litros = 45.30m, DateTime? fecha = null)
-        => new CreateCargaCombustibleCommandHandler(_uow, MapeadorReal.Crear(), _reloj, new AlmacenamientoEnMemoria(), _publicador, Operador())
+        => new CreateCargaCombustibleCommandHandler(_uow, _uow.CargasCombustible, _uow.Carros, _uow.CentrosCosto!, _uow.Viajes, MapeadorReal.Crear(), _reloj, new AlmacenamientoEnMemoria(), _publicador, Operador())
             .Handle(new CreateCargaCombustibleCommand(_viaje.ViajeId, litros, 1087.20m, ArchivosPrueba.Jpeg(), fecha ?? Inicio, null, null),
                 CancellationToken.None);
 
