@@ -10,7 +10,7 @@ namespace APIGasoline.Application.Features.Outbox.Commands;
 /// <summary>Vuelve a poner en cola un mensaje fallido (el worker lo toma en la siguiente vuelta).</summary>
 public sealed record ReintentarOutboxMensajeCommand(Guid OutboxMensajeId) : ICommand<OutboxMensajeDto>;
 
-public sealed class ReintentarOutboxMensajeCommandHandler : ICommandHandler<ReintentarOutboxMensajeCommand, OutboxMensajeDto>
+internal sealed class ReintentarOutboxMensajeCommandHandler : ICommandHandler<ReintentarOutboxMensajeCommand, OutboxMensajeDto>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;

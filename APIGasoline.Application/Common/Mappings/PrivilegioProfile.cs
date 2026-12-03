@@ -4,7 +4,7 @@ using AutoMapper;
 
 namespace APIGasoline.Application.Common.Mappings;
 
-public class PrivilegioProfile : Profile
+internal sealed class PrivilegioProfile : Profile
 {
     public PrivilegioProfile()
     {

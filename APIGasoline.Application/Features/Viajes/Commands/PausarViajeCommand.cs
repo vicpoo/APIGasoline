@@ -23,7 +23,7 @@ public sealed record PausarViajeCommand(
     decimal? UbicacionLat,
     decimal? UbicacionLng) : ICommand<ViajeDto>;
 
-public sealed class PausarViajeCommandHandler : ICommandHandler<PausarViajeCommand, ViajeDto>
+internal sealed class PausarViajeCommandHandler : ICommandHandler<PausarViajeCommand, ViajeDto>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;

@@ -18,7 +18,7 @@ namespace APIGasoline.Application.Features.CargasCombustible.Commands;
 /// </summary>
 public sealed record DeleteCargaCombustibleCommand(Guid CargaCombustibleId, string? Motivo) : ICommand;
 
-public sealed class DeleteCargaCombustibleCommandHandler : ICommandHandler<DeleteCargaCombustibleCommand>
+internal sealed class DeleteCargaCombustibleCommandHandler : ICommandHandler<DeleteCargaCombustibleCommand>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IPublisher _publisher;

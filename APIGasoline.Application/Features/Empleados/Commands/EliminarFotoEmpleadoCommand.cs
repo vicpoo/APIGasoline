@@ -20,7 +20,7 @@ public sealed record EliminarFotoEmpleadoCommand(Guid EmpleadoId, TipoFotoEmplea
     public string PrivilegioParaOtros => Permisos.EmpleadoGestionar;
 }
 
-public sealed class EliminarFotoEmpleadoCommandHandler : ICommandHandler<EliminarFotoEmpleadoCommand>
+internal sealed class EliminarFotoEmpleadoCommandHandler : ICommandHandler<EliminarFotoEmpleadoCommand>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IDateTimeProvider _dateTime;

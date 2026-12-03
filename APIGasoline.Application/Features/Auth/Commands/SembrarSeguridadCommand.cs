@@ -20,7 +20,7 @@ namespace APIGasoline.Application.Features.Auth.Commands;
 /// </summary>
 public sealed record SembrarSeguridadCommand(string? AdminEmail = null, string? AdminPassword = null) : ICommand;
 
-public sealed class SembrarSeguridadCommandHandler : ICommandHandler<SembrarSeguridadCommand>
+internal sealed class SembrarSeguridadCommandHandler : ICommandHandler<SembrarSeguridadCommand>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IPasswordHasher _passwordHasher;

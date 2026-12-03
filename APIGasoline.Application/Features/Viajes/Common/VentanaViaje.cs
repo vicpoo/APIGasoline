@@ -6,7 +6,7 @@
 /// con una tolerancia por diferencias de reloj entre el teléfono y el servidor.
 /// Es pura: "ahora" entra como parámetro.
 /// </summary>
-public static class VentanaViaje
+internal static class VentanaViaje
 {
     public static readonly TimeSpan Tolerancia = TimeSpan.FromMinutes(5);
 

@@ -12,7 +12,7 @@ namespace APIGasoline.Application.Features.Auth.Queries;
 /// </summary>
 public sealed record GetPrivilegiosUsuarioQuery(Guid UsuarioId) : IQuery<PrivilegiosUsuarioDto>;
 
-public sealed class GetPrivilegiosUsuarioQueryHandler : IQueryHandler<GetPrivilegiosUsuarioQuery, PrivilegiosUsuarioDto>
+internal sealed class GetPrivilegiosUsuarioQueryHandler : IQueryHandler<GetPrivilegiosUsuarioQuery, PrivilegiosUsuarioDto>
 {
     private readonly IUnitOfWork _unitOfWork;
 

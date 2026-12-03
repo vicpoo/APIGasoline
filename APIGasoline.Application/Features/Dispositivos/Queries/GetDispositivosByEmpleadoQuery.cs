@@ -17,7 +17,7 @@ public sealed record GetDispositivosByEmpleadoQuery(Guid EmpleadoId) : IQuery<IR
     public string PrivilegioParaOtros => Permisos.EmpleadoVer;
 }
 
-public sealed class GetDispositivosByEmpleadoQueryHandler : IQueryHandler<GetDispositivosByEmpleadoQuery, IReadOnlyList<DispositivoDto>>
+internal sealed class GetDispositivosByEmpleadoQueryHandler : IQueryHandler<GetDispositivosByEmpleadoQuery, IReadOnlyList<DispositivoDto>>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;

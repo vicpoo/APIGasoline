@@ -38,7 +38,7 @@ public sealed record RegistrarLotePuntosRutaCommand(
     Guid ViajeId,
     IReadOnlyList<PuntoRutaNuevoDto> Puntos) : ICommand<LotePuntosRutaResultadoDto>;
 
-public sealed class RegistrarLotePuntosRutaCommandHandler : ICommandHandler<RegistrarLotePuntosRutaCommand, LotePuntosRutaResultadoDto>
+internal sealed class RegistrarLotePuntosRutaCommandHandler : ICommandHandler<RegistrarLotePuntosRutaCommand, LotePuntosRutaResultadoDto>
 {
     public const int MaxPuntosPorLote = 1000;
 

@@ -9,7 +9,7 @@ namespace APIGasoline.Application.Features.Corporativos.Queries;
 /// <summary>Divisiones ligadas a un corporativo (404 si el corporativo no existe o es de otra empresa).</summary>
 public sealed record GetDivisionesDeCorporativoQuery(Guid CorporativoId) : IQuery<IReadOnlyList<DivisionDto>>;
 
-public sealed class GetDivisionesDeCorporativoQueryHandler : IQueryHandler<GetDivisionesDeCorporativoQuery, IReadOnlyList<DivisionDto>>
+internal sealed class GetDivisionesDeCorporativoQueryHandler : IQueryHandler<GetDivisionesDeCorporativoQuery, IReadOnlyList<DivisionDto>>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;

@@ -12,7 +12,7 @@ namespace APIGasoline.Application.Features.RutasProcesadas.Common;
 /// corre en el worker y no dentro de cada petición HTTP.
 /// Se agrega al outbox sin guardar: el handler lo guarda junto con los puntos (todo o nada).
 /// </summary>
-public static class ProgramacionRuta
+internal static class ProgramacionRuta
 {
     public static async Task ProgramarAsync(IUnitOfWork unitOfWork, Viaje viaje, DateTime ahora, OutboxSettings settings, CancellationToken cancellationToken)
     {

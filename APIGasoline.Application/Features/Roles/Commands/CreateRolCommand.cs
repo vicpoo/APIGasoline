@@ -10,7 +10,7 @@ namespace APIGasoline.Application.Features.Roles.Commands;
 /// <summary>EmpresaId null = rol global; con valor = rol exclusivo de esa empresa.</summary>
 public sealed record CreateRolCommand(Guid? EmpresaId, string Nombre, string? Descripcion, bool Activo) : ICommand<RolDto>;
 
-public sealed class CreateRolCommandHandler : ICommandHandler<CreateRolCommand, RolDto>
+internal sealed class CreateRolCommandHandler : ICommandHandler<CreateRolCommand, RolDto>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;

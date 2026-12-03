@@ -32,7 +32,7 @@ public sealed record UpdateCarroCommand(
     TipoVehiculo? TipoVehiculo = null,
     DateTime? FechaEdicion = null) : ICommand<CarroDto>;
 
-public sealed class UpdateCarroCommandHandler : ICommandHandler<UpdateCarroCommand, CarroDto>
+internal sealed class UpdateCarroCommandHandler : ICommandHandler<UpdateCarroCommand, CarroDto>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;

@@ -17,7 +17,7 @@ namespace APIGasoline.Application.Features.Viajes.Commands;
 /// </summary>
 public sealed record SubirFotoTableroCommand(Guid ViajeId, MomentoTablero Momento, ArchivoEntrada Archivo) : ICommand<ViajeDto>;
 
-public sealed class SubirFotoTableroCommandHandler : ICommandHandler<SubirFotoTableroCommand, ViajeDto>
+internal sealed class SubirFotoTableroCommandHandler : ICommandHandler<SubirFotoTableroCommand, ViajeDto>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;

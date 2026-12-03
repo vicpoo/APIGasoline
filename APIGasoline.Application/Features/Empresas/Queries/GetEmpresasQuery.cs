@@ -10,7 +10,7 @@ namespace APIGasoline.Application.Features.Empresas.Queries;
 /// </summary>
 public sealed record GetEmpresasQuery : IQuery<IReadOnlyList<EmpresaDto>>;
 
-public sealed class GetEmpresasQueryHandler : IQueryHandler<GetEmpresasQuery, IReadOnlyList<EmpresaDto>>
+internal sealed class GetEmpresasQueryHandler : IQueryHandler<GetEmpresasQuery, IReadOnlyList<EmpresaDto>>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;

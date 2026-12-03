@@ -8,7 +8,7 @@ namespace APIGasoline.Application.Features.Roles.Commands;
 
 public sealed record DeleteRolCommand(Guid RolId) : ICommand;
 
-public sealed class DeleteRolCommandHandler : ICommandHandler<DeleteRolCommand>
+internal sealed class DeleteRolCommandHandler : ICommandHandler<DeleteRolCommand>
 {
     private readonly IUnitOfWork _unitOfWork;
 

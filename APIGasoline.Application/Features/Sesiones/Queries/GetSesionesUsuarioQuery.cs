@@ -17,7 +17,7 @@ public sealed record GetSesionesUsuarioQuery(Guid UsuarioId) : IQuery<IReadOnlyL
     public string PrivilegioParaOtros => Permisos.UsuarioGestionar;
 }
 
-public sealed class GetSesionesUsuarioQueryHandler : IQueryHandler<GetSesionesUsuarioQuery, IReadOnlyList<SesionUsuarioDto>>
+internal sealed class GetSesionesUsuarioQueryHandler : IQueryHandler<GetSesionesUsuarioQuery, IReadOnlyList<SesionUsuarioDto>>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IUsuarioActual _usuarioActual;

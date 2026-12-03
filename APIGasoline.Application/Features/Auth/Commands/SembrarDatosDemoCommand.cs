@@ -29,7 +29,7 @@ namespace APIGasoline.Application.Features.Auth.Commands;
 /// </summary>
 public sealed record SembrarDatosDemoCommand : ICommand;
 
-public sealed class SembrarDatosDemoCommandHandler : ICommandHandler<SembrarDatosDemoCommand>
+internal sealed class SembrarDatosDemoCommandHandler : ICommandHandler<SembrarDatosDemoCommand>
 {
     public const string PasswordDemo = "Demo#Gasolina2026";
     public const string RolAdministradorEmpresa = "Administrador de empresa";

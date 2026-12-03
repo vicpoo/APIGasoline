@@ -8,7 +8,7 @@ namespace APIGasoline.Application.Features.RutasProcesadas.Common;
 /// Reglas de orquestación del procesamiento de ruta (sin BD, para poder probarlas):
 /// solo se procesan viajes cerrados y el resumen de un viaje se crea una vez y después se actualiza.
 /// </summary>
-public static class CalculoRutaViaje
+internal static class CalculoRutaViaje
 {
     /// <summary>Un viaje en curso todavía recibe puntos: su ruta no se puede cerrar.</summary>
     public static void ValidarViajeCerrado(Viaje viaje)

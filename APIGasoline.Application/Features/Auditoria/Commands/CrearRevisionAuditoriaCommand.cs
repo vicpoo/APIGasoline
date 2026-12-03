@@ -22,7 +22,7 @@ public sealed record CrearRevisionAuditoriaCommand(
     DateOnly? PeriodoHasta,
     string? Observaciones) : ICommand<RevisionAuditoriaDto>;
 
-public sealed class CrearRevisionAuditoriaCommandHandler : ICommandHandler<CrearRevisionAuditoriaCommand, RevisionAuditoriaDto>
+internal sealed class CrearRevisionAuditoriaCommandHandler : ICommandHandler<CrearRevisionAuditoriaCommand, RevisionAuditoriaDto>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;

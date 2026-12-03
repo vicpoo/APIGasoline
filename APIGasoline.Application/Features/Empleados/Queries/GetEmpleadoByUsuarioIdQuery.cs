@@ -22,7 +22,7 @@ public sealed record GetEmpleadoByUsuarioIdQuery(Guid UsuarioId) : IQuery<Emplea
     public string PrivilegioParaOtros => Permisos.EmpleadoVer;
 }
 
-public sealed class GetEmpleadoByUsuarioIdQueryHandler : IQueryHandler<GetEmpleadoByUsuarioIdQuery, EmpleadoDto>
+internal sealed class GetEmpleadoByUsuarioIdQueryHandler : IQueryHandler<GetEmpleadoByUsuarioIdQuery, EmpleadoDto>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;

@@ -9,7 +9,7 @@ namespace APIGasoline.Application.Features.Dispositivos.Commands;
 /// <summary>Al cerrar sesión: ese celular deja de recibir push. Se conserva el registro.</summary>
 public sealed record DesactivarDispositivoCommand(Guid DispositivoEmpleadoId) : ICommand;
 
-public sealed class DesactivarDispositivoCommandHandler : ICommandHandler<DesactivarDispositivoCommand>
+internal sealed class DesactivarDispositivoCommandHandler : ICommandHandler<DesactivarDispositivoCommand>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IUsuarioActual _usuarioActual;

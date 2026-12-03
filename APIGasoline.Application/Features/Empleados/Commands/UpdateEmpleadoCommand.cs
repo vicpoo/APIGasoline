@@ -32,7 +32,7 @@ public sealed record UpdateEmpleadoCommand(
     public string PrivilegioParaOtros => Permisos.EmpleadoGestionar;
 }
 
-public sealed class UpdateEmpleadoCommandHandler : ICommandHandler<UpdateEmpleadoCommand, EmpleadoDto>
+internal sealed class UpdateEmpleadoCommandHandler : ICommandHandler<UpdateEmpleadoCommand, EmpleadoDto>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;

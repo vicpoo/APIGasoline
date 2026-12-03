@@ -34,7 +34,7 @@ public sealed record IniciarViajeCommand(
     public string PrivilegioParaOtros => Permisos.ViajeCorregirCerrado;
 }
 
-public sealed class IniciarViajeCommandHandler : ICommandHandler<IniciarViajeCommand, ViajeDto>
+internal sealed class IniciarViajeCommandHandler : ICommandHandler<IniciarViajeCommand, ViajeDto>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;

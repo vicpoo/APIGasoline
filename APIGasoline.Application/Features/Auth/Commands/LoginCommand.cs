@@ -17,7 +17,7 @@ namespace APIGasoline.Application.Features.Auth.Commands;
 /// </summary>
 public sealed record LoginCommand(string Email, string Password, DatosClienteSesion? Cliente = null) : ICommand<LoginResponseDto>;
 
-public sealed class LoginCommandHandler : ICommandHandler<LoginCommand, LoginResponseDto>
+internal sealed class LoginCommandHandler : ICommandHandler<LoginCommand, LoginResponseDto>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;

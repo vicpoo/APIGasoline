@@ -8,7 +8,7 @@ namespace APIGasoline.Application.Common.Security;
 /// - Empresa: la del token, salvo que tenga <see cref="Permisos.PlataformaMultiempresa"/>.
 /// - Propios vs todos: sin el privilegio "ver todos", solo sus propios registros.
 /// </summary>
-public static class AlcanceUsuario
+internal static class AlcanceUsuario
 {
     /// <summary>
     /// Empresa que se debe consultar. Con plataforma.multiempresa devuelve la solicitada

@@ -11,7 +11,7 @@ namespace APIGasoline.Application.Features.RolPrivilegios.Commands;
 
 public sealed record CreateRolPrivilegioCommand(Guid RolId, Guid PrivilegioId) : ICommand<RolPrivilegioDto>;
 
-public sealed class CreateRolPrivilegioCommandHandler : ICommandHandler<CreateRolPrivilegioCommand, RolPrivilegioDto>
+internal sealed class CreateRolPrivilegioCommandHandler : ICommandHandler<CreateRolPrivilegioCommand, RolPrivilegioDto>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;

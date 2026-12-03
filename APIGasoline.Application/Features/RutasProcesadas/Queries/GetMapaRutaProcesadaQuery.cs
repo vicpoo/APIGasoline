@@ -10,7 +10,7 @@ namespace APIGasoline.Application.Features.RutasProcesadas.Queries;
 
 public sealed record GetMapaRutaProcesadaQuery(Guid ViajeId) : IQuery<MapaRutaDto>;
 
-public sealed class GetMapaRutaProcesadaQueryHandler : IQueryHandler<GetMapaRutaProcesadaQuery, MapaRutaDto>
+internal sealed class GetMapaRutaProcesadaQueryHandler : IQueryHandler<GetMapaRutaProcesadaQuery, MapaRutaDto>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IUsuarioActual _usuarioActual;

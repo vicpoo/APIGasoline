@@ -11,7 +11,7 @@ namespace APIGasoline.Application.Features.UsuarioRoles.Queries;
 /// </summary>
 public sealed record GetUsuarioRolesQuery(Guid? UsuarioId = null, Guid? RolId = null, int? Pagina = null, int? TamanoPagina = null) : IQuery<PaginaDe<UsuarioRolDto>>;
 
-public sealed class GetUsuarioRolesQueryHandler : IQueryHandler<GetUsuarioRolesQuery, PaginaDe<UsuarioRolDto>>
+internal sealed class GetUsuarioRolesQueryHandler : IQueryHandler<GetUsuarioRolesQuery, PaginaDe<UsuarioRolDto>>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;

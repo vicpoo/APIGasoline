@@ -16,7 +16,7 @@ namespace APIGasoline.Application.Features.Usuarios.Commands;
 /// </summary>
 public sealed record CreateUsuarioCommand(string Email, string Password, EstadoUsuario Estado, Guid? EmpresaId = null) : ICommand<UsuarioDto>;
 
-public sealed class CreateUsuarioCommandHandler : ICommandHandler<CreateUsuarioCommand, UsuarioDto>
+internal sealed class CreateUsuarioCommandHandler : ICommandHandler<CreateUsuarioCommand, UsuarioDto>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;

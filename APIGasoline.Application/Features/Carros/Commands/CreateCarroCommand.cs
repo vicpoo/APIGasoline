@@ -33,7 +33,7 @@ public sealed record CreateCarroCommand(
     DateTime? FechaEdicion = null,
     Guid? CarroId = null) : ICommand<CarroDto>;
 
-public sealed class CreateCarroCommandHandler : ICommandHandler<CreateCarroCommand, CarroDto>
+internal sealed class CreateCarroCommandHandler : ICommandHandler<CreateCarroCommand, CarroDto>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;

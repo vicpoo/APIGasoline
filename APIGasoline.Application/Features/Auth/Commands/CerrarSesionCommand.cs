@@ -13,7 +13,7 @@ namespace APIGasoline.Application.Features.Auth.Commands;
 /// </summary>
 public sealed record CerrarSesionCommand(string RefreshToken) : ICommand;
 
-public sealed class CerrarSesionCommandHandler : ICommandHandler<CerrarSesionCommand>
+internal sealed class CerrarSesionCommandHandler : ICommandHandler<CerrarSesionCommand>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IDateTimeProvider _dateTime;

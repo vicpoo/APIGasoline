@@ -26,7 +26,7 @@ namespace APIGasoline.Application.Features.Auth.Commands;
 /// </summary>
 public sealed record RefrescarSesionCommand(string RefreshToken, DatosClienteSesion? Cliente = null) : ICommand<SesionTokensDto>;
 
-public sealed class RefrescarSesionCommandHandler : ICommandHandler<RefrescarSesionCommand, SesionTokensDto>
+internal sealed class RefrescarSesionCommandHandler : ICommandHandler<RefrescarSesionCommand, SesionTokensDto>
 {
     private const string MensajeSesionInvalida = "La sesión no es válida o ya expiró. Inicia sesión de nuevo.";
     private const string MensajeSesionRevocada = "La sesión se cerró. Inicia sesión de nuevo.";

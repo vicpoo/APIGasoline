@@ -6,7 +6,7 @@ namespace APIGasoline.Application.Features.Corporativos.Commands;
 
 public sealed record DeleteCorporativoCommand(Guid CorporativoId) : ICommand;
 
-public sealed class DeleteCorporativoCommandHandler : ICommandHandler<DeleteCorporativoCommand>
+internal sealed class DeleteCorporativoCommandHandler : ICommandHandler<DeleteCorporativoCommand>
 {
     private readonly IUnitOfWork _unitOfWork;
 

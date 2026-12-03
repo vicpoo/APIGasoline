@@ -11,7 +11,7 @@ namespace APIGasoline.Application.Features.Roles.Queries;
 /// </summary>
 public sealed record GetRolesQuery(Guid? EmpresaId = null, bool SoloGlobales = false) : IQuery<IReadOnlyList<RolDto>>;
 
-public sealed class GetRolesQueryHandler : IQueryHandler<GetRolesQuery, IReadOnlyList<RolDto>>
+internal sealed class GetRolesQueryHandler : IQueryHandler<GetRolesQuery, IReadOnlyList<RolDto>>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;

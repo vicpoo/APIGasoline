@@ -10,7 +10,7 @@ namespace APIGasoline.Application.Features.Corporativos.Commands;
 /// <summary>Liga una división con un corporativo (N:M). Los dos deben ser de la misma empresa.</summary>
 public sealed record LigarDivisionCommand(Guid CorporativoId, Guid DivisionId) : ICommand<CorporativoDivisionDto>;
 
-public sealed class LigarDivisionCommandHandler : ICommandHandler<LigarDivisionCommand, CorporativoDivisionDto>
+internal sealed class LigarDivisionCommandHandler : ICommandHandler<LigarDivisionCommand, CorporativoDivisionDto>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;

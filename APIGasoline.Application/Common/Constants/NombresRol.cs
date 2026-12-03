@@ -7,7 +7,7 @@
 /// solo por sus privilegios (<see cref="Security.Permisos"/>). Cada empresa puede renombrar
 /// o crear sus propios roles ("Jefe de flota" en vez de "Confirmador") con los privilegios que quiera.
 /// </summary>
-public static class NombresRol
+internal static class NombresRol
 {
     /// <summary>Rol global con TODOS los privilegios del catálogo (personal de la desarrolladora).</summary>
     public const string AdministradorPlataforma = "Administrador";

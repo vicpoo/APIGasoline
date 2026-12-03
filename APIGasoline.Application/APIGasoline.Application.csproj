@@ -15,8 +15,10 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- H-12: las pruebas de Application usan helpers internos sin obligar a hacerlos públicos -->
+    <!-- H-12 / H-26: los handlers y helpers son internos; las pruebas los ven sin obligar a hacerlos públicos -->
     <InternalsVisibleTo Include="APIGasoline.Application.Tests" />
+    <InternalsVisibleTo Include="APIGasoline.Architecture.Tests" />
+    <InternalsVisibleTo Include="APIGasoline.Api.IntegrationTests" />
   </ItemGroup>
 
   <PropertyGroup>

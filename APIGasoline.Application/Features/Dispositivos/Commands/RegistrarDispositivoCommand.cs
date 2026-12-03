@@ -26,7 +26,7 @@ public sealed record RegistrarDispositivoCommand(
     public string PrivilegioParaOtros => Permisos.EmpleadoGestionar;
 }
 
-public sealed class RegistrarDispositivoCommandHandler : ICommandHandler<RegistrarDispositivoCommand, DispositivoDto>
+internal sealed class RegistrarDispositivoCommandHandler : ICommandHandler<RegistrarDispositivoCommand, DispositivoDto>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;

@@ -16,7 +16,7 @@ namespace APIGasoline.Application.Features.CambiosEstatusCarro.Commands;
 /// </summary>
 public sealed record SubirFotoEvidenciaCommand(Guid CambioEstatusCarroId, ArchivoEntrada Archivo) : ICommand<CambioEstatusCarroDto>;
 
-public sealed class SubirFotoEvidenciaCommandHandler : ICommandHandler<SubirFotoEvidenciaCommand, CambioEstatusCarroDto>
+internal sealed class SubirFotoEvidenciaCommandHandler : ICommandHandler<SubirFotoEvidenciaCommand, CambioEstatusCarroDto>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;

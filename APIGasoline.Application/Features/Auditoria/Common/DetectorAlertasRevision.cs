@@ -8,7 +8,7 @@ namespace APIGasoline.Application.Features.Auditoria.Common;
 /// Calcula las observaciones de la revisión de combustible a partir de los datos existentes.
 /// No guarda nada: las alertas se calculan cada vez que se consulta.
 /// </summary>
-public static class DetectorAlertasRevision
+internal static class DetectorAlertasRevision
 {
     /// <summary>Dos cargas iguales separadas por menos de esto se consideran posible duplicado.</summary>
     public static readonly TimeSpan VentanaDuplicado = TimeSpan.FromMinutes(10);

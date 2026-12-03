@@ -10,7 +10,7 @@ namespace APIGasoline.Application.Features.Viajes.Common;
 /// tal cual, sin crear otro) o si el UUID está ocupado por otra cosa (409 ID_DUPLICADO).
 /// Es pura (sin BD) para poder probarla.
 /// </summary>
-public static class ReintentoRegistro
+internal static class ReintentoRegistro
 {
     /// <summary>Lanza 409 si el viaje existente no es el mismo (empresa, carro y operador).</summary>
     public static void ValidarViaje(Viaje existente, Guid empresaId, Guid carroId, Guid empleadoOperadorId)

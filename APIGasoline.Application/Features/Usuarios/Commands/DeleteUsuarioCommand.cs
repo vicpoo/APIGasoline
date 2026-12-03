@@ -9,7 +9,7 @@ namespace APIGasoline.Application.Features.Usuarios.Commands;
 
 public sealed record DeleteUsuarioCommand(Guid UsuarioId) : ICommand;
 
-public sealed class DeleteUsuarioCommandHandler : ICommandHandler<DeleteUsuarioCommand>
+internal sealed class DeleteUsuarioCommandHandler : ICommandHandler<DeleteUsuarioCommand>
 {
     private readonly IUnitOfWork _unitOfWork;
 

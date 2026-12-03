@@ -6,7 +6,7 @@ namespace APIGasoline.Application.Features.Privilegios.Commands;
 
 public sealed record DeletePrivilegioCommand(Guid PrivilegioId) : ICommand;
 
-public sealed class DeletePrivilegioCommandHandler : ICommandHandler<DeletePrivilegioCommand>
+internal sealed class DeletePrivilegioCommandHandler : ICommandHandler<DeletePrivilegioCommand>
 {
     private readonly IUnitOfWork _unitOfWork;
 

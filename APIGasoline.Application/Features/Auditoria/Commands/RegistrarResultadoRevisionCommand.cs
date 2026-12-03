@@ -20,7 +20,7 @@ public sealed record RegistrarResultadoRevisionCommand(
     string? Observaciones,
     bool Cerrar) : ICommand<RevisionAuditoriaDto>;
 
-public sealed class RegistrarResultadoRevisionCommandHandler : ICommandHandler<RegistrarResultadoRevisionCommand, RevisionAuditoriaDto>
+internal sealed class RegistrarResultadoRevisionCommandHandler : ICommandHandler<RegistrarResultadoRevisionCommand, RevisionAuditoriaDto>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;

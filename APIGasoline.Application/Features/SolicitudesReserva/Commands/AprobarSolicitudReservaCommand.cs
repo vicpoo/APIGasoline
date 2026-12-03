@@ -18,7 +18,7 @@ namespace APIGasoline.Application.Features.SolicitudesReserva.Commands;
 /// </summary>
 public sealed record AprobarSolicitudReservaCommand(Guid SolicitudReservaId, string? Motivo) : ICommand<SolicitudReservaDto>;
 
-public sealed class AprobarSolicitudReservaCommandHandler : ICommandHandler<AprobarSolicitudReservaCommand, SolicitudReservaDto>
+internal sealed class AprobarSolicitudReservaCommandHandler : ICommandHandler<AprobarSolicitudReservaCommand, SolicitudReservaDto>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;

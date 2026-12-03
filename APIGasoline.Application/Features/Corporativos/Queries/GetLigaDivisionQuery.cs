@@ -9,7 +9,7 @@ namespace APIGasoline.Application.Features.Corporativos.Queries;
 /// <summary>La liga entre un corporativo y una división (404 si no están ligados o son de otra empresa).</summary>
 public sealed record GetLigaDivisionQuery(Guid CorporativoId, Guid DivisionId) : IQuery<CorporativoDivisionDto>;
 
-public sealed class GetLigaDivisionQueryHandler : IQueryHandler<GetLigaDivisionQuery, CorporativoDivisionDto>
+internal sealed class GetLigaDivisionQueryHandler : IQueryHandler<GetLigaDivisionQuery, CorporativoDivisionDto>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;

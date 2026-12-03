@@ -4,7 +4,7 @@ using AutoMapper;
 
 namespace APIGasoline.Application.Common.Mappings;
 
-public class RevisionAuditoriaProfile : Profile
+internal sealed class RevisionAuditoriaProfile : Profile
 {
     public RevisionAuditoriaProfile()
     {

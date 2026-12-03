@@ -14,7 +14,7 @@ namespace APIGasoline.Application.Features.Auth.Queries;
 /// </summary>
 public sealed record GetPerfilQuery(Guid UsuarioId) : IQuery<PerfilUsuarioDto>;
 
-public sealed class GetPerfilQueryHandler : IQueryHandler<GetPerfilQuery, PerfilUsuarioDto>
+internal sealed class GetPerfilQueryHandler : IQueryHandler<GetPerfilQuery, PerfilUsuarioDto>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;

@@ -19,7 +19,7 @@ public sealed record GetRevisionesAuditoriaQuery(
     int? Pagina = null,
     int? TamanoPagina = null) : IQuery<PaginaDe<RevisionAuditoriaDto>>;
 
-public sealed class GetRevisionesAuditoriaQueryHandler : IQueryHandler<GetRevisionesAuditoriaQuery, PaginaDe<RevisionAuditoriaDto>>
+internal sealed class GetRevisionesAuditoriaQueryHandler : IQueryHandler<GetRevisionesAuditoriaQuery, PaginaDe<RevisionAuditoriaDto>>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;

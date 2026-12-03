@@ -11,7 +11,7 @@ namespace APIGasoline.Application.Features.Usuarios.Queries;
 
 public sealed record GetUsuarioByIdQuery(Guid UsuarioId) : IQuery<UsuarioDto>;
 
-public sealed class GetUsuarioByIdQueryHandler : IQueryHandler<GetUsuarioByIdQuery, UsuarioDto>
+internal sealed class GetUsuarioByIdQueryHandler : IQueryHandler<GetUsuarioByIdQuery, UsuarioDto>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;

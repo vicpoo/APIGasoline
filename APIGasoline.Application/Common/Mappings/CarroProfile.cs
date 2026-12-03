@@ -4,7 +4,7 @@ using AutoMapper;
 
 namespace APIGasoline.Application.Common.Mappings;
 
-public class CarroProfile : Profile
+internal sealed class CarroProfile : Profile
 {
     public CarroProfile()
     {

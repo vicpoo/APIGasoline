@@ -21,7 +21,7 @@ namespace APIGasoline.Application.Features.Asignaciones.Commands;
 /// </summary>
 public sealed record DesvincularAsignacionCommand(Guid SolicitudReservaId, string Motivo) : ICommand<SolicitudReservaDto>;
 
-public sealed class DesvincularAsignacionCommandHandler : ICommandHandler<DesvincularAsignacionCommand, SolicitudReservaDto>
+internal sealed class DesvincularAsignacionCommandHandler : ICommandHandler<DesvincularAsignacionCommand, SolicitudReservaDto>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;

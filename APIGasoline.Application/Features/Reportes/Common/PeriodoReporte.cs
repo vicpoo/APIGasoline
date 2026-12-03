@@ -10,7 +10,7 @@ namespace APIGasoline.Application.Features.Reportes.Common;
 /// - Máximo 366 días (igual que la revisión de combustible).
 /// - PDF y Excel con tope de filas en el detalle de cargas.
 /// </summary>
-public static class PeriodoReporte
+internal static class PeriodoReporte
 {
     public static readonly TimeSpan PeriodoMaximo = TimeSpan.FromDays(366);
 

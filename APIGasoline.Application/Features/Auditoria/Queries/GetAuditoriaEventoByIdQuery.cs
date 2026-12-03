@@ -9,7 +9,7 @@ namespace APIGasoline.Application.Features.Auditoria.Queries;
 
 public sealed record GetAuditoriaEventoByIdQuery(Guid AuditoriaEventoId) : IQuery<AuditoriaEventoDto>;
 
-public sealed class GetAuditoriaEventoByIdQueryHandler : IQueryHandler<GetAuditoriaEventoByIdQuery, AuditoriaEventoDto>
+internal sealed class GetAuditoriaEventoByIdQueryHandler : IQueryHandler<GetAuditoriaEventoByIdQuery, AuditoriaEventoDto>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IUsuarioActual _usuarioActual;

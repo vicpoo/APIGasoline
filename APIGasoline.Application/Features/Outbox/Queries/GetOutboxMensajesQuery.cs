@@ -9,7 +9,7 @@ namespace APIGasoline.Application.Features.Outbox.Queries;
 /// <summary>Para revisar qué push se enviaron, cuáles están en reintento y por qué fallaron.</summary>
 public sealed record GetOutboxMensajesQuery(Guid? EmpresaId, EstadoOutbox? Estado, int Limite) : IQuery<IReadOnlyList<OutboxMensajeDto>>;
 
-public sealed class GetOutboxMensajesQueryHandler : IQueryHandler<GetOutboxMensajesQuery, IReadOnlyList<OutboxMensajeDto>>
+internal sealed class GetOutboxMensajesQueryHandler : IQueryHandler<GetOutboxMensajesQuery, IReadOnlyList<OutboxMensajeDto>>
 {
     public const int LimiteMaximo = 500;
 

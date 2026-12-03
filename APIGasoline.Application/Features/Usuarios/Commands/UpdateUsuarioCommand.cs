@@ -12,7 +12,7 @@ namespace APIGasoline.Application.Features.Usuarios.Commands;
 
 public sealed record UpdateUsuarioCommand(Guid UsuarioId, string Email, EstadoUsuario Estado) : ICommand<UsuarioDto>;
 
-public sealed class UpdateUsuarioCommandHandler : ICommandHandler<UpdateUsuarioCommand, UsuarioDto>
+internal sealed class UpdateUsuarioCommandHandler : ICommandHandler<UpdateUsuarioCommand, UsuarioDto>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;

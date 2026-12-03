@@ -22,7 +22,7 @@ namespace APIGasoline.Application.Features.Reportes.Queries;
 /// </param>
 public sealed record GetReporteFlotaQuery(Guid? EmpresaId, Guid? CarroId, DateTime? Desde, DateTime? Hasta, FormatoReporte? Formato = null) : IQuery<ReporteFlotaDto>;
 
-public sealed class GetReporteFlotaQueryHandler : IQueryHandler<GetReporteFlotaQuery, ReporteFlotaDto>
+internal sealed class GetReporteFlotaQueryHandler : IQueryHandler<GetReporteFlotaQuery, ReporteFlotaDto>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IUsuarioActual _usuarioActual;
@@ -80,7 +80,7 @@ public sealed class GetReporteFlotaQueryHandler : IQueryHandler<GetReporteFlotaQ
 public sealed record GetReporteFlotaArchivoQuery(Guid? EmpresaId, Guid? CarroId, DateTime? Desde, DateTime? Hasta, FormatoReporte Formato)
     : IQuery<ArchivoReporte>;
 
-public sealed class GetReporteFlotaArchivoQueryHandler : IQueryHandler<GetReporteFlotaArchivoQuery, ArchivoReporte>
+internal sealed class GetReporteFlotaArchivoQueryHandler : IQueryHandler<GetReporteFlotaArchivoQuery, ArchivoReporte>
 {
     private readonly ISender _sender;
     private readonly IReportePdfGenerator _pdf;

@@ -23,7 +23,7 @@ public sealed record GetSolicitudesReservaQuery(
     int? Pagina = null,
     int? TamanoPagina = null) : IQuery<PaginaDe<SolicitudReservaDto>>;
 
-public sealed class GetSolicitudesReservaQueryHandler : IQueryHandler<GetSolicitudesReservaQuery, PaginaDe<SolicitudReservaDto>>
+internal sealed class GetSolicitudesReservaQueryHandler : IQueryHandler<GetSolicitudesReservaQuery, PaginaDe<SolicitudReservaDto>>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;

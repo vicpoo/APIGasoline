@@ -33,7 +33,7 @@ public sealed record UpdateCargaCombustibleCommand(
     /// <summary>null = conservar el centro de costos actual.</summary>
     Guid? CentroCostoId = null) : ICommand<CargaCombustibleDto>;
 
-public sealed class UpdateCargaCombustibleCommandHandler : ICommandHandler<UpdateCargaCombustibleCommand, CargaCombustibleDto>
+internal sealed class UpdateCargaCombustibleCommandHandler : ICommandHandler<UpdateCargaCombustibleCommand, CargaCombustibleDto>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;

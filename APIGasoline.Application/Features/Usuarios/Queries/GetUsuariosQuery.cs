@@ -11,7 +11,7 @@ namespace APIGasoline.Application.Features.Usuarios.Queries;
 /// </summary>
 public sealed record GetUsuariosQuery(int? Pagina = null, int? TamanoPagina = null) : IQuery<PaginaDe<UsuarioDto>>;
 
-public sealed class GetUsuariosQueryHandler : IQueryHandler<GetUsuariosQuery, PaginaDe<UsuarioDto>>
+internal sealed class GetUsuariosQueryHandler : IQueryHandler<GetUsuariosQuery, PaginaDe<UsuarioDto>>
 {
     private readonly IUnitOfWork _unitOfWork;
 

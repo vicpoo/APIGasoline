@@ -24,7 +24,7 @@ public sealed record GetViajesQuery(
     int? Pagina = null,
     int? TamanoPagina = null) : IQuery<PaginaDe<ViajeDto>>;
 
-public sealed class GetViajesQueryHandler : IQueryHandler<GetViajesQuery, PaginaDe<ViajeDto>>
+internal sealed class GetViajesQueryHandler : IQueryHandler<GetViajesQuery, PaginaDe<ViajeDto>>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;

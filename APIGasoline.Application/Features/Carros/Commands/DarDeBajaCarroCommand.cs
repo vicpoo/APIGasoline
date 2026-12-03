@@ -16,7 +16,7 @@ namespace APIGasoline.Application.Features.Carros.Commands;
 /// </summary>
 public sealed record DarDeBajaCarroCommand(Guid CarroId, DateTime? FechaBaja, string Motivo) : ICommand<CarroDto>;
 
-public sealed class DarDeBajaCarroCommandHandler : ICommandHandler<DarDeBajaCarroCommand, CarroDto>
+internal sealed class DarDeBajaCarroCommandHandler : ICommandHandler<DarDeBajaCarroCommand, CarroDto>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;

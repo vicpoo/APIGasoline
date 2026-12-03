@@ -11,7 +11,7 @@ namespace APIGasoline.Application.Features.CentrosCosto.Queries;
 /// </summary>
 public sealed record GetCentrosCostoQuery(Guid? EmpresaId = null, Guid? CorporativoId = null, Guid? DivisionId = null, int? Pagina = null, int? TamanoPagina = null) : IQuery<PaginaDe<CentroCostoDto>>;
 
-public sealed class GetCentrosCostoQueryHandler : IQueryHandler<GetCentrosCostoQuery, PaginaDe<CentroCostoDto>>
+internal sealed class GetCentrosCostoQueryHandler : IQueryHandler<GetCentrosCostoQuery, PaginaDe<CentroCostoDto>>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;

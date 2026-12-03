@@ -25,7 +25,7 @@ public sealed record InterrumpirViajeCommand(
     decimal? UbicacionFinLng,
     decimal? KilometrajeFinal) : ICommand<ViajeDto>;
 
-public sealed class InterrumpirViajeCommandHandler : ICommandHandler<InterrumpirViajeCommand, ViajeDto>
+internal sealed class InterrumpirViajeCommandHandler : ICommandHandler<InterrumpirViajeCommand, ViajeDto>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;

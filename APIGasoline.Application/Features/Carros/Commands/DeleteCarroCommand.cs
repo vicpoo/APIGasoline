@@ -8,7 +8,7 @@ namespace APIGasoline.Application.Features.Carros.Commands;
 
 public sealed record DeleteCarroCommand(Guid CarroId) : ICommand;
 
-public sealed class DeleteCarroCommandHandler : ICommandHandler<DeleteCarroCommand>
+internal sealed class DeleteCarroCommandHandler : ICommandHandler<DeleteCarroCommand>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IDateTimeProvider _dateTime;

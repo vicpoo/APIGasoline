@@ -11,7 +11,7 @@ namespace APIGasoline.Application.Features.Viajes.Queries;
 
 public sealed record GetViajeByIdQuery(Guid ViajeId) : IQuery<ViajeDto>;
 
-public sealed class GetViajeByIdQueryHandler : IQueryHandler<GetViajeByIdQuery, ViajeDto>
+internal sealed class GetViajeByIdQueryHandler : IQueryHandler<GetViajeByIdQuery, ViajeDto>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;

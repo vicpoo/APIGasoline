@@ -11,7 +11,7 @@ namespace APIGasoline.Application.Features.BaseDatos.Commands;
 /// </summary>
 public sealed record AplicarMigracionesCommand : ICommand;
 
-public sealed class AplicarMigracionesCommandHandler : ICommandHandler<AplicarMigracionesCommand>
+internal sealed class AplicarMigracionesCommandHandler : ICommandHandler<AplicarMigracionesCommand>
 {
     private readonly IMigradorBaseDatos _migrador;
     private readonly ILogger<AplicarMigracionesCommandHandler> _logger;

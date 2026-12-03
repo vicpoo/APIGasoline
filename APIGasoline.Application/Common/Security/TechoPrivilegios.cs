@@ -13,7 +13,7 @@ namespace APIGasoline.Application.Common.Security;
 /// Así un administrador con rol.gestionar y rol.asignar no puede armarse un rol más poderoso que
 /// el suyo ni quitarle a otro un rol que él no podría dar. La plataforma tiene todos los privilegios.
 /// </summary>
-public static class TechoPrivilegios
+internal static class TechoPrivilegios
 {
     public static async Task ExigirPrivilegioAsync(IUsuarioActual usuario, string clave, CancellationToken cancellationToken)
     {

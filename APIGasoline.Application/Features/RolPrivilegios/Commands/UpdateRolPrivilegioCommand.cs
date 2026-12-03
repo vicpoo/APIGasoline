@@ -10,7 +10,7 @@ namespace APIGasoline.Application.Features.RolPrivilegios.Commands;
 
 public sealed record UpdateRolPrivilegioCommand(Guid RolPrivilegioId, Guid RolId, Guid PrivilegioId) : ICommand<RolPrivilegioDto>;
 
-public sealed class UpdateRolPrivilegioCommandHandler : ICommandHandler<UpdateRolPrivilegioCommand, RolPrivilegioDto>
+internal sealed class UpdateRolPrivilegioCommandHandler : ICommandHandler<UpdateRolPrivilegioCommand, RolPrivilegioDto>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;

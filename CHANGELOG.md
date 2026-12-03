@@ -71,6 +71,14 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y l
 - **Espera entre reintentos inyectable (H-28).** El lote GPS ya no usa `Task.Delay` ni `Random.Shared` directamente: `IEsperaReintentos` (Infrastructure: 50, 100, 200 ms con azar). Las pruebas la reemplazan por una que no espera.
 - `OutboxMensaje.Crear` acepta `procesarDesde`; `IOutboxMensajeRepository.ExistePendienteAsync`; `IPuntoRutaRepository.GetTimestampsByViajeAsync` recibe el rango.
 
+#### Fase 13: Application más cerrada (H-26)
+
+- **Handlers, perfiles de AutoMapper y helpers pasan a `internal sealed`**: 141 handlers, 21 perfiles y 36 helpers y tipos de soporte (validadores de viaje y carga, cálculo de rutas y reportes, almacenamiento, sesiones, outbox, notificaciones internas). MediatR y AutoMapper los siguen registrando: recorren todos los tipos del ensamblado.
+- Siguen públicos los contratos: Commands, Queries, DTOs, interfaces, excepciones y settings, más 17 tipos que usan la API o Infrastructure (lista en `SuperficieApplicationTests`).
+- `InternalsVisibleTo` hacia `APIGasoline.Architecture.Tests` y `APIGasoline.Api.IntegrationTests` (ya estaba hacia `APIGasoline.Application.Tests`).
+- Nueva prueba `SuperficieApplicationTests`: falla si aparece un tipo público fuera de las reglas o un handler público.
+- Sin cambios de comportamiento ni de contrato HTTP.
+
 #### Fase 12: fechas en UTC (H-09, mediano plazo)
 
 - **La BD guarda UTC.** La migración `FechasEnUtc` suma 6 horas a las 42 columnas `datetime2` de las 21 tablas (México no tiene horario de verano desde 2022, así que es exacto). Los defaults pasan de `SYSDATETIME()` a `SYSUTCDATETIME()` (migración `DefaultsFechaUtc`). Las columnas `date` (periodo de una revisión) no cambian.
@@ -83,7 +91,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y l
 - **La API ya no exige `TZ=America/Mexico_City`**: se quitó la validación de zona al arrancar. `TZ` queda solo para que los logs salgan en hora de México.
 - GPX: la hora se escribe tal cual (ya es UTC).
 - Sin cambiar: los JSON ya guardados en `auditoria_evento` (valores antes y después) y en `outbox_mensaje` conservan la hora local de cuando se escribieron; los nuevos llevan UTC con `Z`.
-- **Pendiente (fase 4 del plan):** la app y la web mandan `X-Formato-Fecha: utc` y muestran en la zona del dispositivo. Cuando ya no queden versiones viejas, se retira la salida sin zona.
+- **Clientes:** la app (GasolineProject) y la web (webGasoline) ya mandan `X-Formato-Fecha: utc` y muestran las fechas en la zona del dispositivo. La salida sin zona se queda para las versiones de la app que ya están instaladas; **se retira** cuando todos los teléfonos tengan la versión nueva (quitar la rama `else` de `FechaJsonConverter` y de `RespuestaProblema`).
 
 #### Fase 11: imágenes fijas y SESSION_CONTEXT en serie (H-35)
 

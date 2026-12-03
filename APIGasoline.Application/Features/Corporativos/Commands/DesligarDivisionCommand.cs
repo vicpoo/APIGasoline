@@ -7,7 +7,7 @@ namespace APIGasoline.Application.Features.Corporativos.Commands;
 /// <summary>Quita la liga entre un corporativo y una división, si ningún centro de costo usa esa pareja.</summary>
 public sealed record DesligarDivisionCommand(Guid CorporativoId, Guid DivisionId) : ICommand;
 
-public sealed class DesligarDivisionCommandHandler : ICommandHandler<DesligarDivisionCommand>
+internal sealed class DesligarDivisionCommandHandler : ICommandHandler<DesligarDivisionCommand>
 {
     private readonly IUnitOfWork _unitOfWork;
 

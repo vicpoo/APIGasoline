@@ -6,7 +6,7 @@ namespace APIGasoline.Application.Features.CentrosCosto.Commands;
 
 public sealed record DeleteCentroCostoCommand(Guid CentroCostoId) : ICommand;
 
-public sealed class DeleteCentroCostoCommandHandler : ICommandHandler<DeleteCentroCostoCommand>
+internal sealed class DeleteCentroCostoCommandHandler : ICommandHandler<DeleteCentroCostoCommand>
 {
     private readonly IUnitOfWork _unitOfWork;
 

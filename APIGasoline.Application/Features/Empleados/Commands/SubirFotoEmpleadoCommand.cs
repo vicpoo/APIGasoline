@@ -24,7 +24,7 @@ public sealed record SubirFotoEmpleadoCommand(Guid EmpleadoId, TipoFotoEmpleado 
     public string PrivilegioParaOtros => Permisos.EmpleadoGestionar;
 }
 
-public sealed class SubirFotoEmpleadoCommandHandler : ICommandHandler<SubirFotoEmpleadoCommand, EmpleadoDto>
+internal sealed class SubirFotoEmpleadoCommandHandler : ICommandHandler<SubirFotoEmpleadoCommand, EmpleadoDto>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;

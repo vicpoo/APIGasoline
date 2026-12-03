@@ -5,7 +5,7 @@ using APIGasoline.Domain.Entities;
 namespace APIGasoline.Application.Features.Viajes.Common;
 
 /// <summary>Quién puede ver o mover un viaje en particular (se usa en los handlers).</summary>
-public static class AccesoViaje
+internal static class AccesoViaje
 {
     /// <summary>
     /// Ver un viaje: de su empresa y, sin viaje.ver_todos, solo si es el operador del viaje.

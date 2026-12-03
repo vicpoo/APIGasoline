@@ -10,14 +10,14 @@ namespace APIGasoline.Application.Features.CargasCombustible.Notifications;
 /// llegó una carga sin ubicación o llegaron puntos GPS de un viaje en curso.
 /// (Para viajes cerrados basta con <see cref="RutaViajeModificadaNotification"/>.)
 /// </summary>
-public sealed record UbicacionCargasPendienteNotification(Guid ViajeId) : INotification;
+internal sealed record UbicacionCargasPendienteNotification(Guid ViajeId) : INotification;
 
 /// <summary>
 /// Cuando cambia la ruta de un viaje cerrado (se finaliza, se interrumpe, se sincroniza o llegan
 /// puntos tarde por estar sin internet) se intenta ubicar las cargas que llegaron sin ubicación.
 /// Un fallo aquí no deshace la operación original: solo se registra en el log.
 /// </summary>
-public sealed class CompletarUbicacionCargasHandler :
+internal sealed class CompletarUbicacionCargasHandler :
     INotificationHandler<RutaViajeModificadaNotification>,
     INotificationHandler<UbicacionCargasPendienteNotification>
 {
@@ -38,7 +38,7 @@ public sealed class CompletarUbicacionCargasHandler :
 }
 
 /// <summary>Ejecuta <see cref="CompletarUbicacionCargasCommand"/> sin dejar que un error rompa la operación que lo llamó.</summary>
-public static class CompletarUbicacionCargas
+internal static class CompletarUbicacionCargas
 {
     public static async Task IntentarAsync(ISender sender, ILogger logger, Guid viajeId)
     {

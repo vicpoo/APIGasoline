@@ -8,7 +8,7 @@ namespace APIGasoline.Application.Common.Outbox;
 /// Agrega la notificación a la bandeja y, en el mismo SaveChanges, su mensaje en el outbox
 /// para que el worker mande el push. Así nunca queda una sin la otra.
 /// </summary>
-public class NotificadorPush
+internal sealed class NotificadorPush
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IDateTimeProvider _dateTime;

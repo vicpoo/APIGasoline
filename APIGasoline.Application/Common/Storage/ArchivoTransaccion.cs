@@ -13,7 +13,7 @@ namespace APIGasoline.Application.Common.Storage;
 ///   3. Si algo falla: la transacción se deshace y se elimina el archivo recién subido.
 /// Así nunca queda en la BD una llave que apunte a un archivo inexistente.
 /// </summary>
-public static class ArchivoTransaccion
+internal static class ArchivoTransaccion
 {
     public static async Task SubirYGuardarAsync(
         IUnitOfWork unitOfWork,

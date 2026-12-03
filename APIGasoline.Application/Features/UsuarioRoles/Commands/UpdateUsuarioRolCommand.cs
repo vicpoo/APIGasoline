@@ -10,7 +10,7 @@ namespace APIGasoline.Application.Features.UsuarioRoles.Commands;
 
 public sealed record UpdateUsuarioRolCommand(Guid UsuarioRolId, Guid UsuarioId, Guid RolId) : ICommand<UsuarioRolDto>;
 
-public sealed class UpdateUsuarioRolCommandHandler : ICommandHandler<UpdateUsuarioRolCommand, UsuarioRolDto>
+internal sealed class UpdateUsuarioRolCommandHandler : ICommandHandler<UpdateUsuarioRolCommand, UsuarioRolDto>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;

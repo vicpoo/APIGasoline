@@ -8,7 +8,7 @@ namespace APIGasoline.Application.Features.Reportes.Common;
 /// Arma el reporte de la flota con los totales que ya agrupó la base de datos.
 /// Es lógica pura (sin base de datos), por eso se prueba sola (ReporteFlotaCalculoTests).
 /// </summary>
-public static class ReporteFlotaCalculo
+internal static class ReporteFlotaCalculo
 {
     public static ReporteFlotaDto Armar(
         Guid? empresaId,

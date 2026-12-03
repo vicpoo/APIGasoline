@@ -9,7 +9,7 @@ namespace APIGasoline.Application.Features.Viajes.Common;
 /// Agrega a los <see cref="ViajeDto"/> sus pausas, si está en pausa y el tiempo total en pausa.
 /// Una sola consulta para toda la lista (no una por viaje).
 /// </summary>
-public static class PausasViaje
+internal static class PausasViaje
 {
     public static async Task<ViajeDto> ConPausasAsync(
         this ViajeDto dto,

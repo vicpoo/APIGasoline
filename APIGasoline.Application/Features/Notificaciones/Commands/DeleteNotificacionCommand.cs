@@ -8,7 +8,7 @@ namespace APIGasoline.Application.Features.Notificaciones.Commands;
 
 public sealed record DeleteNotificacionCommand(Guid NotificacionId) : ICommand;
 
-public sealed class DeleteNotificacionCommandHandler : ICommandHandler<DeleteNotificacionCommand>
+internal sealed class DeleteNotificacionCommandHandler : ICommandHandler<DeleteNotificacionCommand>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IUsuarioActual _usuarioActual;

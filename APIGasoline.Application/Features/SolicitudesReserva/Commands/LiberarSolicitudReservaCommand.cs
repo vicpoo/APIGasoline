@@ -24,7 +24,7 @@ public sealed record LiberarSolicitudReservaCommand(
     DateTime? FechaLiberacion,
     string? Observaciones) : ICommand<SolicitudReservaDto>;
 
-public sealed class LiberarSolicitudReservaCommandHandler : ICommandHandler<LiberarSolicitudReservaCommand, SolicitudReservaDto>
+internal sealed class LiberarSolicitudReservaCommandHandler : ICommandHandler<LiberarSolicitudReservaCommand, SolicitudReservaDto>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;

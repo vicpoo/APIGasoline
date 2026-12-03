@@ -14,7 +14,7 @@ namespace APIGasoline.Application.Features.Viajes.Commands;
 /// </summary>
 public sealed record DeleteViajeCommand(Guid ViajeId) : ICommand;
 
-public sealed class DeleteViajeCommandHandler : ICommandHandler<DeleteViajeCommand>
+internal sealed class DeleteViajeCommandHandler : ICommandHandler<DeleteViajeCommand>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IContextoAuditoria _auditoria;

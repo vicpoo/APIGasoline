@@ -9,7 +9,7 @@ namespace APIGasoline.Application.Features.Auditoria.Common;
 /// (sin importar cómo se llame su rol). Un empleado solo ve la información de su empresa
 /// (la del token), salvo que tenga <see cref="Permisos.PlataformaMultiempresa"/>.
 /// </summary>
-public static class PermisosAuditoria
+internal static class PermisosAuditoria
 {
     /// <summary>
     /// Valida el acceso y devuelve la empresa que se debe consultar.

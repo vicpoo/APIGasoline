@@ -22,7 +22,7 @@ public sealed record CambiarPasswordCommand(Guid UsuarioId, string PasswordActua
     public string PrivilegioParaOtros => Permisos.UsuarioGestionar;
 }
 
-public sealed class CambiarPasswordCommandHandler : ICommandHandler<CambiarPasswordCommand>
+internal sealed class CambiarPasswordCommandHandler : ICommandHandler<CambiarPasswordCommand>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IPasswordHasher _passwordHasher;

@@ -33,7 +33,7 @@ public sealed record CreateCargaCombustibleCommand(
     Guid? CentroCostoId = null,
     Guid? CargaCombustibleId = null) : ICommand<CargaCombustibleDto>;
 
-public sealed class CreateCargaCombustibleCommandHandler : ICommandHandler<CreateCargaCombustibleCommand, CargaCombustibleDto>
+internal sealed class CreateCargaCombustibleCommandHandler : ICommandHandler<CreateCargaCombustibleCommand, CargaCombustibleDto>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;

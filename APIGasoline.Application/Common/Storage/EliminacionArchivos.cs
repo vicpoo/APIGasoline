@@ -10,7 +10,7 @@ namespace APIGasoline.Application.Common.Storage;
 /// el handler lo guarda junto con el cambio (todo o nada). El worker lo borra después del commit y, si
 /// MinIO falla, lo reintenta con espera creciente. Antes de borrar revisa que ninguna fila lo use.
 /// </summary>
-public static class EliminacionArchivos
+internal static class EliminacionArchivos
 {
     public static async Task ProgramarAsync(
         IUnitOfWork unitOfWork,

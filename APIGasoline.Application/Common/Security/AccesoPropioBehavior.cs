@@ -8,7 +8,7 @@ namespace APIGasoline.Application.Common.Security;
 /// "lo tuyo, o lo de otros con privilegio" antes de llegar al handler. Así la regla vive en
 /// Application y los controladores solo hacen <c>_sender.Send(...)</c>.
 /// </summary>
-public sealed class AccesoPropioBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
+internal sealed class AccesoPropioBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
     where TRequest : notnull
 {
     private readonly IUsuarioActual _usuarioActual;

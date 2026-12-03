@@ -49,7 +49,7 @@ public sealed record SincronizarViajeCommand(
     public string PrivilegioParaOtros => Permisos.ViajeCorregirCerrado;
 }
 
-public sealed class SincronizarViajeCommandHandler : ICommandHandler<SincronizarViajeCommand, ViajeDto>
+internal sealed class SincronizarViajeCommandHandler : ICommandHandler<SincronizarViajeCommand, ViajeDto>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;

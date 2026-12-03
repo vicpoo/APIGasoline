@@ -10,7 +10,7 @@ namespace APIGasoline.Application.Features.Notificaciones.Queries;
 
 public sealed record GetNotificacionByIdQuery(Guid NotificacionId) : IQuery<NotificacionDto>;
 
-public sealed class GetNotificacionByIdQueryHandler : IQueryHandler<GetNotificacionByIdQuery, NotificacionDto>
+internal sealed class GetNotificacionByIdQueryHandler : IQueryHandler<GetNotificacionByIdQuery, NotificacionDto>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;

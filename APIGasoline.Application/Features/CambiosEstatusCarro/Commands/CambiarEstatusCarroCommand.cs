@@ -29,7 +29,7 @@ public sealed record CambiarEstatusCarroCommand(
     DateTime? FechaCambio,
     TipoMotivoCambio? TipoMotivo) : ICommand<CambioEstatusCarroDto>;
 
-public sealed class CambiarEstatusCarroCommandHandler : ICommandHandler<CambiarEstatusCarroCommand, CambioEstatusCarroDto>
+internal sealed class CambiarEstatusCarroCommandHandler : ICommandHandler<CambiarEstatusCarroCommand, CambioEstatusCarroDto>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;

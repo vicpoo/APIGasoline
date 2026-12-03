@@ -19,7 +19,7 @@ public sealed record CreateNotificacionCommand(
     Guid? ReferenciaId,
     string? Mensaje) : ICommand<NotificacionDto>;
 
-public sealed class CreateNotificacionCommandHandler : ICommandHandler<CreateNotificacionCommand, NotificacionDto>
+internal sealed class CreateNotificacionCommandHandler : ICommandHandler<CreateNotificacionCommand, NotificacionDto>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;

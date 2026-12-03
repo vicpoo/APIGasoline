@@ -13,7 +13,7 @@ namespace APIGasoline.Application.Features.Roles.Commands;
 /// </summary>
 public sealed record UpdateRolCommand(Guid RolId, string Nombre, string? Descripcion, bool Activo) : ICommand<RolDto>;
 
-public sealed class UpdateRolCommandHandler : ICommandHandler<UpdateRolCommand, RolDto>
+internal sealed class UpdateRolCommandHandler : ICommandHandler<UpdateRolCommand, RolDto>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;

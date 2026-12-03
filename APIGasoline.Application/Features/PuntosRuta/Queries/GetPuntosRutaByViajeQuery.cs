@@ -22,7 +22,7 @@ public sealed record GetPuntosRutaByViajeQuery(Guid ViajeId, int? Pagina = null,
     public const int TamanoMaximo = 5000;
 }
 
-public sealed class GetPuntosRutaByViajeQueryHandler : IQueryHandler<GetPuntosRutaByViajeQuery, PaginaDe<PuntoRutaDto>>
+internal sealed class GetPuntosRutaByViajeQueryHandler : IQueryHandler<GetPuntosRutaByViajeQuery, PaginaDe<PuntoRutaDto>>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;
@@ -54,7 +54,7 @@ public sealed class GetPuntosRutaByViajeQueryHandler : IQueryHandler<GetPuntosRu
 /// <summary>Todos los puntos del viaje (para exportar la ruta a GPX). Mismo acceso que el listado.</summary>
 public sealed record GetRutaCompletaViajeQuery(Guid ViajeId) : IQuery<IReadOnlyList<PuntoRutaDto>>;
 
-public sealed class GetRutaCompletaViajeQueryHandler : IQueryHandler<GetRutaCompletaViajeQuery, IReadOnlyList<PuntoRutaDto>>
+internal sealed class GetRutaCompletaViajeQueryHandler : IQueryHandler<GetRutaCompletaViajeQuery, IReadOnlyList<PuntoRutaDto>>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;

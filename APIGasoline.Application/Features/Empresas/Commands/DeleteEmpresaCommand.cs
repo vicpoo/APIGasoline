@@ -13,7 +13,7 @@ namespace APIGasoline.Application.Features.Empresas.Commands;
 /// </summary>
 public sealed record DeleteEmpresaCommand(Guid EmpresaId) : ICommand;
 
-public sealed class DeleteEmpresaCommandHandler : ICommandHandler<DeleteEmpresaCommand>
+internal sealed class DeleteEmpresaCommandHandler : ICommandHandler<DeleteEmpresaCommand>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IUsuarioActual _usuarioActual;

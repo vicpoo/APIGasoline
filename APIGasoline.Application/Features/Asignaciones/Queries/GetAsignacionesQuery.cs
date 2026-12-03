@@ -14,7 +14,7 @@ namespace APIGasoline.Application.Features.Asignaciones.Queries;
 /// </summary>
 public sealed record GetAsignacionesQuery(Guid? EmpresaId = null) : IQuery<AsignacionesDto>;
 
-public sealed class GetAsignacionesQueryHandler : IQueryHandler<GetAsignacionesQuery, AsignacionesDto>
+internal sealed class GetAsignacionesQueryHandler : IQueryHandler<GetAsignacionesQuery, AsignacionesDto>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IUsuarioActual _usuarioActual;

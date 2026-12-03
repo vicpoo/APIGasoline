@@ -12,7 +12,7 @@ namespace APIGasoline.Application.Features.CargasCombustible.Queries;
 
 public sealed record GetCargaCombustibleByIdQuery(Guid CargaCombustibleId) : IQuery<CargaCombustibleDto>;
 
-public sealed class GetCargaCombustibleByIdQueryHandler : IQueryHandler<GetCargaCombustibleByIdQuery, CargaCombustibleDto>
+internal sealed class GetCargaCombustibleByIdQueryHandler : IQueryHandler<GetCargaCombustibleByIdQuery, CargaCombustibleDto>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;

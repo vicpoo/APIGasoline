@@ -15,7 +15,7 @@ namespace APIGasoline.Application.Features.CargasCombustible.Commands;
 /// <returns>Cuántas cargas se ubicaron.</returns>
 public sealed record CompletarUbicacionCargasCommand(Guid ViajeId) : ICommand<int>;
 
-public sealed class CompletarUbicacionCargasCommandHandler : ICommandHandler<CompletarUbicacionCargasCommand, int>
+internal sealed class CompletarUbicacionCargasCommandHandler : ICommandHandler<CompletarUbicacionCargasCommand, int>
 {
     public const string MotivoAuditoria = "Ubicación estimada con el punto GPS de la ruta más cercano a la hora de la carga.";
 

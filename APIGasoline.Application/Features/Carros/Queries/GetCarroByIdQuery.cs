@@ -10,7 +10,7 @@ namespace APIGasoline.Application.Features.Carros.Queries;
 
 public sealed record GetCarroByIdQuery(Guid CarroId) : IQuery<CarroDto>;
 
-public sealed class GetCarroByIdQueryHandler : IQueryHandler<GetCarroByIdQuery, CarroDto>
+internal sealed class GetCarroByIdQueryHandler : IQueryHandler<GetCarroByIdQuery, CarroDto>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;

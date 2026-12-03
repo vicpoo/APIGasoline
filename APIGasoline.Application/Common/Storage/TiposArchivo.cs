@@ -3,7 +3,7 @@
 /// <summary>
 /// Tipos de archivo permitidos por caso de uso (content type -> extensión).
 /// </summary>
-public static class TiposArchivo
+internal static class TiposArchivo
 {
     public static readonly IReadOnlyDictionary<string, string> Imagenes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
     {

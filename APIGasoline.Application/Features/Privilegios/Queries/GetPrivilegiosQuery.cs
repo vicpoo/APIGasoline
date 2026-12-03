@@ -8,7 +8,7 @@ namespace APIGasoline.Application.Features.Privilegios.Queries;
 /// <summary>Modulo opcional para filtrar (ej. carro).</summary>
 public sealed record GetPrivilegiosQuery(string? Modulo = null) : IQuery<IReadOnlyList<PrivilegioDto>>;
 
-public sealed class GetPrivilegiosQueryHandler : IQueryHandler<GetPrivilegiosQuery, IReadOnlyList<PrivilegioDto>>
+internal sealed class GetPrivilegiosQueryHandler : IQueryHandler<GetPrivilegiosQuery, IReadOnlyList<PrivilegioDto>>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;

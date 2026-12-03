@@ -15,7 +15,7 @@ namespace APIGasoline.Application.Features.RutasProcesadas.Commands;
 /// </summary>
 public sealed record ProcesarRutaViajeCommand(Guid ViajeId) : ICommand<RutaProcesadaDto>;
 
-public sealed class ProcesarRutaViajeCommandHandler : ICommandHandler<ProcesarRutaViajeCommand, RutaProcesadaDto>
+internal sealed class ProcesarRutaViajeCommandHandler : ICommandHandler<ProcesarRutaViajeCommand, RutaProcesadaDto>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;

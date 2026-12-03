@@ -8,7 +8,7 @@ namespace APIGasoline.Application.Features.RolPrivilegios.Queries;
 
 public sealed record GetRolPrivilegioByIdQuery(Guid RolPrivilegioId) : IQuery<RolPrivilegioDto>;
 
-public sealed class GetRolPrivilegioByIdQueryHandler : IQueryHandler<GetRolPrivilegioByIdQuery, RolPrivilegioDto>
+internal sealed class GetRolPrivilegioByIdQueryHandler : IQueryHandler<GetRolPrivilegioByIdQuery, RolPrivilegioDto>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;

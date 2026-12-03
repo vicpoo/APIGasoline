@@ -16,7 +16,7 @@ namespace APIGasoline.Application.Features.Viajes.Commands;
 /// </summary>
 public sealed record ReanudarViajeCommand(Guid ViajeId, DateTime? Fecha) : ICommand<ViajeDto>;
 
-public sealed class ReanudarViajeCommandHandler : ICommandHandler<ReanudarViajeCommand, ViajeDto>
+internal sealed class ReanudarViajeCommandHandler : ICommandHandler<ReanudarViajeCommand, ViajeDto>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;

@@ -8,7 +8,7 @@ namespace APIGasoline.Application.Features.Empresas.Commands;
 
 public sealed record CreateEmpresaCommand(string Nombre) : ICommand<EmpresaDto>;
 
-public sealed class CreateEmpresaCommandHandler : ICommandHandler<CreateEmpresaCommand, EmpresaDto>
+internal sealed class CreateEmpresaCommandHandler : ICommandHandler<CreateEmpresaCommand, EmpresaDto>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;

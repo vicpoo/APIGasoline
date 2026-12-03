@@ -18,7 +18,7 @@ public sealed record GetEmpleadoByIdQuery(Guid EmpleadoId) : IQuery<EmpleadoDto>
     public string PrivilegioParaOtros => Permisos.EmpleadoVer;
 }
 
-public sealed class GetEmpleadoByIdQueryHandler : IQueryHandler<GetEmpleadoByIdQuery, EmpleadoDto>
+internal sealed class GetEmpleadoByIdQueryHandler : IQueryHandler<GetEmpleadoByIdQuery, EmpleadoDto>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;

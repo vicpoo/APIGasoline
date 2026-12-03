@@ -22,7 +22,7 @@ public sealed record GetAuditoriaEventosQuery(
     DateTime? Hasta,
     int Maximo = 500) : IQuery<IReadOnlyList<AuditoriaEventoDto>>;
 
-public sealed class GetAuditoriaEventosQueryHandler : IQueryHandler<GetAuditoriaEventosQuery, IReadOnlyList<AuditoriaEventoDto>>
+internal sealed class GetAuditoriaEventosQueryHandler : IQueryHandler<GetAuditoriaEventosQuery, IReadOnlyList<AuditoriaEventoDto>>
 {
     public const int MaximoPermitido = 2000;
 

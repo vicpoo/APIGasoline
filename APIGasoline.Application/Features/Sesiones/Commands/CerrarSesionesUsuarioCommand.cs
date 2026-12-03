@@ -20,7 +20,7 @@ public sealed record CerrarSesionesUsuarioCommand(Guid UsuarioId, bool Conservar
     public string PrivilegioParaOtros => Permisos.UsuarioGestionar;
 }
 
-public sealed class CerrarSesionesUsuarioCommandHandler : ICommandHandler<CerrarSesionesUsuarioCommand, int>
+internal sealed class CerrarSesionesUsuarioCommandHandler : ICommandHandler<CerrarSesionesUsuarioCommand, int>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IUsuarioActual _usuarioActual;

@@ -10,7 +10,7 @@ namespace APIGasoline.Application.Common.Sesiones;
 /// En la BD solo se guarda su hash SHA-256: si alguien lee la tabla, no obtiene tokens utilizables.
 /// (Con 256 bits aleatorios no hace falta sal ni un hash lento como el de las contraseñas.)
 /// </summary>
-public static class TokenRefresh
+internal static class TokenRefresh
 {
     public const int BytesAleatorios = 32;
 

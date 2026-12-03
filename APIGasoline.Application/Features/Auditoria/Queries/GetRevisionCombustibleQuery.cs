@@ -14,7 +14,7 @@ namespace APIGasoline.Application.Features.Auditoria.Queries;
 /// </summary>
 public sealed record GetRevisionCombustibleQuery(Guid? EmpresaId, Guid? CarroId, DateTime Desde, DateTime Hasta) : IQuery<RevisionCombustibleDto>;
 
-public sealed class GetRevisionCombustibleQueryHandler : IQueryHandler<GetRevisionCombustibleQuery, RevisionCombustibleDto>
+internal sealed class GetRevisionCombustibleQueryHandler : IQueryHandler<GetRevisionCombustibleQuery, RevisionCombustibleDto>
 {
     /// <summary>Para que la consulta no recorra años de datos en una sola llamada.</summary>
     public static readonly TimeSpan PeriodoMaximo = TimeSpan.FromDays(366);

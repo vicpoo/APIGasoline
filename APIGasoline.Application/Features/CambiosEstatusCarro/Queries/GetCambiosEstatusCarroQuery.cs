@@ -19,7 +19,7 @@ public sealed record GetCambiosEstatusCarroQuery(
     int? Pagina = null,
     int? TamanoPagina = null) : IQuery<PaginaDe<CambioEstatusCarroDto>>;
 
-public sealed class GetCambiosEstatusCarroQueryHandler : IQueryHandler<GetCambiosEstatusCarroQuery, PaginaDe<CambioEstatusCarroDto>>
+internal sealed class GetCambiosEstatusCarroQueryHandler : IQueryHandler<GetCambiosEstatusCarroQuery, PaginaDe<CambioEstatusCarroDto>>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;

@@ -6,7 +6,7 @@
 /// La versión es un Guid nuevo en cada subida: así se puede borrar el archivo anterior
 /// sin afectar al nuevo y no hay problemas de caché.
 /// </summary>
-public static class LlavesArchivo
+internal static class LlavesArchivo
 {
     public static string FotoVehiculo(Guid empresaId, Guid carroId, string extension, Guid version)
         => $"empresa/{empresaId}/carro/{carroId}/foto/vehiculo-{version:N}{extension}";

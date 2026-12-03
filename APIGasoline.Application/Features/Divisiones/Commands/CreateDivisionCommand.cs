@@ -10,7 +10,7 @@ namespace APIGasoline.Application.Features.Divisiones.Commands;
 /// <summary>La división pertenece a una empresa; se liga a corporativos con LigarDivisionCommand.</summary>
 public sealed record CreateDivisionCommand(Guid EmpresaId, string Nombre, bool Activo) : ICommand<DivisionDto>;
 
-public sealed class CreateDivisionCommandHandler : ICommandHandler<CreateDivisionCommand, DivisionDto>
+internal sealed class CreateDivisionCommandHandler : ICommandHandler<CreateDivisionCommand, DivisionDto>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;

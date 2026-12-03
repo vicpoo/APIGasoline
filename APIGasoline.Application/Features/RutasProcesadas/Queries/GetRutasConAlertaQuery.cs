@@ -11,7 +11,7 @@ namespace APIGasoline.Application.Features.RutasProcesadas.Queries;
 /// </summary>
 public sealed record GetRutasConAlertaQuery(Guid? EmpresaId = null, int? Pagina = null, int? TamanoPagina = null) : IQuery<PaginaDe<RutaProcesadaDto>>;
 
-public sealed class GetRutasConAlertaQueryHandler : IQueryHandler<GetRutasConAlertaQuery, PaginaDe<RutaProcesadaDto>>
+internal sealed class GetRutasConAlertaQueryHandler : IQueryHandler<GetRutasConAlertaQuery, PaginaDe<RutaProcesadaDto>>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;

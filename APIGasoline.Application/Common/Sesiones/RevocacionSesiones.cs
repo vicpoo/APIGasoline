@@ -11,7 +11,7 @@ namespace APIGasoline.Application.Common.Sesiones;
 /// Nota: el JWT de acceso que ya tenga el dispositivo sigue sirviendo hasta que expire
 /// (Jwt:ExpiracionMinutos, 15 min); lo que ya no puede es renovarse.
 /// </summary>
-public static class RevocacionSesiones
+internal static class RevocacionSesiones
 {
     /// <summary>Marca como cerradas las sesiones activas del usuario. Devuelve cuántas cerró.</summary>
     public static async Task<int> RevocarDeUsuarioAsync(

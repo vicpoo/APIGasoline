@@ -11,7 +11,7 @@ namespace APIGasoline.Application.Features.Carros.Commands;
 /// </summary>
 public sealed record EliminarFotoVehiculoCommand(Guid CarroId) : ICommand;
 
-public sealed class EliminarFotoVehiculoCommandHandler : ICommandHandler<EliminarFotoVehiculoCommand>
+internal sealed class EliminarFotoVehiculoCommandHandler : ICommandHandler<EliminarFotoVehiculoCommand>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IDateTimeProvider _dateTime;

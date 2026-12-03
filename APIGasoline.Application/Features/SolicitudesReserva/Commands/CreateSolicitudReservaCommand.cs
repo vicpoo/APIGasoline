@@ -28,7 +28,7 @@ public sealed record CreateSolicitudReservaCommand(Guid EmpresaId, Guid CarroId,
     public string PrivilegioParaOtros => Permisos.SolicitudAprobar;
 }
 
-public sealed class CreateSolicitudReservaCommandHandler : ICommandHandler<CreateSolicitudReservaCommand, SolicitudReservaDto>
+internal sealed class CreateSolicitudReservaCommandHandler : ICommandHandler<CreateSolicitudReservaCommand, SolicitudReservaDto>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;

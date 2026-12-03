@@ -7,7 +7,7 @@ namespace APIGasoline.Application.Common.Storage;
 /// Reglas de negocio de los archivos: obligatorio, tamaño máximo y tipo permitido.
 /// Además revisa la "firma" (primeros bytes) para que no se acepte un archivo renombrado.
 /// </summary>
-public static class ArchivoValidator
+internal static class ArchivoValidator
 {
     public const long TamanoMaximoBytes = 5 * 1024 * 1024; // 5 MB
 
