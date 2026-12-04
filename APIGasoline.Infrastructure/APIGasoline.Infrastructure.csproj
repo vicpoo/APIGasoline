@@ -23,7 +23,7 @@
     <!-- JWT: generar (Infrastructure) y validar (API, lo recibe por referencia) -->
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.12" />
     <!-- Almacenamiento de archivos (SDK oficial de MinIO, compatible con S3) -->
-    <PackageReference Include="Minio" Version="6.0.5" />
+    <PackageReference Include="Minio" Version="7.0.0" />
     <!-- Reportes de la flota: PDF (PDFsharp-MigraDoc) y Excel (ClosedXML). Ambas con licencia MIT -->
     <PackageReference Include="PDFsharp-MigraDoc" Version="6.2.4" />
     <!-- N005: fija la dependencia transitiva (SqlClient trae 9.0.11, PDFsharp 8.0.1) en una versión
