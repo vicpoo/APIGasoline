@@ -11,7 +11,7 @@
     <!-- H-36: 12.5.0 es la última versión con licencia abierta (Apache 2.0); de la 13 en adelante es
          comercial. [12.5.0] la fija exacta para que ninguna actualización la suba por accidente. -->
     <PackageReference Include="MediatR" Version="[12.5.0]" />
-    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="11.0.0" />
   </ItemGroup>
 
   <ItemGroup>
