@@ -10,7 +10,7 @@ namespace APIGasoline.Application.Features.Auditoria.Queries;
 
 public sealed record GetRevisionAuditoriaByIdQuery(Guid RevisionAuditoriaId) : IQuery<RevisionAuditoriaDto>;
 
-public sealed class GetRevisionAuditoriaByIdQueryHandler : IQueryHandler<GetRevisionAuditoriaByIdQuery, RevisionAuditoriaDto>
+internal sealed class GetRevisionAuditoriaByIdQueryHandler : IQueryHandler<GetRevisionAuditoriaByIdQuery, RevisionAuditoriaDto>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;

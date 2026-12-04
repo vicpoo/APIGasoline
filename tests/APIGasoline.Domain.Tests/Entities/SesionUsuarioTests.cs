@@ -206,6 +206,70 @@ public class SesionUsuarioTests
         Assert.Throws<DomainException>(() => sesion.Revocar((MotivoRevocacionSesion)99, Ahora));
     }
 
+    // --- Reintento de la última rotación (H-02) ---
+
+    [Fact]
+    public void Rotar_ConTokenCifrado_LoGuardaYRevocarLoBorra()
+    {
+        var sesion = Construir();
+
+        sesion.Rotar(HashB, Ahora.AddMinutes(1), Duracion, null, null, "cifrado-b");
+
+        Assert.Equal("cifrado-b", sesion.TokenCifrado);
+
+        sesion.Revocar(MotivoRevocacionSesion.CierreSesion, Ahora.AddMinutes(2));
+
+        Assert.Null(sesion.TokenCifrado);
+    }
+
+    [Fact]
+    public void Rotar_SinTokenCifrado_BorraElDeLaRotacionAnterior()
+    {
+        var sesion = Construir();
+        sesion.Rotar(HashB, Ahora.AddMinutes(1), Duracion, null, null, "cifrado-b");
+
+        sesion.Rotar(HashC, Ahora.AddMinutes(2), Duracion, null, null);
+
+        Assert.Null(sesion.TokenCifrado);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(513)]
+    public void Rotar_TokenCifradoVacioOMuyLargo_LanzaDomainException(int largo)
+    {
+        var sesion = Construir();
+
+        Assert.Throws<DomainException>(() => sesion.Rotar(HashB, Ahora.AddMinutes(1), Duracion, null, null, new string('x', largo)));
+    }
+
+    [Fact]
+    public void PuedeRepetirRotacion_TokenAnteriorDentroDeLaGracia_EsTrue()
+    {
+        var sesion = Construir();
+        sesion.Rotar(HashB, Ahora, Duracion, null, null, "cifrado-b");
+
+        Assert.True(sesion.PuedeRepetirRotacion(HashA, Ahora.AddSeconds(10), TimeSpan.FromSeconds(30)));
+    }
+
+    [Fact]
+    public void PuedeRepetirRotacion_FueraDeLaGraciaConElVigenteRevocadaOSinCifrado_EsFalse()
+    {
+        var gracia = TimeSpan.FromSeconds(30);
+        var conCifrado = Construir();
+        conCifrado.Rotar(HashB, Ahora, Duracion, null, null, "cifrado-b");
+        var sinCifrado = Construir();
+        sinCifrado.Rotar(HashB, Ahora, Duracion, null, null);
+        var revocada = Construir();
+        revocada.Rotar(HashB, Ahora, Duracion, null, null, "cifrado-b");
+        revocada.Revocar(MotivoRevocacionSesion.CierreSesion, Ahora.AddSeconds(1));
+
+        Assert.False(conCifrado.PuedeRepetirRotacion(HashA, Ahora.AddSeconds(31), gracia));
+        Assert.False(conCifrado.PuedeRepetirRotacion(HashB, Ahora.AddSeconds(5), gracia));
+        Assert.False(sinCifrado.PuedeRepetirRotacion(HashA, Ahora.AddSeconds(5), gracia));
+        Assert.False(revocada.PuedeRepetirRotacion(HashA, Ahora.AddSeconds(5), gracia));
+    }
+
     private static SesionUsuario Construir(int usuarioId = 1, string? hash = null)
         => SesionUsuario.Iniciar(
             Id(usuarioId), Id(2), hash ?? HashA, PlataformaDispositivo.Android, "Moto G84", "192.168.1.10", "Agente",

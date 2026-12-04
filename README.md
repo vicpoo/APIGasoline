@@ -148,11 +148,11 @@ Todo caso de uso en `APIGasoline.Application/Features/<Modulo>/` es un **Command
 ```csharp
 // Features/Carros/Commands/DeleteCarroCommand.cs
 public sealed record DeleteCarroCommand(Guid CarroId) : ICommand;                 // sin resultado
-public sealed class DeleteCarroCommandHandler : ICommandHandler<DeleteCarroCommand> { ... }
+internal sealed class DeleteCarroCommandHandler : ICommandHandler<DeleteCarroCommand> { ... }
 
 // Features/Carros/Queries/GetCarroByIdQuery.cs
 public sealed record GetCarroByIdQuery(Guid CarroId) : IQuery<CarroDto>;
-public sealed class GetCarroByIdQueryHandler : IQueryHandler<GetCarroByIdQuery, CarroDto> { ... }
+internal sealed class GetCarroByIdQueryHandler : IQueryHandler<GetCarroByIdQuery, CarroDto> { ... }
 ```
 
 `tests/APIGasoline.Architecture.Tests` hace cumplir las reglas (no necesita Docker):
@@ -165,6 +165,8 @@ public sealed class GetCarroByIdQueryHandler : IQueryHandler<GetCarroByIdQuery, 
 | Una Query no guarda, no abre transacciones, no publica eventos, no sube ni borra archivos y no crea Commands (se revisa el IL compilado) | `QueriesSoloLeenTests` |
 | Cada tabla tiene el filtro por empresa (o está en la lista de exentas) y el guardián sabe aislarla; nadie quita todos los filtros sin revisión | `AislamientoEmpresaTests` |
 | Los controladores solo reciben `ISender` | `ControladoresTests` |
+| Application solo expone Commands, Queries, DTOs, interfaces, excepciones y settings (más una lista explícita); los handlers son `internal sealed` | `SuperficieApplicationTests` |
+| Un handler nuevo recibe sus repositorios e `IUnidadDeTrabajo`, no `IUnitOfWork`; la lista de los que aún lo usan solo baja. Máximo 7 servicios y 6 repositorios por handler | `DependenciasUnitOfWorkTests`, `ReglasHandlersTests` |
 | Domain ← Application ← Infrastructure ← API (nadie depende hacia afuera) | `CapasTests` |
 
 ---

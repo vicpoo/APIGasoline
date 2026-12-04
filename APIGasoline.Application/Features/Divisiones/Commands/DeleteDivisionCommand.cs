@@ -6,7 +6,7 @@ namespace APIGasoline.Application.Features.Divisiones.Commands;
 
 public sealed record DeleteDivisionCommand(Guid DivisionId) : ICommand;
 
-public sealed class DeleteDivisionCommandHandler : ICommandHandler<DeleteDivisionCommand>
+internal sealed class DeleteDivisionCommandHandler : ICommandHandler<DeleteDivisionCommand>
 {
     private readonly IUnitOfWork _unitOfWork;
 

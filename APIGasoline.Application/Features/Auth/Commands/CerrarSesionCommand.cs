@@ -13,7 +13,7 @@ namespace APIGasoline.Application.Features.Auth.Commands;
 /// </summary>
 public sealed record CerrarSesionCommand(string RefreshToken) : ICommand;
 
-public sealed class CerrarSesionCommandHandler : ICommandHandler<CerrarSesionCommand>
+internal sealed class CerrarSesionCommandHandler : ICommandHandler<CerrarSesionCommand>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IDateTimeProvider _dateTime;
@@ -36,7 +36,7 @@ public sealed class CerrarSesionCommandHandler : ICommandHandler<CerrarSesionCom
             return;
 
         // Un token ya reemplazado también cierra la sesión: quien lo manda quiere salir
-        sesion.Revocar(MotivoRevocacionSesion.CierreSesion, _dateTime.Now);
+        sesion.Revocar(MotivoRevocacionSesion.CierreSesion, _dateTime.UtcNow);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
     }
 }

@@ -49,6 +49,12 @@ public class PaginacionYPeriodoTests
         Assert.Equal(Ahora.AddMonths(-1), desde);
     }
 
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public void Periodo_SinDesde_SeMarcaComoPorDefecto(bool conDesde, bool esperado)
+        => Assert.Equal(esperado, PeriodoReporte.UsaPeriodoPorDefecto(conDesde ? Ahora.AddDays(-3) : null));
+
     [Fact]
     public void Periodo_SoloDesde_LlegaHastaAhora()
         => Assert.Equal(Ahora, PeriodoReporte.Resolver(Ahora.AddDays(-10), null, Ahora).Hasta);

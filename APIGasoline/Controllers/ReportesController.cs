@@ -15,13 +15,14 @@ namespace APIGasoline.Controllers;
 ///
 /// Filtros (todos opcionales):
 ///   ?carroId=   un solo vehículo (sin él: toda la flota)
-///   ?desde=2026-10-01&amp;hasta=2026-10-31T23:59:59   (sin fechas: todo el historial)
+///   ?desde=2026-10-01&amp;hasta=2026-10-31T23:59:59   (sin fechas: el último mes; máximo 366 días)
+///   La respuesta trae el periodo efectivo (desde, hasta) y periodoPorDefecto (H-08).
 ///   ?empresaId= solo con plataforma.multiempresa
 /// </summary>
 [ApiController]
 [Authorize]
 [Route("api/reportes")]
-public class ReportesController : ControllerBase
+public sealed class ReportesController : ControllerBase
 {
     private readonly ISender _sender;
 

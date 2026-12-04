@@ -13,7 +13,7 @@ namespace APIGasoline.Application.Features.SolicitudesReserva.Queries;
 /// </summary>
 public sealed record GetSolicitudReservaByIdQuery(Guid SolicitudReservaId) : IQuery<SolicitudReservaDetalleDto>;
 
-public sealed class GetSolicitudReservaByIdQueryHandler : IQueryHandler<GetSolicitudReservaByIdQuery, SolicitudReservaDetalleDto>
+internal sealed class GetSolicitudReservaByIdQueryHandler : IQueryHandler<GetSolicitudReservaByIdQuery, SolicitudReservaDetalleDto>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IFileStorageService _storage;
@@ -36,6 +36,6 @@ public sealed class GetSolicitudReservaByIdQueryHandler : IQueryHandler<GetSolic
         await _usuarioActual.ValidarPropioOPrivilegioAsync(
             solicitud.EmpleadoSolicitanteId == _usuarioActual.EmpleadoId, Permisos.SolicitudVerTodas, cancellationToken);
 
-        return await DatosSolicitud.DetalleAsync(solicitud, _unitOfWork, _storage, cancellationToken);
+        return await DatosSolicitud.DetalleAsync(solicitud, _unitOfWork.Empleados, _unitOfWork.Carros, _storage, cancellationToken);
     }
 }

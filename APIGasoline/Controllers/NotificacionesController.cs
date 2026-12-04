@@ -13,7 +13,7 @@ namespace APIGasoline.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-public class NotificacionesController : ControllerBase
+public sealed class NotificacionesController : ControllerBase
 {
     private readonly ISender _sender;
 

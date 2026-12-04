@@ -6,7 +6,7 @@ using APIGasoline.Domain.Outbox;
 namespace APIGasoline.Application.Common.Outbox;
 
 /// <summary>Lo que se guarda en outbox_mensaje.payload para enviar el push sin volver a consultar la notificación.</summary>
-public record PushNotificacionPayload(
+internal sealed record PushNotificacionPayload(
     Guid NotificacionId,
     Guid EmpleadoDestinatarioId,
     TipoNotificacion Tipo,
@@ -14,7 +14,7 @@ public record PushNotificacionPayload(
     string Titulo,
     string Cuerpo);
 
-public static class MensajesPush
+internal static class MensajesPush
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 

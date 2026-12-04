@@ -15,7 +15,7 @@ namespace APIGasoline.Controllers;
 /// Los puntos se manejan por viaje: /api/viajes/{viajeId}/puntos-ruta
 /// </summary>
 [ApiController]
-public class PuntosRutaController : ControllerBase
+public sealed class PuntosRutaController : ControllerBase
 {
     private readonly ISender _sender;
 
@@ -63,7 +63,7 @@ public class PuntosRutaController : ControllerBase
         CancellationToken cancellationToken)
     {
         var puntos = request.Puntos
-            .Select(p => new PuntoRutaNuevoDto(p.Latitud, p.Longitud, p.TimestampCaptura!.Value, p.PrecisionMetros, p.Altitud, p.Velocidad))
+            .Select(p => new PuntoRutaNuevoDto(p.Latitud!.Value, p.Longitud!.Value, p.TimestampCaptura!.Value, p.PrecisionMetros, p.Altitud, p.Velocidad))
             .ToList();
 
         var resultado = await _sender.Send(new RegistrarLotePuntosRutaCommand(viajeId, puntos), cancellationToken);

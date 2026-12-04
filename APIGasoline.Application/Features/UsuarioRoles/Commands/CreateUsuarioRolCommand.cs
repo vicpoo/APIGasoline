@@ -11,7 +11,7 @@ namespace APIGasoline.Application.Features.UsuarioRoles.Commands;
 
 public sealed record CreateUsuarioRolCommand(Guid UsuarioId, Guid RolId) : ICommand<UsuarioRolDto>;
 
-public sealed class CreateUsuarioRolCommandHandler : ICommandHandler<CreateUsuarioRolCommand, UsuarioRolDto>
+internal sealed class CreateUsuarioRolCommandHandler : ICommandHandler<CreateUsuarioRolCommand, UsuarioRolDto>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;

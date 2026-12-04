@@ -1,33 +1,43 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿using APIGasoline.Domain.Entities;
+using System.ComponentModel.DataAnnotations;
 using APIGasoline.Domain.Enums;
 
 namespace APIGasoline.Contracts.Carros;
 
 public class CreateCarroRequest
 {
+    /// <summary>
+    /// UUID del carro generado en el teléfono (offline-first, opcional, H-06). Si se manda, reintentar con el
+    /// mismo id regresa el carro ya creado en lugar de un 409 por las placas.
+    /// </summary>
+    [GuidNoVacio]
+    public Guid? CarroId { get; set; }
+
     [GuidNoVacio]
     public Guid EmpresaId { get; set; }
 
     [Required]
-    [StringLength(80)]
+    [StringLength(Carro.MarcaMaxLength)]
     public string Marca { get; set; } = string.Empty;
 
     [Required]
-    [StringLength(80)]
+    [StringLength(Carro.ModeloMaxLength)]
     public string Modelo { get; set; } = string.Empty;
 
     public int? Anio { get; set; }
 
-    [StringLength(50)]
+    [StringLength(Carro.ColorMaxLength)]
     public string? Color { get; set; }
 
     [Required]
-    [StringLength(20)]
+    [StringLength(Carro.PlacasMaxLength)]
     public string Placas { get; set; } = string.Empty;
 
     public decimal? CapacidadTanque { get; set; }
 
-    public decimal KilometrajeActual { get; set; }
+    /// <summary>H-21: obligatorio. Antes era decimal y, si el cliente lo omitía, llegaba 0 y pasaba la validación.</summary>
+    [Required]
+    public decimal? KilometrajeActual { get; set; }
 
     public EstadoCarro Estado { get; set; } = EstadoCarro.Disponible;
 

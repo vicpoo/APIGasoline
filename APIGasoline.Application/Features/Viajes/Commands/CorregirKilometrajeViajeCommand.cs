@@ -25,7 +25,7 @@ public sealed record CorregirKilometrajeViajeCommand(
     decimal? KilometrajeFinal,
     string? Motivo) : ICommand<ViajeDto>;
 
-public sealed class CorregirKilometrajeViajeCommandHandler : ICommandHandler<CorregirKilometrajeViajeCommand, ViajeDto>
+internal sealed class CorregirKilometrajeViajeCommandHandler : ICommandHandler<CorregirKilometrajeViajeCommand, ViajeDto>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;

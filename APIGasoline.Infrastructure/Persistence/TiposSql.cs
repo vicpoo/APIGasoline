@@ -7,7 +7,7 @@ namespace APIGasoline.Infrastructure.Persistence;
 /// <summary>
 /// Tipos de columna de SQL Server que se repiten en las configuraciones de EF.
 /// </summary>
-public static class TiposSql
+internal static class TiposSql
 {
     /// <summary>
     /// Fecha y hora con precisión de segundos (igual que el timestamp de MySQL que se usaba antes).
@@ -15,8 +15,11 @@ public static class TiposSql
     /// </summary>
     public const string FechaHora = "datetime2(0)";
 
-    /// <summary>Default "ahora" con la hora local del servidor de BD (variable TZ del contenedor).</summary>
-    public const string Ahora = "SYSDATETIME()";
+    /// <summary>
+    /// Default "ahora" en UTC (H-09). No depende de la zona del contenedor de SQL Server. Cambiarlo genera un
+    /// AlterColumn por cada columna con este default en la siguiente migración.
+    /// </summary>
+    public const string Ahora = "SYSUTCDATETIME()";
 
     /// <summary>Texto largo (antes text de MySQL).</summary>
     public const string TextoLargo = "nvarchar(max)";
@@ -24,7 +27,25 @@ public static class TiposSql
     /// <summary>JSON guardado como texto; <see cref="EsJson{T}"/> agrega el CHECK ISJSON.</summary>
     public const string Json = "nvarchar(max)";
 
+    /// <summary>Nombre de la propiedad sombra (y columna "version") de concurrencia optimista (H-31).</summary>
+    public const string PropiedadVersion = "Version";
+
     internal const string AnotacionValoresEnum = "APIGasoline:ValoresEnum";
+
+    /// <summary>
+    /// H-31: columna rowversion como token de concurrencia (propiedad sombra, el dominio no la ve). Si otra
+    /// petición modificó la fila entre la lectura y el guardado, SaveChanges lanza
+    /// DbUpdateConcurrencyException y la API responde 409 MODIFICADO_POR_OTRO en lugar de pisar el cambio.
+    /// </summary>
+    public static EntityTypeBuilder<T> ConVersionDeFila<T>(this EntityTypeBuilder<T> entidad) where T : class
+    {
+        entidad.Property<byte[]>(PropiedadVersion)
+            .HasColumnName("version")
+            .IsRowVersion()
+            .IsRequired();
+
+        return entidad;
+    }
     internal const string AnotacionJson = "APIGasoline:Json";
 
     /// <summary>

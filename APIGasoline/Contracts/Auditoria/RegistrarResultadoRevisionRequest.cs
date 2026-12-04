@@ -1,4 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿using APIGasoline.Domain.Entities;
+using System.ComponentModel.DataAnnotations;
 using APIGasoline.Domain.Enums;
 
 namespace APIGasoline.Contracts.Auditoria;
@@ -10,7 +11,7 @@ public class RegistrarResultadoRevisionRequest
     public EstadoRevision? EstadoRevision { get; set; }
 
     /// <summary>Obligatorias si el resultado es conObservaciones.</summary>
-    [StringLength(1000)]
+    [StringLength(RevisionAuditoria.ObservacionesMaxLength)]
     public string? Observaciones { get; set; }
 
     /// <summary>true para concluir la revisión.</summary>

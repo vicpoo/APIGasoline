@@ -13,7 +13,7 @@ namespace APIGasoline.Application.Features.Empresas.Commands;
 /// </summary>
 public sealed record DeleteEmpresaCommand(Guid EmpresaId) : ICommand;
 
-public sealed class DeleteEmpresaCommandHandler : ICommandHandler<DeleteEmpresaCommand>
+internal sealed class DeleteEmpresaCommandHandler : ICommandHandler<DeleteEmpresaCommand>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IUsuarioActual _usuarioActual;
@@ -34,7 +34,7 @@ public sealed class DeleteEmpresaCommandHandler : ICommandHandler<DeleteEmpresaC
         empresa.Eliminar();
 
         await _unitOfWork.RevocarDeEmpresaAsync(
-            empresa.EmpresaId, MotivoRevocacionSesion.EmpresaEliminada, _dateTime.Now, _usuarioActual.UsuarioId,
+            empresa.EmpresaId, MotivoRevocacionSesion.EmpresaEliminada, _dateTime.UtcNow, _usuarioActual.UsuarioId,
             cancellationToken);
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);

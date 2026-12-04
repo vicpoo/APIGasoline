@@ -12,7 +12,7 @@ namespace APIGasoline.Controllers;
 
 [ApiController]
 [Route("api/cargas-combustible")]
-public class CargasCombustibleController : ControllerBase
+public sealed class CargasCombustibleController : ControllerBase
 {
     private readonly ISender _sender;
 
@@ -24,8 +24,10 @@ public class CargasCombustibleController : ControllerBase
     /// <summary>
     /// Lista de la más reciente a la más antigua.
     /// Filtros opcionales: ?empresaId=, ?viajeId=, ?desde=2026-10-01&amp;hasta=2026-10-31
+    /// H-25: mismo acceso que el detalle del viaje (viaje.ver_detalle o viaje.registrar). Sin viaje.ver_todos
+    /// solo se ven las cargas de los viajes propios y hay que indicar ?viajeId= (lo valida el handler).
     /// </summary>
-    [RequierePrivilegio(Permisos.ViajeVerDetalle, Permisos.AuditoriaVer)]
+    [RequierePrivilegio(Permisos.ViajeVerDetalle, Permisos.ViajeRegistrar, Permisos.AuditoriaVer)]
     [HttpGet]
     public async Task<ActionResult<IReadOnlyList<CargaCombustibleDto>>> GetAll(
         [FromQuery] Guid? empresaId,
@@ -40,7 +42,7 @@ public class CargasCombustibleController : ControllerBase
         return this.OkPaginado(cargas);
     }
 
-    [RequierePrivilegio(Permisos.ViajeVerDetalle, Permisos.CargaEditar, Permisos.CargaEliminar, Permisos.AuditoriaVer)]
+    [RequierePrivilegio(Permisos.ViajeVerDetalle, Permisos.ViajeRegistrar, Permisos.CargaEditar, Permisos.CargaEliminar, Permisos.AuditoriaVer)]
     [HttpGet("{cargaCombustibleId:guid}")]
     public async Task<ActionResult<CargaCombustibleDto>> GetById(Guid cargaCombustibleId, CancellationToken cancellationToken)
     {
@@ -66,7 +68,7 @@ public class CargasCombustibleController : ControllerBase
             request.Litros!.Value,
             request.Monto,
             request.FotoComprobante.ToArchivoEntrada(contenido),
-            request.FechaCarga!.Value.AHoraLocal(),
+            request.FechaCarga!.Value,
             request.UbicacionLat,
             request.UbicacionLng,
             request.CentroCostoId,
@@ -96,7 +98,7 @@ public class CargasCombustibleController : ControllerBase
             request.Litros!.Value,
             request.Monto,
             request.FotoComprobante is null || contenido is null ? null : request.FotoComprobante.ToArchivoEntrada(contenido),
-            request.FechaCarga!.Value.AHoraLocal(),
+            request.FechaCarga!.Value,
             request.UbicacionLat,
             request.UbicacionLng,
             request.Motivo,

@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace APIGasoline.Infrastructure.Persistence.Configurations;
 
-public class DivisionConfiguration : IEntityTypeConfiguration<Division>
+internal sealed class DivisionConfiguration : IEntityTypeConfiguration<Division>
 {
     public void Configure(EntityTypeBuilder<Division> builder)
     {

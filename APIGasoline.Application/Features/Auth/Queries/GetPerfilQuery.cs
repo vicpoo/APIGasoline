@@ -14,25 +14,23 @@ namespace APIGasoline.Application.Features.Auth.Queries;
 /// </summary>
 public sealed record GetPerfilQuery(Guid UsuarioId) : IQuery<PerfilUsuarioDto>;
 
-public sealed class GetPerfilQueryHandler : IQueryHandler<GetPerfilQuery, PerfilUsuarioDto>
+internal sealed class GetPerfilQueryHandler : IQueryHandler<GetPerfilQuery, PerfilUsuarioDto>
 {
-    private readonly IUnitOfWork _unitOfWork;
-    private readonly IMapper _mapper;
-    private readonly IFileStorageService _storage;
+    private readonly IUsuarioRepository _usuarios;
+    private readonly PerfilUsuarioBuilder _perfiles;
 
-    public GetPerfilQueryHandler(IUnitOfWork unitOfWork, IMapper mapper, IFileStorageService storage)
+    public GetPerfilQueryHandler(IUsuarioRepository usuarios, PerfilUsuarioBuilder perfiles)
     {
-        _unitOfWork = unitOfWork;
-        _mapper = mapper;
-        _storage = storage;
+        _usuarios = usuarios;
+        _perfiles = perfiles;
     }
 
     public async Task<PerfilUsuarioDto> Handle(GetPerfilQuery request, CancellationToken cancellationToken)
     {
-        var usuario = await _unitOfWork.Usuarios.GetByIdAsync(request.UsuarioId, cancellationToken)
+        var usuario = await _usuarios.GetByIdAsync(request.UsuarioId, cancellationToken)
             ?? throw new UnauthorizedException("El usuario del token ya no existe.");
 
-        var (perfil, _) = await PerfilUsuarioBuilder.ConstruirAsync(_unitOfWork, _mapper, _storage, usuario, cancellationToken);
+        var (perfil, _) = await _perfiles.ConstruirAsync(usuario, cancellationToken);
         return perfil;
     }
 }

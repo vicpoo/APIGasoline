@@ -20,7 +20,7 @@ public sealed record GetNotificacionesQuery(
     int? Pagina = null,
     int? TamanoPagina = null) : IQuery<PaginaDe<NotificacionDto>>;
 
-public sealed class GetNotificacionesQueryHandler : IQueryHandler<GetNotificacionesQuery, PaginaDe<NotificacionDto>>
+internal sealed class GetNotificacionesQueryHandler : IQueryHandler<GetNotificacionesQuery, PaginaDe<NotificacionDto>>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;

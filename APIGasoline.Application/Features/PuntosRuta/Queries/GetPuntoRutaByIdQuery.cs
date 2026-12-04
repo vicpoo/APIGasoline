@@ -10,7 +10,7 @@ namespace APIGasoline.Application.Features.PuntosRuta.Queries;
 
 public sealed record GetPuntoRutaByIdQuery(Guid PuntoRutaId) : IQuery<PuntoRutaDto>;
 
-public sealed class GetPuntoRutaByIdQueryHandler : IQueryHandler<GetPuntoRutaByIdQuery, PuntoRutaDto>
+internal sealed class GetPuntoRutaByIdQueryHandler : IQueryHandler<GetPuntoRutaByIdQuery, PuntoRutaDto>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;

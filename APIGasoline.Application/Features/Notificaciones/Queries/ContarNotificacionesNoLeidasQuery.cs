@@ -18,7 +18,7 @@ public sealed record ContarNotificacionesNoLeidasQuery(Guid EmpleadoDestinatario
     public string PrivilegioParaOtros => Permisos.NotificacionEnviar;
 }
 
-public sealed class ContarNotificacionesNoLeidasQueryHandler : IQueryHandler<ContarNotificacionesNoLeidasQuery, int>
+internal sealed class ContarNotificacionesNoLeidasQueryHandler : IQueryHandler<ContarNotificacionesNoLeidasQuery, int>
 {
     private readonly IUnitOfWork _unitOfWork;
 

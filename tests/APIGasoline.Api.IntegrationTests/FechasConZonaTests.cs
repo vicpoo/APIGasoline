@@ -5,9 +5,11 @@ using static APIGasoline.Api.IntegrationTests.Infraestructura.Victimas;
 namespace APIGasoline.Api.IntegrationTests;
 
 // =====================================================================================
-//  A001: fechas con zona horaria en el JSON
+//  A001 / H-09: fechas con zona horaria en el JSON
 //  La app manda la hora local del teléfono con offset ("...-06:00"), pero un teléfono con zona UTC
-//  manda "Z". Las tres formas deben guardarse como la misma hora local del servidor.
+//  manda "Z", y las versiones viejas la mandaban sin zona (hora de México). Las tres formas deben
+//  guardarse como el mismo instante en UTC. La forma sin zona supone que las pruebas corren en la hora
+//  de México (TZ del CI), como los teléfonos.
 // =====================================================================================
 
 [Collection(ColeccionApi.Nombre)]
@@ -17,7 +19,7 @@ public sealed class FechasConZonaTests(Escenario e)
 
     [Theory]
     [MemberData(nameof(Formatos))]
-    public async Task Un_punto_GPS_con_cualquier_formato_de_fecha_se_guarda_en_hora_local(string formato)
+    public async Task Un_punto_GPS_con_cualquier_formato_de_fecha_se_guarda_en_UTC(string formato)
     {
         var viajeId = await e.ViajeAsync(e.A);
         var local = DateTime.Now.AddMinutes(-30);
@@ -33,7 +35,8 @@ public sealed class FechasConZonaTests(Escenario e)
         Assert.True(respuesta.Exito, $"{formato}: {respuesta}");
 
         var guardado = await e.EnBdAsync(c => c.PuntosRuta.Where(p => p.ViajeId == viajeId).Select(p => p.TimestampCaptura).SingleAsync());
-        Assert.Equal(DateTime.SpecifyKind(local, DateTimeKind.Unspecified), DateTime.SpecifyKind(guardado, DateTimeKind.Unspecified));
+        Assert.Equal(local.ToUniversalTime(), guardado);
+        Assert.Equal(DateTimeKind.Utc, guardado.Kind);
     }
 
     private static string Formatear(DateTime local, string formato) => formato switch

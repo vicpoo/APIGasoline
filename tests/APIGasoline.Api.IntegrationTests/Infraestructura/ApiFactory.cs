@@ -39,6 +39,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("Seguridad:AdminPassword", AdminPlataformaPassword);
         builder.UseSetting("Seguridad:SembrarDemo", "false"); // el escenario lo siembra a mano
         builder.UseSetting("LimiteAuth:Habilitado", "false");
+        // Las pruebas de 401 repiten contraseñas incorrectas: la pausa por cuenta (H-15) tiene sus pruebas unitarias
+        builder.UseSetting("LimiteAuth:Cuenta:Habilitado", "false");
         builder.UseSetting("Push:Proveedor", "NoOp");
         builder.UseSetting("Minio:Endpoint", "almacenamiento.falso:9000");
         builder.UseSetting("Minio:PublicEndpoint", "almacenamiento.falso:9000");

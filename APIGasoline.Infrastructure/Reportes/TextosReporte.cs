@@ -1,4 +1,6 @@
+using APIGasoline.Domain.Common;
 using System.Globalization;
+using APIGasoline.Application.Common.Fechas;
 using APIGasoline.Application.Features.Reportes.DTOs;
 using APIGasoline.Domain.Enums;
 
@@ -14,17 +16,16 @@ internal static class TextosReporte
             ? $"Reporte del vehículo {r.Carros[0].Marca} {r.Carros[0].Modelo} ({r.Carros[0].Placas})"
             : "Reporte de la flota";
 
-    public static string Periodo(ReporteFlotaDto r) => (r.Desde, r.Hasta) switch
-    {
-        (null, null) => "Todo el historial",
-        ({ } desde, null) => $"Desde el {Fecha(desde)}",
-        (null, { } hasta) => $"Hasta el {Fecha(hasta)}",
-        ({ } desde, { } hasta) => $"Del {Fecha(desde)} al {Fecha(hasta)}",
-    };
+    /// <summary>"Del 01/10/2026 al 31/10/2026"; con el periodo por defecto lo dice (H-08).</summary>
+    public static string Periodo(ReporteFlotaDto r)
+        => $"Del {Fecha(r.Desde)} al {Fecha(r.Hasta)}" + (r.PeriodoPorDefecto ? " (último mes)" : "");
 
-    public static string Fecha(DateTime fecha) => fecha.ToString("dd/MM/yyyy", Cultura);
+    /// <summary>H-09: la BD guarda UTC; los reportes se leen en la hora de México.</summary>
+    public static DateTime Local(DateTime fechaUtc) => ZonaNegocio.DeUtcALocal(fechaUtc);
 
-    public static string FechaHora(DateTime fecha) => fecha.ToString("dd/MM/yyyy HH:mm", Cultura);
+    public static string Fecha(DateTime fechaUtc) => Local(fechaUtc).ToString("dd/MM/yyyy", Cultura);
+
+    public static string FechaHora(DateTime fechaUtc) => Local(fechaUtc).ToString("dd/MM/yyyy HH:mm", Cultura);
 
     public static string Numero(decimal valor) => valor.ToString("N2", Cultura);
 
@@ -51,7 +52,7 @@ internal static class TextosReporte
 
     /// <summary>Precio por litro de una carga (— si no tiene monto).</summary>
     public static decimal? PrecioLitro(CargaReporteDto carga)
-        => carga.Monto is { } monto && monto > 0 && carga.Litros > 0 ? Math.Round(monto / carga.Litros, 2) : null;
+        => carga.Monto is { } monto && monto > 0 && carga.Litros > 0 ? Redondeo.DosDecimales(monto / carga.Litros) : null;
 
     /// <summary>Texto del enlace a Google Maps de una carga.</summary>
     public const string VerEnMapa = "Ver en mapa";

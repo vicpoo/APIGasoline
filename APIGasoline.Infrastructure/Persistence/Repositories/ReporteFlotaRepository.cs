@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 namespace APIGasoline.Infrastructure.Persistence.Repositories;
 
 /// <summary>Consultas de solo lectura para los reportes de la flota (las sumas las hace la BD).</summary>
-public sealed class ReporteFlotaRepository : IReporteFlotaRepository
+internal sealed class ReporteFlotaRepository : IReporteFlotaRepository
 {
     private readonly AppDbContext _context;
 
@@ -93,6 +93,7 @@ public sealed class ReporteFlotaRepository : IReporteFlotaRepository
         Guid? carroId,
         DateTime? desde,
         DateTime? hasta,
+        int maxFilas,
         CancellationToken cancellationToken = default)
     {
         var cargas = _context.CargasCombustible.AsNoTracking();
@@ -128,6 +129,7 @@ public sealed class ReporteFlotaRepository : IReporteFlotaRepository
         var filas = await consulta
             .OrderBy(x => x.FechaCarga)
             .ThenBy(x => x.CargaCombustibleId)
+            .Take(maxFilas + 1)
             .ToListAsync(cancellationToken);
 
         // Los centros de costo en una segunda consulta (pocos): evita un LEFT JOIN sobre un COALESCE

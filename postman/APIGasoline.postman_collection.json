@@ -1572,7 +1572,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Código de estado 200', () => pm.response.to.have.status(200));",
-                  "pm.test('fotoVehiculo: en BD solo se guarda la llave (empresa/.../foto/...)', () => pm.expect(pm.response.json().fotoVehiculo).to.match(/^empresa\\/.*\\/foto\\//));",
+                  "pm.test('H-23: la llave interna de la foto no se expone', () => pm.expect(pm.response.json()).to.not.have.property('fotoVehiculo'));",
                   "pm.test('fotoVehiculoUrl: URL prefirmada de MinIO', () => pm.expect(pm.response.json().fotoVehiculoUrl).to.include('X-Amz-Signature'));"
                 ]
               }
@@ -2066,7 +2066,7 @@
                 "exec": [
                   "pm.test('Código de estado 201', () => pm.response.to.have.status(201));",
                   "if (pm.response.code < 300) { const j = pm.response.json(); pm.collectionVariables.set('cargaCombustibleId', j.cargaCombustibleId); console.log('cargaCombustibleId =', j.cargaCombustibleId); }",
-                  "pm.test('fotoComprobante: en BD solo se guarda la llave (empresa/.../carga/...)', () => pm.expect(pm.response.json().fotoComprobante).to.match(/^empresa\\/.*\\/carga\\//));",
+                  "pm.test('H-23: la llave interna del comprobante no se expone', () => pm.expect(pm.response.json()).to.not.have.property('fotoComprobante'));",
                   "pm.test('fotoComprobanteUrl: URL prefirmada de MinIO', () => pm.expect(pm.response.json().fotoComprobanteUrl).to.include('X-Amz-Signature'));",
                   "pm.test('Calcula el precio por litro', () => pm.expect(pm.response.json().precioPorLitro).to.eql(24));",
                   "pm.test('El comprobante ya está en el servidor', () => pm.expect(pm.response.json().fechaSubidaComprobante).to.not.be.null);",
@@ -2166,7 +2166,7 @@
                   "pm.test('Código de estado 200', () => pm.response.to.have.status(200));",
                   "pm.test('Queda marcada como corregida', () => pm.expect(pm.response.json().corregido).to.be.true);",
                   "pm.test('Litros corregidos', () => pm.expect(Number(pm.response.json().litros)).to.eql(44.8));",
-                  "pm.test('Conserva el comprobante', () => pm.expect(pm.response.json().fotoComprobante).to.match(/^empresa\\//));"
+                  "pm.test('Conserva el comprobante', () => pm.expect(pm.response.json().fotoComprobanteUrl).to.include('X-Amz-Signature'));"
                 ]
               }
             }
@@ -2659,7 +2659,7 @@
           ]
         },
         {
-          "name": "10.4 Liberar otra vez (400)",
+          "name": "10.4 Liberar otra vez (reintento: 200)",
           "request": {
             "method": "POST",
             "header": [
@@ -2695,8 +2695,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Código de estado 400', () => pm.response.to.have.status(400));",
-                  "pm.test('Respuesta con formato ProblemDetails', () => { const j = pm.response.json(); pm.expect(j).to.have.property('title'); pm.expect(j).to.have.property('detail'); });"
+                  "pm.test('Un reintento sin fecha responde 200 (H-05)', () => pm.response.to.have.status(200));",
+                  "pm.test('La reserva sigue liberada', () => pm.expect(pm.response.json().estado).to.eql('finalizada'));"
                 ]
               }
             }
@@ -3907,14 +3907,15 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Código de estado 409', () => pm.response.to.have.status(409));",
-                  "pm.test('Respuesta con formato ProblemDetails', () => { const j = pm.response.json(); pm.expect(j).to.have.property('title'); pm.expect(j).to.have.property('detail'); });"
+                  "pm.test('Respuesta con formato ProblemDetails', () => { const j = pm.response.json(); pm.expect(j).to.have.property('title'); pm.expect(j).to.have.property('detail'); });",
+                  "pm.test('Código PLACAS_DUPLICADAS con el carro que las tiene (H-06)', () => { const j = pm.response.json(); pm.expect(j.codigo).to.eql('PLACAS_DUPLICADAS'); pm.expect(j).to.have.property('carroId'); });"
                 ]
               }
             }
           ]
         },
         {
-          "name": "15.5 Kilometraje menor al actual (400)",
+          "name": "15.5 Kilometraje menor al actual se conserva (200)",
           "request": {
             "method": "PUT",
             "header": [
@@ -3943,8 +3944,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Código de estado 400', () => pm.response.to.have.status(400));",
-                  "pm.test('Respuesta con formato ProblemDetails', () => { const j = pm.response.json(); pm.expect(j).to.have.property('title'); pm.expect(j).to.have.property('detail'); });"
+                  "pm.test('Una edición con el odómetro viejo no se rechaza (H-10)', () => pm.response.to.have.status(200));",
+                  "pm.test('El kilometraje no baja', () => pm.expect(pm.response.json().kilometrajeActual).to.be.above(100));"
                 ]
               }
             }

@@ -4,8 +4,10 @@ using System.Threading.RateLimiting;
 using System.Text.Json.Serialization;
 using System.Text;
 using APIGasoline.Application;
+using APIGasoline.Application.Common.Exceptions;
 using APIGasoline.Application.Common.Interfaces;
 using APIGasoline.Application.Common.Outbox;
+using APIGasoline.Application.Common.Security;
 using APIGasoline.Application.Common.Sesiones;
 using APIGasoline.Application.Features.Auth.Commands;
 using APIGasoline.Application.Features.BaseDatos.Commands;
@@ -13,6 +15,7 @@ using APIGasoline.Authorization;
 using APIGasoline.Configuration;
 using APIGasoline.Infrastructure;
 using APIGasoline.Infrastructure.Authentication;
+using APIGasoline.Infrastructure.Mantenimiento;
 using APIGasoline.Infrastructure.Push;
 using APIGasoline.Infrastructure.Storage;
 using APIGasoline.Middleware;
@@ -38,13 +41,23 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
 var connectionStringMigraciones = builder.Configuration.GetConnectionString("Migraciones");
 
 builder.Services
-    .AddControllers()
+    .AddControllers(opciones =>
+    {
+        ValidacionModelo.Configurar(opciones);
+        // H-09: las fechas de formulario y query quedan en UTC (sin zona = hora de México)
+        ConfiguracionFechas.ConfigurarMvc(opciones);
+        // H-22: los errores de cada endpoint (ProblemDetails con "codigo") en OpenAPI
+        opciones.Conventions.Add(new ConvencionRespuestasError());
+    })
     .AddJsonOptions(options =>
     {
         options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase));
-        // A001: una fecha con "Z" se pasa a la hora local del servidor, igual que las que traen offset
-        options.JsonSerializerOptions.Converters.Add(new FechaHoraLocalJsonConverter());
-    });
+        // H-09: entrada a UTC; salida en UTC con X-Formato-Fecha: utc, o en hora de México sin zona (formato anterior)
+        ConfiguracionFechas.ConfigurarJson(options.JsonSerializerOptions);
+        ValidacionModelo.ConfigurarJson(options);
+    })
+    // H-19: el 400 automático (modelo inválido, JSON mal formado) con el mismo formato que los demás errores
+    .ConfigureApiBehaviorOptions(options => options.InvalidModelStateResponseFactory = ValidacionModelo.CrearRespuesta);
 
 builder.Services.AddOpenApi();
 
@@ -75,6 +88,18 @@ var limiteAuthSettings = builder.Configuration.GetSection(LimiteAuthSettings.Sec
     ?? new LimiteAuthSettings();
 limiteAuthSettings.Validar();
 
+// H-15: pausa progresiva por cuenta (además del límite por IP)
+var bloqueoCuentaSettings = builder.Configuration.GetSection(BloqueoCuentaSettings.SectionName).Get<BloqueoCuentaSettings>()
+    ?? new BloqueoCuentaSettings();
+bloqueoCuentaSettings.Validar();
+builder.Services.AddSingleton(bloqueoCuentaSettings);
+
+// H-32: retención del outbox y de las notificaciones leídas
+var retencionSettings = builder.Configuration.GetSection(RetencionSettings.SectionName).Get<RetencionSettings>()
+    ?? new RetencionSettings();
+retencionSettings.Validar();
+builder.Services.AddSingleton(retencionSettings);
+
 var minioSettings = builder.Configuration.GetSection(MinioSettings.SectionName).Get<MinioSettings>()
     ?? throw new InvalidOperationException("Falta la sección 'Minio' en la configuración.");
 
@@ -89,6 +114,10 @@ var seguridadSettings = builder.Configuration.GetSection(SeguridadSettings.Secti
 
 var baseDatosSettings = builder.Configuration.GetSection(BaseDatosSettings.SectionName).Get<BaseDatosSettings>()
     ?? new BaseDatosSettings();
+
+// H-11: fuera de Development y Pruebas no se arranca con la llave JWT de ejemplo, MinIO en "auto", AllowedHosts "*"
+// ni una contraseña de administrador que no cumpla la política
+ValidacionProduccion.Exigir(builder.Configuration, builder.Environment, minioSettings, jwtSettings.Key);
 
 builder.Services.AddInfrastructure(connectionString, jwtSettings, sesionesSettings, minioSettings, outboxSettings, pushSettings, connectionStringMigraciones);
 
@@ -146,16 +175,14 @@ builder.Services.AddRateLimiter(options =>
 
         context.HttpContext.Response.Headers.RetryAfter = segundos.ToString();
 
-        await context.HttpContext.Response.WriteAsJsonAsync(
-            new ProblemDetails
-            {
-                Status = StatusCodes.Status429TooManyRequests,
-                Title = "Demasiadas solicitudes",
-                Detail = $"Hiciste demasiados intentos. Espera {segundos} segundos e inténtalo de nuevo."
-            },
-            options: (JsonSerializerOptions?)null,
-            contentType: "application/problem+json",
-            cancellationToken: cancellationToken);
+        await RespuestaProblema.EscribirAsync(
+            context.HttpContext,
+            RespuestaProblema.Crear(
+                StatusCodes.Status429TooManyRequests,
+                "Demasiadas solicitudes",
+                $"Hiciste demasiados intentos. Espera {segundos} segundos e inténtalo de nuevo.",
+                CodigosError.DemasiadasSolicitudes),
+            cancellationToken);
     };
 });
 
@@ -180,9 +207,16 @@ if (seguridadSettings.SembrarAlIniciar)
         var sender = scope.ServiceProvider.GetRequiredService<MediatR.ISender>();
         await sender.Send(new SembrarSeguridadCommand(seguridadSettings.AdminEmail, seguridadSettings.AdminPassword));
     }
-    catch (Exception ex)
+    catch (Exception ex) when (!ValidacionProduccion.Aplica(app.Environment))
     {
         app.Logger.LogError(ex, "No se pudo sembrar la seguridad (¿la BD está arriba y con las migraciones aplicadas?).");
+    }
+    // H-17: en producción, sin catálogo de privilegios ni administrador la API no sirve; igual que con las
+    // migraciones, no arranca (el contenedor se reinicia y el error queda en el log).
+    catch (Exception ex)
+    {
+        app.Logger.LogCritical(ex, "No se pudo sembrar la seguridad: la API no arranca.");
+        throw;
     }
 }
 
@@ -208,6 +242,9 @@ if (jwtKeyGenerada)
         "Para fijarla, ponla en APIGasoline/appsettings.Local.json.");
 }
 
+// H-09: formato de salida de las fechas según X-Formato-Fecha. Va ANTES del middleware de errores: el valor
+// (AsyncLocal) fluye hacia adentro, así los 409 con fechas también lo respetan.
+app.UsarFormatoFechas();
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 
 if (app.Environment.IsDevelopment())
@@ -222,13 +259,31 @@ app.UseMiddleware<ContextoEmpresaMiddleware>(); // aislamiento entre empresas (a
 app.UseAuthorization();
 app.MapControllers();
 
-// Público: para saber que la API está arriba y qué versión corre (despliegue, monitoreo).
-// No toca la base de datos ni dice nada del entorno.
+// Público: para saber que la API está arriba, que alcanza su base de datos y qué versión corre (despliegue,
+// healthcheck de Docker, monitoreo). H-35: si la BD no responde en 3 s, 503 (el contenedor se marca "unhealthy").
+// No dice nada del entorno ni del error.
 var versionApi = typeof(Program).Assembly
     .GetCustomAttributes(typeof(System.Reflection.AssemblyInformationalVersionAttribute), false)
     .OfType<System.Reflection.AssemblyInformationalVersionAttribute>().FirstOrDefault()?.InformationalVersion.Split('+')[0]
     ?? "desconocida";
-app.MapGet("/salud", () => Results.Ok(new { estado = "ok", version = versionApi }))
+app.MapGet("/salud", async (APIGasoline.Infrastructure.Persistence.AppDbContext contexto, CancellationToken cancellationToken) =>
+    {
+        using var limite = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        limite.CancelAfter(TimeSpan.FromSeconds(3));
+
+        bool baseDatos;
+        try
+        {
+            baseDatos = await contexto.Database.CanConnectAsync(limite.Token);
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            baseDatos = false;
+        }
+
+        var cuerpo = new { estado = baseDatos ? "ok" : "degradado", version = versionApi, baseDatos = baseDatos ? "ok" : "sin conexión" };
+        return baseDatos ? Results.Ok(cuerpo) : Results.Json(cuerpo, statusCode: StatusCodes.Status503ServiceUnavailable);
+    })
     .AllowAnonymous()
     .ExcludeFromDescription();
 

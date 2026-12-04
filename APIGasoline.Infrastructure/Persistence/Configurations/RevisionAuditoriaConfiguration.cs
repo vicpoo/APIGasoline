@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace APIGasoline.Infrastructure.Persistence.Configurations;
 
-public class RevisionAuditoriaConfiguration : IEntityTypeConfiguration<RevisionAuditoria>
+internal sealed class RevisionAuditoriaConfiguration : IEntityTypeConfiguration<RevisionAuditoria>
 {
     public void Configure(EntityTypeBuilder<RevisionAuditoria> builder)
     {

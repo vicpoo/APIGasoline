@@ -3,7 +3,7 @@
 /// <summary>
 /// Sección "Jwt" de appsettings.
 /// </summary>
-public class JwtSettings
+public sealed class JwtSettings
 {
     public const string SectionName = "Jwt";
 

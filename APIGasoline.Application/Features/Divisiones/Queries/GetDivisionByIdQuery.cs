@@ -8,7 +8,7 @@ namespace APIGasoline.Application.Features.Divisiones.Queries;
 
 public sealed record GetDivisionByIdQuery(Guid DivisionId) : IQuery<DivisionDto>;
 
-public sealed class GetDivisionByIdQueryHandler : IQueryHandler<GetDivisionByIdQuery, DivisionDto>
+internal sealed class GetDivisionByIdQueryHandler : IQueryHandler<GetDivisionByIdQuery, DivisionDto>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;

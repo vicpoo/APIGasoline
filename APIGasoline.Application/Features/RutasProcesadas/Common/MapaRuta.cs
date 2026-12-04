@@ -3,7 +3,7 @@ using APIGasoline.Domain.Rutas;
 
 namespace APIGasoline.Application.Features.RutasProcesadas.Common;
 
-public static class MapaRuta
+internal static class MapaRuta
 {
     public static IReadOnlyList<CoordenadaDto> Coordenadas(string? polyline)
         => string.IsNullOrEmpty(polyline)

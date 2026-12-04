@@ -1,4 +1,5 @@
-﻿using APIGasoline.Application.Common.Interfaces;
+﻿using APIGasoline.Domain.Common;
+using APIGasoline.Application.Common.Interfaces;
 using APIGasoline.Application.Features.Auditoria.Common;
 using APIGasoline.Application.Features.Auditoria.DTOs;
 using APIGasoline.Domain.Enums;
@@ -14,9 +15,11 @@ public sealed record GetRevisionesAuditoriaQuery(
     Guid? ViajeId,
     Guid? CarroId,
     EstadoRevision? Estado,
-    bool? Abiertas) : IQuery<IReadOnlyList<RevisionAuditoriaDto>>;
+    bool? Abiertas,
+    int? Pagina = null,
+    int? TamanoPagina = null) : IQuery<PaginaDe<RevisionAuditoriaDto>>;
 
-public sealed class GetRevisionesAuditoriaQueryHandler : IQueryHandler<GetRevisionesAuditoriaQuery, IReadOnlyList<RevisionAuditoriaDto>>
+internal sealed class GetRevisionesAuditoriaQueryHandler : IQueryHandler<GetRevisionesAuditoriaQuery, PaginaDe<RevisionAuditoriaDto>>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;
@@ -29,11 +32,12 @@ public sealed class GetRevisionesAuditoriaQueryHandler : IQueryHandler<GetRevisi
         _usuarioActual = usuarioActual;
     }
 
-    public async Task<IReadOnlyList<RevisionAuditoriaDto>> Handle(GetRevisionesAuditoriaQuery request, CancellationToken cancellationToken)
+    public async Task<PaginaDe<RevisionAuditoriaDto>> Handle(GetRevisionesAuditoriaQuery request, CancellationToken cancellationToken)
     {
         var empresaId = await PermisosAuditoria.ResolverEmpresaAsync(_usuarioActual, request.EmpresaId, cancellationToken);
 
-        var revisiones = await _unitOfWork.RevisionesAuditoria.GetAllAsync(
+        var revisiones = await _unitOfWork.RevisionesAuditoria.GetPaginaAsync(
+            new Paginacion(request.Pagina, request.TamanoPagina),
             empresaId,
             request.ViajeId,
             request.CarroId,
@@ -41,6 +45,6 @@ public sealed class GetRevisionesAuditoriaQueryHandler : IQueryHandler<GetRevisi
             request.Abiertas,
             cancellationToken);
 
-        return _mapper.Map<IReadOnlyList<RevisionAuditoriaDto>>(revisiones);
+        return revisiones.Con(_mapper.Map<IReadOnlyList<RevisionAuditoriaDto>>(revisiones.Elementos));
     }
 }

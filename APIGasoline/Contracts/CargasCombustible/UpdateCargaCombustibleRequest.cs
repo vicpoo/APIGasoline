@@ -1,4 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿using APIGasoline.Application.Common.Auditoria;
+using System.ComponentModel.DataAnnotations;
 
 namespace APIGasoline.Contracts.CargasCombustible;
 
@@ -29,6 +30,6 @@ public class UpdateCargaCombustibleRequest
 
     /// <summary>Por qué se corrige (queda en el historial de auditoría).</summary>
     [Required]
-    [StringLength(500)]
+    [StringLength(ReglasCorreccion.MotivoMaxLength)]
     public string? Motivo { get; set; }
 }

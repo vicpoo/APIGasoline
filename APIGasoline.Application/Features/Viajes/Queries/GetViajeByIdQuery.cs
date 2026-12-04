@@ -11,7 +11,7 @@ namespace APIGasoline.Application.Features.Viajes.Queries;
 
 public sealed record GetViajeByIdQuery(Guid ViajeId) : IQuery<ViajeDto>;
 
-public sealed class GetViajeByIdQueryHandler : IQueryHandler<GetViajeByIdQuery, ViajeDto>
+internal sealed class GetViajeByIdQueryHandler : IQueryHandler<GetViajeByIdQuery, ViajeDto>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;
@@ -42,7 +42,7 @@ public sealed class GetViajeByIdQueryHandler : IQueryHandler<GetViajeByIdQuery, 
         await AccesoViaje.ValidarLecturaAsync(_usuarioActual, viaje, cancellationToken);
 
         var dto = await _mapper.Map<ViajeDto>(viaje).ConUrlsAsync(_storage, cancellationToken);
-        var conPausas = await dto.ConPausasAsync(_unitOfWork, _mapper, _dateTime.Now, cancellationToken);
+        var conPausas = await dto.ConPausasAsync(_unitOfWork.ViajePausas, _mapper, _dateTime.UtcNow, cancellationToken);
         return await conPausas.ConOperadorAsync(_unitOfWork, _storage, cancellationToken);
     }
 }

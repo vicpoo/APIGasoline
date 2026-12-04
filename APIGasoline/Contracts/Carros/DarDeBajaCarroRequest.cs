@@ -1,4 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿using APIGasoline.Domain.Entities;
+using System.ComponentModel.DataAnnotations;
 
 namespace APIGasoline.Contracts.Carros;
 
@@ -8,6 +9,6 @@ public class DarDeBajaCarroRequest
     public DateTime? FechaBaja { get; set; }
 
     [Required]
-    [StringLength(255)]
+    [StringLength(Carro.MotivoBajaMaxLength)]
     public string? Motivo { get; set; }
 }

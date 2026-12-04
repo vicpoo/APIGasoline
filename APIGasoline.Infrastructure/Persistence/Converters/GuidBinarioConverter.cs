@@ -10,7 +10,7 @@ namespace APIGasoline.Infrastructure.Persistence.Converters;
 /// uniqueidentifier empezando por los últimos 6 bytes, así que ese orden se perdería y el índice
 /// de la PK se fragmentaría. En binary(16) big-endian el orden de bytes es el orden de creación.
 /// </summary>
-public sealed class GuidBinarioConverter : ValueConverter<Guid, byte[]>
+internal sealed class GuidBinarioConverter : ValueConverter<Guid, byte[]>
 {
     public const string ColumnType = "binary(16)";
 

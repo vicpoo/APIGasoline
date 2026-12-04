@@ -9,7 +9,6 @@ namespace APIGasoline.Application.Tests.Features.PuntosRuta;
 public class ExportadorGpxTests
 {
     private static readonly XNamespace Gpx = "http://www.topografix.com/GPX/1/1";
-    private static readonly TimeZoneInfo Mexico = TimeZoneInfo.CreateCustomTimeZone("CST", TimeSpan.FromHours(-6), "CST", "CST");
 
     [Fact]
     public void Generar_PuntosDesordenados_SalenEnOrdenConHoraUtc()
@@ -20,20 +19,21 @@ public class ExportadorGpxTests
             Punto(16.7528m, -93.1152m, new DateTime(2026, 11, 4, 17, 40, 0), altitud: 530m),
         };
 
-        var doc = XDocument.Parse(Encoding.UTF8.GetString(ExportadorGpx.Generar(Id(1), puntos, Mexico)));
+        var doc = XDocument.Parse(Encoding.UTF8.GetString(ExportadorGpx.Generar(Id(1), puntos)));
         var trkpts = doc.Descendants(Gpx + "trkpt").ToList();
 
         Assert.Equal(2, trkpts.Count);
         Assert.Equal("16.7528", trkpts[0].Attribute("lat")!.Value);
         Assert.Equal("-93.1152", trkpts[0].Attribute("lon")!.Value);
-        Assert.Equal("2026-11-04T23:40:00Z", trkpts[0].Element(Gpx + "time")!.Value);
+        // H-09: la BD guarda UTC, el GPX la escribe tal cual
+        Assert.Equal("2026-11-04T17:40:00Z", trkpts[0].Element(Gpx + "time")!.Value);
         Assert.Equal("530.5", trkpts[1].Element(Gpx + "ele")!.Value);
     }
 
     [Fact]
     public void Generar_SinPuntos_EsUnGpxValidoVacio()
     {
-        var doc = XDocument.Parse(Encoding.UTF8.GetString(ExportadorGpx.Generar(Id(1), [], Mexico)));
+        var doc = XDocument.Parse(Encoding.UTF8.GetString(ExportadorGpx.Generar(Id(1), [])));
 
         Assert.Equal("1.1", doc.Root!.Attribute("version")!.Value);
         Assert.Empty(doc.Descendants(Gpx + "trkpt"));

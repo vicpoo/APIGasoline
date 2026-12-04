@@ -10,7 +10,7 @@ namespace APIGasoline.Application.Features.Notificaciones.Commands;
 
 public sealed record MarcarNotificacionLeidaCommand(Guid NotificacionId) : ICommand<NotificacionDto>;
 
-public sealed class MarcarNotificacionLeidaCommandHandler : ICommandHandler<MarcarNotificacionLeidaCommand, NotificacionDto>
+internal sealed class MarcarNotificacionLeidaCommandHandler : ICommandHandler<MarcarNotificacionLeidaCommand, NotificacionDto>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;

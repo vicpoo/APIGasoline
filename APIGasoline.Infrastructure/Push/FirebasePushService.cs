@@ -12,7 +12,7 @@ namespace APIGasoline.Infrastructure.Push;
 /// - token que ya no existe o no es válido → se reporta para desactivar el dispositivo;
 /// - error temporal (Firebase caído, cuota) y no llegó a nadie → el mensaje se reintenta.
 /// </summary>
-public sealed class FirebasePushService : IPushNotificationService, IDisposable
+internal sealed class FirebasePushService : IPushNotificationService, IDisposable
 {
     // Límite de FCM por envío multicast
     private const int MaxTokensPorEnvio = 500;

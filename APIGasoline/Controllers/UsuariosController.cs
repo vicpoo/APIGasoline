@@ -7,6 +7,7 @@ using APIGasoline.Application.Features.Usuarios.DTOs;
 using APIGasoline.Application.Features.Usuarios.Queries;
 using APIGasoline.Contracts.Auth;
 using APIGasoline.Contracts.Usuarios;
+using APIGasoline.Extensions;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using APIGasoline.Application.Common.Security;
@@ -16,7 +17,7 @@ namespace APIGasoline.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-public class UsuariosController : ControllerBase
+public sealed class UsuariosController : ControllerBase
 {
     private readonly ISender _sender;
 
@@ -27,10 +28,13 @@ public class UsuariosController : ControllerBase
 
     [RequierePrivilegio(Permisos.UsuarioVer, Permisos.UsuarioGestionar)]
     [HttpGet]
-    public async Task<ActionResult<IReadOnlyList<UsuarioDto>>> GetAll(CancellationToken cancellationToken)
+    public async Task<ActionResult<IReadOnlyList<UsuarioDto>>> GetAll(
+        [FromQuery] int? pagina,
+        [FromQuery] int? tamanoPagina,
+        CancellationToken cancellationToken)
     {
-        var usuarios = await _sender.Send(new GetUsuariosQuery(), cancellationToken);
-        return Ok(usuarios);
+        var usuarios = await _sender.Send(new GetUsuariosQuery(pagina, tamanoPagina), cancellationToken);
+        return this.OkPaginado(usuarios);
     }
 
     [RequierePrivilegio(Permisos.UsuarioVer, Permisos.UsuarioGestionar)]
@@ -109,4 +113,4 @@ public class UsuariosController : ControllerBase
         await _sender.Send(new DeleteUsuarioCommand(usuarioId), cancellationToken);
         return NoContent();
     }
-}
+}

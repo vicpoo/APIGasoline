@@ -6,7 +6,7 @@ namespace APIGasoline.Application.Common.Security;
 /// Implementación de <see cref="IContextoEmpresa"/> a partir del usuario del token.
 /// Vive lo que dura la petición (scoped).
 /// </summary>
-public sealed class ContextoEmpresa : IContextoEmpresa
+internal sealed class ContextoEmpresa : IContextoEmpresa
 {
     private enum Estado
     {

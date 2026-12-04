@@ -21,7 +21,7 @@ namespace APIGasoline.Application.Features.Asignaciones.Commands;
 /// </summary>
 public sealed record DesvincularAsignacionCommand(Guid SolicitudReservaId, string Motivo) : ICommand<SolicitudReservaDto>;
 
-public sealed class DesvincularAsignacionCommandHandler : ICommandHandler<DesvincularAsignacionCommand, SolicitudReservaDto>
+internal sealed class DesvincularAsignacionCommandHandler : ICommandHandler<DesvincularAsignacionCommand, SolicitudReservaDto>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;
@@ -65,11 +65,9 @@ public sealed class DesvincularAsignacionCommandHandler : ICommandHandler<Desvin
 
         // Un admin de plataforma puede no tener empleado: la bitácora queda a nombre del solicitante
         var responsableId = _usuarioActual.EmpleadoId ?? solicitud.EmpleadoSolicitanteId;
-        var fecha = _dateTime.Now;
+        var fecha = _dateTime.UtcNow;
 
-        await _unitOfWork.BeginTransactionAsync(cancellationToken);
-
-        try
+        await _unitOfWork.EjecutarEnTransaccionAsync(async _ =>
         {
             var cambio = await LiberacionReserva.LiberarAsync(
                 _unitOfWork,
@@ -95,15 +93,8 @@ public sealed class DesvincularAsignacionCommandHandler : ICommandHandler<Desvin
                     solicitud.SolicitudReservaId,
                     $"Se te desvinculó del carro {nombreCarro}. Motivo: {motivo}"), cancellationToken);
             }
+        }, cancellationToken);
 
-            await _unitOfWork.CommitTransactionAsync(cancellationToken);
-        }
-        catch
-        {
-            await _unitOfWork.RollbackTransactionAsync(cancellationToken);
-            throw;
-        }
-
-        return await _mapper.Map<SolicitudReservaDto>(solicitud).ConDatosAsync(_unitOfWork, _storage, cancellationToken);
+        return await _mapper.Map<SolicitudReservaDto>(solicitud).ConDatosAsync(_unitOfWork.Empleados, _unitOfWork.Carros, _storage, cancellationToken);
     }
 }

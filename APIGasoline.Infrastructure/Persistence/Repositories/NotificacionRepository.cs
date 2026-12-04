@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace APIGasoline.Infrastructure.Persistence.Repositories;
 
-public class NotificacionRepository : INotificacionRepository
+internal sealed class NotificacionRepository : INotificacionRepository
 {
     private readonly AppDbContext _context;
 

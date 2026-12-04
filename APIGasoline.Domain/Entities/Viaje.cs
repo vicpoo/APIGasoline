@@ -1,4 +1,5 @@
-﻿using APIGasoline.Domain.Enums;
+﻿using APIGasoline.Domain.Common;
+using APIGasoline.Domain.Enums;
 using APIGasoline.Domain.Exceptions;
 
 namespace APIGasoline.Domain.Entities;
@@ -8,7 +9,7 @@ public class Viaje
 {
     public const int MotivoMaxLength = 255;
     public const int FotoMaxLength = 255;
-    public const decimal KilometrajeMaximo = 99999999.99m; // decimal(10,2)
+    public const decimal KilometrajeMaximo = Kilometraje.Maximo;
 
     public Guid ViajeId { get; private set; } = Guid.CreateVersion7();
     public Guid EmpresaId { get; private set; }
@@ -115,10 +116,43 @@ public class Viaje
 
     public bool EstaEnCurso => Estado == EstadoViaje.EnCurso;
 
+    // ---------------- Reintentos (H-01, H-05) ----------------
+    // Si la respuesta se pierde (señal débil, timeout), la app vuelve a mandar EXACTAMENTE lo mismo.
+    // Estos métodos reconocen que ese cambio ya está aplicado: el handler responde 200 con el estado actual
+    // en lugar de un error. Las fechas se comparan al segundo porque la BD las guarda sin fracciones.
+
+    /// <summary>true si el viaje ya está finalizado con esta misma fecha de fin y kilometraje final.</summary>
+    public bool YaFinalizadoCon(DateTime fechaFin, decimal kilometrajeFinal)
+        => Estado == EstadoViaje.Finalizado
+           && FechaFin is { } fin && MismoSegundo(fin, fechaFin)
+           && KilometrajeFinal == kilometrajeFinal;
+
+    /// <summary>
+    /// true si el viaje ya está interrumpido con este mismo motivo y kilometraje final, y con esta fecha
+    /// de fin (si se mandó; sin fecha la API usa la hora en que llega, que cambia en cada reintento).
+    /// </summary>
+    public bool YaInterrumpidoCon(string? motivo, DateTime? fechaFin, decimal? kilometrajeFinal)
+        => Estado == EstadoViaje.Interrumpido
+           && MotivoInterrupcion == NormalizarTexto(motivo)
+           && KilometrajeFinal == kilometrajeFinal
+           && (fechaFin is null || (FechaFin is { } fin && MismoSegundo(fin, fechaFin.Value)));
+
+    /// <summary>true si <paramref name="ultimaPausa"/> es la pausa que empezó en <paramref name="fecha"/> (abierta o ya cerrada).</summary>
+    public bool EsLaMismaPausa(ViajePausa? ultimaPausa, DateTime fecha)
+        => ultimaPausa is not null
+           && ultimaPausa.ViajeId == ViajeId
+           && MismoSegundo(ultimaPausa.FechaInicio, fecha);
+
+    /// <summary>true si la última pausa ya se cerró en <paramref name="fecha"/> (la reanudación ya llegó).</summary>
+    public bool YaReanudadoCon(ViajePausa? ultimaPausa, DateTime fecha)
+        => ultimaPausa is { EstaAbierta: false, FechaFin: { } fin }
+           && ultimaPausa.ViajeId == ViajeId
+           && MismoSegundo(fin, fecha);
+
     /// <param name="pausaAbierta">Si el viaje estaba en pausa, la pausa se cierra a la hora de fin.</param>
     public void Finalizar(DateTime fechaFin, decimal? lat, decimal? lng, decimal kilometrajeFinal, ViajePausa? pausaAbierta = null)
     {
-        ValidarEnCurso("finalizar");
+        ValidarNoCerrado("finalizar");
         ValidarPausaAlTerminar(pausaAbierta, fechaFin);
         RegistrarCierre(fechaFin, lat, lng, kilometrajeFinal);
         CerrarPausaAlTerminar(pausaAbierta, fechaFin);
@@ -131,9 +165,9 @@ public class Viaje
 
     public void Interrumpir(string motivo, DateTime fechaFin, decimal? lat, decimal? lng, decimal? kilometrajeFinal, ViajePausa? pausaAbierta = null)
     {
-        ValidarEnCurso("interrumpir");
+        ValidarNoCerrado("interrumpir");
 
-        var motivoNormalizado = string.IsNullOrWhiteSpace(motivo) ? null : motivo.Trim();
+        var motivoNormalizado = NormalizarTexto(motivo);
 
         if (motivoNormalizado is null)
             throw new DomainException("El motivo es obligatorio para interrumpir un viaje.");
@@ -158,11 +192,11 @@ public class Viaje
     /// <param name="ultimaPausa">La pausa más reciente del viaje (abierta o cerrada), o null si no tiene.</param>
     public ViajePausa Pausar(ViajePausa? ultimaPausa, DateTime fecha, string? motivo, decimal? lat, decimal? lng)
     {
-        ValidarEnCurso("pausar");
         ValidarPausaPropia(ultimaPausa);
+        ValidarEnCurso("pausar");
 
         if (ultimaPausa is { EstaAbierta: true })
-            throw new DomainException("El viaje ya está en pausa.");
+            throw new ConflictoDominioException("El viaje ya está en pausa.", CodigosDominio.YaEnPausa);
 
         if (fecha < FechaInicio)
             throw new DomainException("La pausa no puede empezar antes del inicio del viaje.");
@@ -176,15 +210,16 @@ public class Viaje
     }
 
     /// <summary>Reanuda el viaje: cierra la pausa abierta.</summary>
-    public void Reanudar(ViajePausa? pausaAbierta, DateTime fecha)
+    /// <param name="ultimaPausa">La pausa más reciente del viaje; para reanudar debe estar abierta.</param>
+    public void Reanudar(ViajePausa? ultimaPausa, DateTime fecha)
     {
+        ValidarPausaPropia(ultimaPausa);
         ValidarEnCurso("reanudar");
 
-        if (pausaAbierta is not { EstaAbierta: true })
-            throw new DomainException("El viaje no está en pausa.");
+        if (ultimaPausa is not { EstaAbierta: true })
+            throw new ConflictoDominioException("El viaje no está en pausa.", CodigosDominio.NoEnPausa);
 
-        ValidarPausaPropia(pausaAbierta);
-        pausaAbierta.Cerrar(fecha);
+        ultimaPausa.Cerrar(fecha);
     }
 
     /// <summary>
@@ -311,17 +346,36 @@ public class Viaje
             throw new DomainException("La pausa no pertenece a este viaje.");
     }
 
+    /// <summary>Pausar o reanudar: 409 VIAJE_NO_EN_CURSO si el viaje ya se cerró.</summary>
     private void ValidarEnCurso(string accion)
     {
         if (!EstaEnCurso)
-            throw new DomainException($"Solo se puede {accion} un viaje en curso (estado actual: {Estado}).");
+            throw ConflictoDeEstado(accion, CodigosDominio.ViajeNoEnCurso);
     }
 
-    private static void ValidarKilometraje(decimal kilometraje, string cual)
+    /// <summary>
+    /// Finalizar o interrumpir: 409 VIAJE_YA_CERRADO si el viaje ya se cerró de otra forma (el mismo cierre
+    /// repetido lo reconocen <see cref="YaFinalizadoCon"/> y <see cref="YaInterrumpidoCon"/> antes).
+    /// </summary>
+    private void ValidarNoCerrado(string accion)
     {
-        if (kilometraje < 0 || kilometraje > KilometrajeMaximo)
-            throw new DomainException($"El kilometraje {cual} debe estar entre 0 y {KilometrajeMaximo}.");
+        if (!EstaEnCurso)
+            throw ConflictoDeEstado(accion, CodigosDominio.ViajeYaCerrado);
     }
+
+    private ConflictoDominioException ConflictoDeEstado(string accion, string codigo)
+        => new($"Solo se puede {accion} un viaje en curso (estado actual: {Estado}).",
+            codigo,
+            new Dictionary<string, object?> { ["estado"] = Estado });
+
+    /// <summary>La BD guarda las fechas sin fracciones de segundo (datetime2(0), redondeado).</summary>
+    private static bool MismoSegundo(DateTime a, DateTime b)
+        => Math.Abs((a - b).Ticks) < TimeSpan.TicksPerSecond;
+
+    private static string? NormalizarTexto(string? texto)
+        => string.IsNullOrWhiteSpace(texto) ? null : texto.Trim();
+
+    private static void ValidarKilometraje(decimal kilometraje, string cual) => Kilometraje.Validar(kilometraje, cual);
 
     private static string? NormalizarFoto(string? llave, string cual)
     {

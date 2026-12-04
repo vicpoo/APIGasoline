@@ -4,7 +4,7 @@ using AutoMapper;
 
 namespace APIGasoline.Application.Common.Mappings;
 
-public class SolicitudReservaProfile : Profile
+internal sealed class SolicitudReservaProfile : Profile
 {
     public SolicitudReservaProfile()
     {

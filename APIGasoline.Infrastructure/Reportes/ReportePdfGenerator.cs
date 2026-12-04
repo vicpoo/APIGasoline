@@ -11,7 +11,7 @@ namespace APIGasoline.Infrastructure.Reportes;
 /// Reporte en PDF con PDFsharp-MigraDoc (licencia MIT): encabezado, tarjetas de resumen, la tabla
 /// por carro y el detalle de cada carga de gasolina con su centro de costos. Colores y tipografía de la app (azul #476D9E, títulos #080D38, Poppins).
 /// </summary>
-public sealed class ReportePdfGenerator : IReportePdfGenerator
+internal sealed class ReportePdfGenerator : IReportePdfGenerator
 {
     private static readonly Color Azul = Color.FromRgb(0x47, 0x6D, 0x9E);
     private static readonly Color Marino = Color.FromRgb(0x08, 0x0D, 0x38);

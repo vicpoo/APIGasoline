@@ -195,6 +195,7 @@ Table sesion_usuario {
   empresa_id binary(16) [note: 'Empresa del empleado al iniciar sesión (NULL = usuario sin empleado). Sirve para revocar por empresa. Sin FK.']
   token_hash char(64) [not null, unique, note: 'SHA-256 (hex, 64) del refresh token vigente. El token nunca se guarda. Es token de concurrencia: si llegan dos renovaciones a la vez, solo una gana.']
   token_hash_anterior char(64) [note: 'Hash del token reemplazado en la última rotación. Si alguien lo reutiliza se revoca toda la sesión (señal de robo).']
+  token_cifrado varchar(512) [note: 'Refresh vigente cifrado con Data Protection. Solo para volver a entregarlo si la app repite la renovación con el token anterior dentro de la gracia (H-02). NULL al cerrar la sesión.']
   plataforma dispositivo_empleado_plataforma [note: 'Sistema del dispositivo.']
   nombre_dispositivo varchar(100) [note: 'Nombre que manda la app (para la lista de sesiones).']
   ip varchar(45) [note: 'IP del cliente (IPv4 o IPv6).']

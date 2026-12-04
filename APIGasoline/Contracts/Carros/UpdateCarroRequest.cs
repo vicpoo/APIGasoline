@@ -1,4 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿using APIGasoline.Domain.Entities;
+using System.ComponentModel.DataAnnotations;
 using APIGasoline.Domain.Enums;
 
 namespace APIGasoline.Contracts.Carros;
@@ -9,25 +10,27 @@ public class UpdateCarroRequest
     public Guid EmpresaId { get; set; }
 
     [Required]
-    [StringLength(80)]
+    [StringLength(Carro.MarcaMaxLength)]
     public string Marca { get; set; } = string.Empty;
 
     [Required]
-    [StringLength(80)]
+    [StringLength(Carro.ModeloMaxLength)]
     public string Modelo { get; set; } = string.Empty;
 
     public int? Anio { get; set; }
 
-    [StringLength(50)]
+    [StringLength(Carro.ColorMaxLength)]
     public string? Color { get; set; }
 
     [Required]
-    [StringLength(20)]
+    [StringLength(Carro.PlacasMaxLength)]
     public string Placas { get; set; } = string.Empty;
 
     public decimal? CapacidadTanque { get; set; }
 
-    public decimal KilometrajeActual { get; set; }
+    /// <summary>H-21: obligatorio. Antes era decimal y, si el cliente lo omitía, llegaba 0 y pasaba la validación.</summary>
+    [Required]
+    public decimal? KilometrajeActual { get; set; }
 
     /// <summary>
     /// "carro", "moto", "camioneta" o "camion". Opcional: si no se manda se conserva el actual

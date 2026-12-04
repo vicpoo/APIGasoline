@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace APIGasoline.Infrastructure.Persistence.Configurations;
 
-public class PuntoRutaConfiguration : IEntityTypeConfiguration<PuntoRuta>
+internal sealed class PuntoRutaConfiguration : IEntityTypeConfiguration<PuntoRuta>
 {
     public void Configure(EntityTypeBuilder<PuntoRuta> builder)
     {
@@ -67,13 +67,9 @@ public class PuntoRutaConfiguration : IEntityTypeConfiguration<PuntoRuta>
             .HasConstraintName("fk_punto_ruta_viaje")
             .OnDelete(DeleteBehavior.Cascade);
 
-        builder.HasIndex(p => p.EmpresaId)
-            .HasDatabaseName("ix_punto_ruta_empresa_id");
-
-        builder.HasIndex(p => new { p.EmpresaId, p.PuntoRutaId })
-            .IsUnique()
-            .HasDatabaseName("uq_punto_ruta_empresa_id_punto_ruta_id");
-
+        // H-33: es la tabla con más inserciones, así que lleva solo los índices que se usan. Sin
+        // ix_punto_ruta_empresa_id (lo cubre este, que empieza por empresa_id) ni el único
+        // (empresa_id, punto_ruta_id) (ninguna tabla apunta a un punto GPS).
         builder.HasIndex(p => new { p.EmpresaId, p.ViajeId })
             .HasDatabaseName("ix_punto_ruta_empresa_id_viaje_id");
 

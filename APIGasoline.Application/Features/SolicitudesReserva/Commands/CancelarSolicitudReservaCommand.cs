@@ -15,7 +15,7 @@ namespace APIGasoline.Application.Features.SolicitudesReserva.Commands;
 /// </summary>
 public sealed record CancelarSolicitudReservaCommand(Guid SolicitudReservaId, string? Motivo) : ICommand<SolicitudReservaDto>;
 
-public sealed class CancelarSolicitudReservaCommandHandler : ICommandHandler<CancelarSolicitudReservaCommand, SolicitudReservaDto>
+internal sealed class CancelarSolicitudReservaCommandHandler : ICommandHandler<CancelarSolicitudReservaCommand, SolicitudReservaDto>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;
@@ -47,7 +47,7 @@ public sealed class CancelarSolicitudReservaCommandHandler : ICommandHandler<Can
 
         var estabaAprobada = solicitud.EstaAprobada;
 
-        var ahora = _dateTime.Now;
+        var ahora = _dateTime.UtcNow;
 
         solicitud.Cancelar(ahora, request.Motivo);
 

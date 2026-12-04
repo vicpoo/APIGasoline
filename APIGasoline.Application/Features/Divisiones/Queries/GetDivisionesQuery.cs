@@ -11,7 +11,7 @@ namespace APIGasoline.Application.Features.Divisiones.Queries;
 /// </summary>
 public sealed record GetDivisionesQuery(Guid? EmpresaId = null, Guid? CorporativoId = null) : IQuery<IReadOnlyList<DivisionDto>>;
 
-public sealed class GetDivisionesQueryHandler : IQueryHandler<GetDivisionesQuery, IReadOnlyList<DivisionDto>>
+internal sealed class GetDivisionesQueryHandler : IQueryHandler<GetDivisionesQuery, IReadOnlyList<DivisionDto>>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;

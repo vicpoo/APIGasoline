@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace APIGasoline.Infrastructure.Persistence.Configurations;
 
-public class CentroCostoConfiguration : IEntityTypeConfiguration<CentroCosto>
+internal sealed class CentroCostoConfiguration : IEntityTypeConfiguration<CentroCosto>
 {
     public void Configure(EntityTypeBuilder<CentroCosto> builder)
     {

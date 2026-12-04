@@ -1,107 +1,137 @@
-﻿using APIGasoline.Application.Features.CargasCombustible.Common;
-using APIGasoline.Application.Features.PuntosRuta.Common;
-using APIGasoline.Application.Features.Viajes.Common;
+﻿using APIGasoline.Application.Common.Exceptions;
+using APIGasoline.Application.Common.Outbox;
+using APIGasoline.Application.Features.CargasCombustible.Commands;
+using APIGasoline.Application.Features.CargasCombustible.DTOs;
+using APIGasoline.Application.Features.PuntosRuta.Commands;
+using APIGasoline.Application.Features.PuntosRuta.DTOs;
+using APIGasoline.Application.Tests.EnMemoria;
+using APIGasoline.Application.Tests.Features.Auth;
 using APIGasoline.Domain.Entities;
 
 namespace APIGasoline.Application.Tests.Escenarios;
 
 /// <summary>
-/// Escenarios de lo que registra la app móvil durante un viaje, componiendo los componentes reales
-/// (PuntoRuta, CargaCombustible, VentanaViaje, DeduplicadorPuntosRuta, ReglaCapacidadTanque)
-/// en el mismo orden que RegistrarLotePuntosRutaCommand y CargaCombustibleValidator.
+/// Escenarios de lo que registra la app móvil durante un viaje, corriendo los handlers reales
+/// (RegistrarLotePuntosRuta y CreateCargaCombustible) sobre la unidad de trabajo en memoria.
+/// H-29: antes estas pruebas armaban a mano los mismos pasos que el handler (deduplicador, ventana,
+/// capacidad del tanque); si el handler cambiaba de orden o dejaba de llamar a uno, seguían pasando.
 /// Criterios: idempotencia de los lotes GPS y aceptación de registros offline dentro de la ventana.
 /// </summary>
 public class RegistroViajeEscenariosTests
 {
-    private static readonly DateTime Inicio = new(2026, 10, 5, 8, 30, 0, DateTimeKind.Utc);
-    private static readonly DateTime Fin = new(2026, 10, 5, 12, 10, 0, DateTimeKind.Utc);
-    private static readonly DateTime Ahora = new(2026, 10, 5, 9, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime Inicio = new(2026, 10, 5, 8, 30, 0);
+    private static readonly DateTime Fin = new(2026, 10, 5, 12, 10, 0);
+    private static readonly DateTime Ahora = new(2026, 10, 5, 9, 0, 0);
+
+    private readonly UnidadDeTrabajoEnMemoria _uow = new();
+    private readonly PublicadorEnMemoria _publicador = new();
+    private readonly RelojFijo _reloj = new(Ahora);
+    private readonly Empresa _empresa = Empresa.Crear("Empresa de prueba");
+    private readonly Empleado _operador;
+    private readonly Viaje _viaje;
+
+    public RegistroViajeEscenariosTests()
+    {
+        _operador = Empleado.Crear(_empresa.EmpresaId, Id(20), "Operador de prueba");
+        var carro = Carro.Crear(_empresa.EmpresaId, "Nissan", "NP300", 2023, "Blanco", "DFG-123-A", null, 80m, 15000m, 2026);
+        _viaje = Viaje.Iniciar(_empresa.EmpresaId, carro.CarroId, null, _operador.EmpleadoId, Inicio, null, null, 15000m);
+
+        _uow.Empresas.Empresas.Add(_empresa);
+        _uow.Empleados.Empleados.Add(_operador);
+        _uow.Carros.Carros.Add(carro);
+        _uow.Viajes.Viajes.Add(_viaje);
+    }
 
     // --- Idempotencia: la app reenvía el lote después de un corte de conexión ---
 
     [Fact]
-    public void ReenvioTrasCorte_LoteConPuntosViejosYNuevos_SoloSeGuardanLosNuevos()
+    public async Task ReenvioTrasCorte_LoteConPuntosViejosYNuevos_SoloSeGuardanLosNuevos()
     {
-        var primerLote = ConstruirLote(Inicio, cantidad: 3);
-        var guardados = DeduplicadorPuntosRuta.FiltrarNuevos(primerLote, []);
+        var primero = await RegistrarPuntos(Lote(Inicio, cantidad: 3));
 
         // La respuesta no llegó al teléfono: reenvía los 3 puntos y agrega 2 más
-        var segundoLote = ConstruirLote(Inicio, cantidad: 5);
-        var nuevos = DeduplicadorPuntosRuta.FiltrarNuevos(segundoLote, guardados.Select(p => p.TimestampCaptura));
+        var segundo = await RegistrarPuntos(Lote(Inicio, cantidad: 5));
 
-        Assert.Equal(3, guardados.Count);
-        Assert.Equal(2, nuevos.Count);
-        Assert.Equal(Inicio.AddSeconds(90), nuevos[0].TimestampCaptura);
+        Assert.Equal(3, primero.Insertados);
+        Assert.Equal(2, segundo.Insertados);
+        Assert.Equal(3, segundo.Duplicados);
+        Assert.Equal(5, _uow.PuntosRuta.Puntos.Count);
     }
 
     [Fact]
-    public void ReenvioTrasCorte_MismoLoteTresVeces_LaRutaNoSeDuplica()
+    public async Task ReenvioTrasCorte_MismoLoteTresVeces_LaRutaNoSeDuplica()
     {
-        var lote = ConstruirLote(Inicio, cantidad: 4);
-        var ruta = new List<PuntoRuta>();
+        var lote = Lote(Inicio, cantidad: 4);
 
-        ruta.AddRange(DeduplicadorPuntosRuta.FiltrarNuevos(lote, ruta.Select(p => p.TimestampCaptura)));
-        ruta.AddRange(DeduplicadorPuntosRuta.FiltrarNuevos(lote, ruta.Select(p => p.TimestampCaptura)));
-        ruta.AddRange(DeduplicadorPuntosRuta.FiltrarNuevos(lote, ruta.Select(p => p.TimestampCaptura)));
+        await RegistrarPuntos(lote);
+        await RegistrarPuntos(lote);
+        await RegistrarPuntos(lote);
 
-        Assert.Equal(4, ruta.Count);
+        Assert.Equal(4, _uow.PuntosRuta.Puntos.Count);
     }
 
     // --- Puntos GPS fuera de la ventana del viaje ---
 
     [Fact]
-    public void PuntosDeUnViajeEnCurso_UnoConElRelojAdelantado_SeDetectaFueraDeLaVentana()
+    public async Task PuntosDeUnViajeEnCurso_UnoConElRelojAdelantado_SeDescartaYElOtroSeGuarda()
     {
-        var puntos = new[]
-        {
-            ConstruirPunto(Inicio.AddMinutes(10)),
-            ConstruirPunto(Ahora.AddMinutes(20)),  // el teléfono tiene el reloj 20 min adelantado
-        };
+        var resultado = await RegistrarPuntos(
+            Punto(Inicio.AddMinutes(10)),
+            Punto(Ahora.AddMinutes(20)));  // el teléfono tiene el reloj 20 min adelantado
 
-        var fueraDeVentana = puntos.Where(p => !VentanaViaje.Contiene(p.TimestampCaptura, Inicio, null, Ahora));
-
-        Assert.Single(fueraDeVentana);
+        Assert.Equal(1, resultado.Insertados);
+        Assert.Equal(1, resultado.FueraDeVentana);
     }
 
     // --- Carga registrada offline y subida después de finalizar el viaje ---
 
     [Fact]
-    public void CargaOffline_SubidaDespuesDeFinalizar_DentroDeLaVentana_SeAcepta()
+    public async Task CargaOffline_SubidaDespuesDeFinalizar_DentroDeLaVentana_SeAcepta()
     {
-        var carga = ConstruirCarga(litros: 45.30m, fecha: Fin.AddMinutes(3));
-        var ahoraAlSincronizar = Fin.AddHours(5);
+        _viaje.Finalizar(Fin, null, null, 15140m);
+        _reloj.UtcNow = Fin.AddHours(5);
 
-        var dentroDeVentana = VentanaViaje.Contiene(carga.FechaCarga, Inicio, Fin, ahoraAlSincronizar);
-        var excedeTanque = ReglaCapacidadTanque.Excede(carga.Litros, 80m);
+        var carga = await RegistrarCarga(litros: 45.30m, fecha: Fin.AddMinutes(3));
 
-        Assert.True(dentroDeVentana);
-        Assert.False(excedeTanque);
+        Assert.Equal(45.30m, carga.Litros);
+        Assert.Single(_uow.CargasCombustible.Cargas);
     }
 
     [Fact]
-    public void CargaOffline_ConFechaPosteriorAlFinMasTolerancia_SeRechaza()
+    public async Task CargaOffline_ConFechaPosteriorAlFinMasTolerancia_SeRechaza()
     {
-        var carga = ConstruirCarga(fecha: Fin.AddMinutes(6));
+        _viaje.Finalizar(Fin, null, null, 15140m);
+        _reloj.UtcNow = Fin.AddHours(5);
 
-        Assert.False(VentanaViaje.Contiene(carga.FechaCarga, Inicio, Fin, Fin.AddHours(5)));
+        await Assert.ThrowsAsync<BadRequestException>(() => RegistrarCarga(fecha: Fin.AddMinutes(6)));
+
+        Assert.Empty(_uow.CargasCombustible.Cargas);
     }
 
     [Fact]
-    public void CargaValidaEnFecha_PeroMayorAlTanque_SeRechazaPorCapacidad()
+    public async Task CargaValidaEnFecha_PeroMayorAlTanque_SeRechazaPorCapacidad()
     {
-        var carga = ConstruirCarga(litros: 95m, fecha: Inicio.AddHours(1));
+        var ex = await Assert.ThrowsAsync<BadRequestException>(() => RegistrarCarga(litros: 95m, fecha: Inicio.AddMinutes(20)));
 
-        Assert.True(VentanaViaje.Contiene(carga.FechaCarga, Inicio, Fin, Ahora));
-        Assert.True(ReglaCapacidadTanque.Excede(carga.Litros, 80m));
+        Assert.Contains("capacidad del tanque", ex.Message);
+        Assert.Empty(_uow.CargasCombustible.Cargas);
     }
+
+    private Task<LotePuntosRutaResultadoDto> RegistrarPuntos(params PuntoRutaNuevoDto[] puntos)
+        => new RegistrarLotePuntosRutaCommandHandler(_uow, _reloj, _publicador, Operador(), new EsperaInstantanea(), new OutboxSettings { Habilitado = false })
+            .Handle(new RegistrarLotePuntosRutaCommand(_viaje.ViajeId, puntos), CancellationToken.None);
+
+    private Task<CargaCombustibleDto> RegistrarCarga(decimal litros = 45.30m, DateTime? fecha = null)
+        => new CreateCargaCombustibleCommandHandler(_uow, _uow.CargasCombustible, _uow.Carros, _uow.CentrosCosto!, _uow.Viajes, MapeadorReal.Crear(), _reloj, new AlmacenamientoEnMemoria(), _publicador, Operador())
+            .Handle(new CreateCargaCombustibleCommand(_viaje.ViajeId, litros, 1087.20m, ArchivosPrueba.Jpeg(), fecha ?? Inicio, null, null),
+                CancellationToken.None);
+
+    private UsuarioActualFalso Operador()
+        => new(_operador.UsuarioId, null) { EmpleadoId = _operador.EmpleadoId, EmpresaId = _empresa.EmpresaId };
 
     // Puntos cada 30 segundos a partir de "desde"
-    private static List<PuntoRuta> ConstruirLote(DateTime desde, int cantidad)
-        => Enumerable.Range(0, cantidad).Select(i => ConstruirPunto(desde.AddSeconds(30 * i))).ToList();
+    private static PuntoRutaNuevoDto[] Lote(DateTime desde, int cantidad)
+        => Enumerable.Range(0, cantidad).Select(i => Punto(desde.AddSeconds(30 * i))).ToArray();
 
-    private static PuntoRuta ConstruirPunto(DateTime timestamp)
-        => PuntoRuta.Crear(Id(1), Id(1), 16.753056m, -93.115556m, timestamp);
-
-    private static CargaCombustible ConstruirCarga(decimal litros = 45.30m, DateTime? fecha = null)
-        => CargaCombustible.Crear(Id(1), Id(1), litros, 1087.20m, "empresa/1/viaje/1/carga/1/comprobante.jpg", fecha ?? Inicio, null, null);
+    private static PuntoRutaNuevoDto Punto(DateTime momento) => new(16.753056m, -93.115556m, momento, 5m);
 }

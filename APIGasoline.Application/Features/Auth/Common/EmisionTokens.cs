@@ -1,5 +1,7 @@
-﻿using APIGasoline.Application.Common.Interfaces;
+﻿using APIGasoline.Application.Common.Fechas;
+using APIGasoline.Application.Common.Interfaces;
 using APIGasoline.Domain.Entities;
+using APIGasoline.Domain.Enums;
 
 namespace APIGasoline.Application.Features.Auth.Common;
 
@@ -11,18 +13,27 @@ internal static class EmisionTokens
         Usuario usuario,
         Empleado? empleado,
         IReadOnlyList<string> roles,
-        Guid sesionId)
+        SesionUsuario sesion)
         => jwtTokenGenerator.Generar(new TokenUsuario(
             usuario.UsuarioId,
             usuario.Email,
             empleado?.EmpleadoId,
             empleado?.EmpresaId,
             roles,
-            sesionId));
+            sesion.SesionUsuarioId,
+            OrigenDe(sesion.Plataforma)));
 
-    /// <summary>La BD guarda hora local del servidor; la app recibe UTC.</summary>
-    public static DateTime AUtc(DateTime fechaLocal)
-        => fechaLocal.Kind == DateTimeKind.Utc
-            ? fechaLocal
-            : DateTime.SpecifyKind(fechaLocal, DateTimeKind.Local).ToUniversalTime();
+    /// <summary>
+    /// H-16: el origen de la auditoría sale de la plataforma con la que se abrió la sesión (android/ios =
+    /// móvil, web = web), no de un encabezado que el cliente cambia en cada petición.
+    /// </summary>
+    public static OrigenAuditoria? OrigenDe(PlataformaDispositivo? plataforma) => plataforma switch
+    {
+        PlataformaDispositivo.Android or PlataformaDispositivo.Ios => OrigenAuditoria.Movil,
+        PlataformaDispositivo.Web => OrigenAuditoria.Web,
+        _ => null,
+    };
+
+    /// <summary>H-09: la BD ya guarda UTC; solo asegura Kind = Utc para que el JSON lleve "Z".</summary>
+    public static DateTime AUtc(DateTime fecha) => ZonaNegocio.ComoUtc(fecha);
 }

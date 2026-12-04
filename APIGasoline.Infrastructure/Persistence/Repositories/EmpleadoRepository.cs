@@ -1,10 +1,11 @@
-﻿using APIGasoline.Domain.Entities;
+﻿using APIGasoline.Domain.Common;
+using APIGasoline.Domain.Entities;
 using APIGasoline.Domain.Interfaces;
 using Microsoft.EntityFrameworkCore;
 
 namespace APIGasoline.Infrastructure.Persistence.Repositories;
 
-public class EmpleadoRepository : IEmpleadoRepository
+internal sealed class EmpleadoRepository : IEmpleadoRepository
 {
     private readonly AppDbContext _context;
 
@@ -38,15 +39,19 @@ public class EmpleadoRepository : IEmpleadoRepository
         => _context.Empleados.FirstOrDefaultAsync(e => e.UsuarioId == usuarioId, cancellationToken);
 
     public async Task<IReadOnlyList<Empleado>> GetAllAsync(Guid? empresaId = null, CancellationToken cancellationToken = default)
+        => await Consultar(empresaId).ToListAsync(cancellationToken);
+
+    public Task<PaginaDe<Empleado>> GetPaginaAsync(Paginacion pagina, Guid? empresaId = null, CancellationToken cancellationToken = default)
+        => Consultar(empresaId).APaginaAsync(pagina, cancellationToken);
+
+    private IQueryable<Empleado> Consultar(Guid? empresaId)
     {
         var query = _context.Empleados.AsNoTracking();
 
         if (empresaId is not null)
             query = query.Where(e => e.EmpresaId == empresaId);
 
-        return await query
-            .OrderBy(e => e.EmpleadoId)
-            .ToListAsync(cancellationToken);
+        return query.OrderBy(e => e.EmpleadoId);
     }
 
     public Task<bool> ExistsAsync(Guid empleadoId, CancellationToken cancellationToken = default)

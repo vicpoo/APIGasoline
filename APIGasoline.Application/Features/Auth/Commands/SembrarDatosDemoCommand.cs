@@ -1,4 +1,5 @@
-﻿using APIGasoline.Application.Common.Interfaces;
+﻿using APIGasoline.Application.Common.Fechas;
+using APIGasoline.Application.Common.Interfaces;
 using APIGasoline.Application.Common.Security;
 using APIGasoline.Domain.Entities;
 using APIGasoline.Domain.Enums;
@@ -28,7 +29,7 @@ namespace APIGasoline.Application.Features.Auth.Commands;
 /// </summary>
 public sealed record SembrarDatosDemoCommand : ICommand;
 
-public sealed class SembrarDatosDemoCommandHandler : ICommandHandler<SembrarDatosDemoCommand>
+internal sealed class SembrarDatosDemoCommandHandler : ICommandHandler<SembrarDatosDemoCommand>
 {
     public const string PasswordDemo = "Demo#Gasolina2026";
     public const string RolAdministradorEmpresa = "Administrador de empresa";
@@ -77,20 +78,11 @@ public sealed class SembrarDatosDemoCommandHandler : ICommandHandler<SembrarDato
         // Un solo hash para todos: PBKDF2 es lento a propósito
         var passwordHash = _passwordHasher.Hash(PasswordDemo);
 
-        await _unitOfWork.BeginTransactionAsync(cancellationToken);
-
-        try
+        await _unitOfWork.EjecutarEnTransaccionAsync(async _ =>
         {
             await SembrarEmpresaAsync("A", privilegios, passwordHash, cancellationToken);
             await SembrarEmpresaAsync("B", privilegios, passwordHash, cancellationToken);
-
-            await _unitOfWork.CommitTransactionAsync(cancellationToken);
-        }
-        catch
-        {
-            await _unitOfWork.RollbackTransactionAsync(cancellationToken);
-            throw;
-        }
+        }, cancellationToken);
 
         _logger.LogInformation(
             "Datos demo: empresas A y B creadas. Usuarios admin.a@demo.local, operador.a@demo.local, admin.b@demo.local y operador.b@demo.local (contraseña {Password}).",
@@ -130,7 +122,7 @@ public sealed class SembrarDatosDemoCommandHandler : ICommandHandler<SembrarDato
             CentroCosto.Crear(empresa.EmpresaId, $"Operaciones {letra}", $"CC-{letra}-01", corporativoId: corporativo.CorporativoId, divisionId: division.DivisionId),
             cancellationToken);
 
-        var anioActual = _dateTime.Now.Year;
+        var anioActual = ZonaNegocio.Hoy(_dateTime.UtcNow).Year;
         await _unitOfWork.Carros.AddAsync(
             Carro.Crear(empresa.EmpresaId, "Nissan", "Versa", 2022, "Blanco", $"DEMO-{letra}01", null, 41m, 35000m, anioActual),
             cancellationToken);
@@ -158,7 +150,7 @@ public sealed class SembrarDatosDemoCommandHandler : ICommandHandler<SembrarDato
 
         // Sin licencia no se pueden pedir carros. La llave no existe en MinIO (la URL dará 404), es solo demo.
         if (conLicencia)
-            empleado.CambiarFotoLicencia($"empresa/{empresa.EmpresaId}/empleado/{empleado.EmpleadoId}/documento/licencia-demo.jpg", _dateTime.Now);
+            empleado.CambiarFotoLicencia($"empresa/{empresa.EmpresaId}/empleado/{empleado.EmpleadoId}/documento/licencia-demo.jpg", _dateTime.UtcNow);
 
         await _unitOfWork.Empleados.AddAsync(empleado, cancellationToken);
     }

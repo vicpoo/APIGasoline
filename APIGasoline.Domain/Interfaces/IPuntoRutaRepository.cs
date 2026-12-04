@@ -14,7 +14,14 @@ public interface IPuntoRutaRepository
     Task<PaginaDe<PuntoRuta>> GetPaginaByViajeAsync(Guid viajeId, Paginacion pagina, CancellationToken cancellationToken = default);
 
     /// <summary>Timestamps ya registrados del viaje (para no duplicar al reintentar un lote).</summary>
-    Task<HashSet<DateTime>> GetTimestampsByViajeAsync(Guid viajeId, CancellationToken cancellationToken = default);
+    /// <summary>
+    /// Momentos de captura ya guardados del viaje entre <paramref name="desde"/> y <paramref name="hasta"/>
+    /// (incluidos). H-04: para deduplicar un lote basta con su rango, no con toda la ruta del viaje.
+    /// </summary>
+    Task<HashSet<DateTime>> GetTimestampsByViajeAsync(Guid viajeId, DateTime desde, DateTime hasta, CancellationToken cancellationToken = default);
+
+    /// <summary>Cuántos puntos tiene el viaje (H-32: queda en el evento de auditoría al borrarlo).</summary>
+    Task<int> ContarByViajeAsync(Guid viajeId, CancellationToken cancellationToken = default);
 
     Task AddRangeAsync(IEnumerable<PuntoRuta> puntos, CancellationToken cancellationToken = default);
     void Remove(PuntoRuta puntoRuta);

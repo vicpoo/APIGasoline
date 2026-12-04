@@ -4,7 +4,7 @@ using AutoMapper;
 
 namespace APIGasoline.Application.Common.Mappings;
 
-public class RutaProcesadaProfile : Profile
+internal sealed class RutaProcesadaProfile : Profile
 {
     public RutaProcesadaProfile()
     {

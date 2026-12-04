@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace APIGasoline.Infrastructure.Persistence.Configurations;
 
-public class CambioEstatusCarroConfiguration : IEntityTypeConfiguration<CambioEstatusCarro>
+internal sealed class CambioEstatusCarroConfiguration : IEntityTypeConfiguration<CambioEstatusCarro>
 {
     public void Configure(EntityTypeBuilder<CambioEstatusCarro> builder)
     {

@@ -9,7 +9,7 @@ namespace APIGasoline.Application.Features.Divisiones.Commands;
 /// <summary>La empresa de la división no cambia.</summary>
 public sealed record UpdateDivisionCommand(Guid DivisionId, string Nombre, bool Activo) : ICommand<DivisionDto>;
 
-public sealed class UpdateDivisionCommandHandler : ICommandHandler<UpdateDivisionCommand, DivisionDto>
+internal sealed class UpdateDivisionCommandHandler : ICommandHandler<UpdateDivisionCommand, DivisionDto>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;

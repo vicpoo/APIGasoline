@@ -7,7 +7,7 @@ namespace APIGasoline.Application.Common.Storage;
 /// Reglas de negocio de los archivos: obligatorio, tamaño máximo y tipo permitido.
 /// Además revisa la "firma" (primeros bytes) para que no se acepte un archivo renombrado.
 /// </summary>
-public static class ArchivoValidator
+internal static class ArchivoValidator
 {
     public const long TamanoMaximoBytes = 5 * 1024 * 1024; // 5 MB
 
@@ -40,9 +40,10 @@ public static class ArchivoValidator
 
     private static async Task<bool> FirmaCoincideAsync(Stream contenido, string contentType, CancellationToken cancellationToken)
     {
-        // Si el stream no permite regresar al inicio, no se puede revisar sin consumirlo
+        // H-30e: si el stream no permite regresar al inicio no se puede revisar sin consumirlo, y un archivo
+        // que no se pudo validar no se acepta (antes devolvía true: fallaba abierto)
         if (!contenido.CanSeek)
-            return true;
+            return false;
 
         var posicion = contenido.Position;
         var cabecera = new byte[12];

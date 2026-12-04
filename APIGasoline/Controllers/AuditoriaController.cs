@@ -3,6 +3,7 @@ using APIGasoline.Application.Features.Auditoria.DTOs;
 using APIGasoline.Application.Features.Auditoria.Queries;
 using APIGasoline.Contracts.Auditoria;
 using APIGasoline.Domain.Enums;
+using APIGasoline.Extensions;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -22,7 +23,7 @@ namespace APIGasoline.Controllers;
 [ApiController]
 [Authorize]
 [Route("api/auditoria")]
-public class AuditoriaController : ControllerBase
+public sealed class AuditoriaController : ControllerBase
 {
     private readonly ISender _sender;
 
@@ -93,10 +94,12 @@ public class AuditoriaController : ControllerBase
         [FromQuery] Guid? carroId,
         [FromQuery] EstadoRevision? estado,
         [FromQuery] bool? abiertas,
+        [FromQuery] int? pagina,
+        [FromQuery] int? tamanoPagina,
         CancellationToken cancellationToken)
     {
-        var revisiones = await _sender.Send(new GetRevisionesAuditoriaQuery(empresaId, viajeId, carroId, estado, abiertas), cancellationToken);
-        return Ok(revisiones);
+        var revisiones = await _sender.Send(new GetRevisionesAuditoriaQuery(empresaId, viajeId, carroId, estado, abiertas, pagina, tamanoPagina), cancellationToken);
+        return this.OkPaginado(revisiones);
     }
 
     [RequierePrivilegio(Permisos.AuditoriaVer)]

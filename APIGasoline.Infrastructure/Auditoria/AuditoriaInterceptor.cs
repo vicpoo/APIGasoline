@@ -14,7 +14,7 @@ namespace APIGasoline.Infrastructure.Auditoria;
 /// Los eventos se agregan al mismo SaveChanges, así que se guardan en la MISMA transacción
 /// que el cambio: no puede existir un cambio sin su evento.
 /// </summary>
-public sealed class AuditoriaInterceptor : SaveChangesInterceptor
+internal sealed class AuditoriaInterceptor : SaveChangesInterceptor
 {
     // No se auditan: el propio historial, datos técnicos y tablas de alto volumen o calculadas
     private static readonly HashSet<Type> TiposExcluidos =
@@ -36,6 +36,24 @@ public sealed class AuditoriaInterceptor : SaveChangesInterceptor
         "token_hash",
         "token_hash_anterior"
     };
+
+    /// <summary>
+    /// H-32: además de la lista, se oculta cualquier columna cuyo nombre sugiera un secreto. Así una
+    /// columna nueva (token_cifrado, api_key...) no queda en claro en la bitácora porque alguien olvidó
+    /// agregarla a la lista: falla cerrado.
+    /// </summary>
+    private static readonly string[] FragmentosSensibles = ["password", "token", "secret", "secreto", "hash", "llave", "api_key", "clave_privada"];
+
+    /// <summary>Columnas técnicas que no son datos del usuario: no se registran (H-31: version = rowversion).</summary>
+    private static readonly HashSet<string> ColumnasTecnicas = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "version"
+    };
+
+    /// <summary>true si el valor de la columna no debe quedar en claro en la bitácora.</summary>
+    public static bool EsSensible(string columna)
+        => ColumnasSensibles.Contains(columna)
+           || FragmentosSensibles.Any(f => columna.Contains(f, StringComparison.OrdinalIgnoreCase));
 
     private const string ValorOculto = "***";
 
@@ -124,7 +142,7 @@ public sealed class AuditoriaInterceptor : SaveChangesInterceptor
                 anteriores = new Dictionary<string, object?>();
                 nuevos = new Dictionary<string, object?>();
 
-                foreach (var propiedad in entrada.Properties.Where(p => p.IsModified))
+                foreach (var propiedad in entrada.Properties.Where(p => p.IsModified && !ColumnasTecnicas.Contains(NombreColumna(p))))
                 {
                     if (Equals(propiedad.OriginalValue, propiedad.CurrentValue))
                         continue;
@@ -245,8 +263,8 @@ public sealed class AuditoriaInterceptor : SaveChangesInterceptor
 
         foreach (var propiedad in entrada.Properties)
         {
-            // Las columnas calculadas por la BD no son datos del usuario
-            if (propiedad.Metadata.GetComputedColumnSql() is not null)
+            // Las columnas calculadas por la BD y las técnicas no son datos del usuario
+            if (propiedad.Metadata.GetComputedColumnSql() is not null || ColumnasTecnicas.Contains(NombreColumna(propiedad)))
                 continue;
 
             var valor = original ? propiedad.OriginalValue : propiedad.CurrentValue;
@@ -270,7 +288,7 @@ public sealed class AuditoriaInterceptor : SaveChangesInterceptor
         if (valor is null)
             return null;
 
-        if (ColumnasSensibles.Contains(columna))
+        if (EsSensible(columna))
             return ValorOculto;
 
         // Enums: se guarda el mismo texto que en la columna de la BD ("en_mantenimiento")

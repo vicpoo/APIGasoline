@@ -1,4 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿using APIGasoline.Domain.Entities;
+using System.ComponentModel.DataAnnotations;
 using APIGasoline.Domain.Enums;
 
 namespace APIGasoline.Contracts.Notificaciones;
@@ -14,6 +15,6 @@ public class CreateNotificacionRequest
     [GuidNoVacio]
     public Guid? ReferenciaId { get; set; }
 
-    [StringLength(255)]
+    [StringLength(Notificacion.MensajeMaxLength)]
     public string? Mensaje { get; set; }
 }

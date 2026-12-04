@@ -2,6 +2,7 @@
 using APIGasoline.Application.Features.UsuarioRoles.DTOs;
 using APIGasoline.Application.Features.UsuarioRoles.Queries;
 using APIGasoline.Contracts.UsuarioRoles;
+using APIGasoline.Extensions;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using APIGasoline.Application.Common.Security;
@@ -11,7 +12,7 @@ namespace APIGasoline.Controllers;
 
 [ApiController]
 [Route("api/usuario-roles")]
-public class UsuarioRolesController : ControllerBase
+public sealed class UsuarioRolesController : ControllerBase
 {
     private readonly ISender _sender;
 
@@ -28,10 +29,12 @@ public class UsuarioRolesController : ControllerBase
     public async Task<ActionResult<IReadOnlyList<UsuarioRolDto>>> GetAll(
         [FromQuery] Guid? usuarioId,
         [FromQuery] Guid? rolId,
+        [FromQuery] int? pagina,
+        [FromQuery] int? tamanoPagina,
         CancellationToken cancellationToken)
     {
-        var usuarioRoles = await _sender.Send(new GetUsuarioRolesQuery(usuarioId, rolId), cancellationToken);
-        return Ok(usuarioRoles);
+        var usuarioRoles = await _sender.Send(new GetUsuarioRolesQuery(usuarioId, rolId, pagina, tamanoPagina), cancellationToken);
+        return this.OkPaginado(usuarioRoles);
     }
 
     [RequierePrivilegio(Permisos.RolVer, Permisos.RolAsignar)]

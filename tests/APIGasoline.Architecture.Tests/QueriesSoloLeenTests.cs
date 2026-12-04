@@ -17,9 +17,8 @@ public sealed class QueriesSoloLeenTests
     private static readonly string[] EscriturasDelUnitOfWork =
     [
         nameof(IUnitOfWork.SaveChangesAsync),
-        nameof(IUnitOfWork.BeginTransactionAsync),
-        nameof(IUnitOfWork.CommitTransactionAsync),
-        nameof(IUnitOfWork.RollbackTransactionAsync),
+        nameof(IUnitOfWork.SaveChangesSalvoConcurrenciaAsync),
+        nameof(IUnitOfWork.EjecutarEnTransaccionAsync),
     ];
 
     private static readonly string[] EscriturasDelAlmacenamiento =
@@ -67,7 +66,8 @@ public sealed class QueriesSoloLeenTests
         if (miembro is not MethodBase metodo || metodo.DeclaringType is not { } tipo)
             return null;
 
-        if (tipo == typeof(IUnitOfWork) && EscriturasDelUnitOfWork.Contains(metodo.Name))
+        // H-12: guardar y transacciones están declarados en IUnidadDeTrabajo (IUnitOfWork la extiende)
+        if ((tipo == typeof(IUnitOfWork) || tipo == typeof(IUnidadDeTrabajo)) && EscriturasDelUnitOfWork.Contains(metodo.Name))
             return $"IUnitOfWork.{metodo.Name}";
 
         if (tipo == typeof(IFileStorageService) && EscriturasDelAlmacenamiento.Contains(metodo.Name))

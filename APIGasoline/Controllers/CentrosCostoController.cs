@@ -2,6 +2,7 @@
 using APIGasoline.Application.Features.CentrosCosto.DTOs;
 using APIGasoline.Application.Features.CentrosCosto.Queries;
 using APIGasoline.Contracts.CentrosCosto;
+using APIGasoline.Extensions;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using APIGasoline.Application.Common.Security;
@@ -11,7 +12,7 @@ namespace APIGasoline.Controllers;
 
 [ApiController]
 [Route("api/centros-costo")]
-public class CentrosCostoController : ControllerBase
+public sealed class CentrosCostoController : ControllerBase
 {
     private readonly ISender _sender;
 
@@ -29,10 +30,12 @@ public class CentrosCostoController : ControllerBase
         [FromQuery] Guid? empresaId,
         [FromQuery] Guid? corporativoId,
         [FromQuery] Guid? divisionId,
+        [FromQuery] int? pagina,
+        [FromQuery] int? tamanoPagina,
         CancellationToken cancellationToken)
     {
-        var centrosCosto = await _sender.Send(new GetCentrosCostoQuery(empresaId, corporativoId, divisionId), cancellationToken);
-        return Ok(centrosCosto);
+        var centrosCosto = await _sender.Send(new GetCentrosCostoQuery(empresaId, corporativoId, divisionId, pagina, tamanoPagina), cancellationToken);
+        return this.OkPaginado(centrosCosto);
     }
 
     [RequierePrivilegio(Permisos.CentroCostoVer, Permisos.ViajeRegistrar, Permisos.CargaRegistrar)]

@@ -1,4 +1,5 @@
-﻿using APIGasoline.Domain.Entities;
+﻿using APIGasoline.Domain.Common;
+using APIGasoline.Domain.Entities;
 
 namespace APIGasoline.Domain.Interfaces;
 
@@ -9,8 +10,9 @@ public interface ICambioEstatusCarroRepository
     /// <summary>Con seguimiento de cambios: para agregar la foto de evidencia.</summary>
     Task<CambioEstatusCarro?> GetByIdParaActualizarAsync(Guid cambioEstatusCarroId, CancellationToken cancellationToken = default);
 
-    /// <summary>Ordenados del más reciente al más antiguo.</summary>
-    Task<IReadOnlyList<CambioEstatusCarro>> GetAllAsync(
+    /// <summary>Una página, del más reciente al más antiguo (H-24).</summary>
+    Task<PaginaDe<CambioEstatusCarro>> GetPaginaAsync(
+        Paginacion pagina,
         Guid? empresaId = null,
         Guid? carroId = null,
         DateTime? desde = null,

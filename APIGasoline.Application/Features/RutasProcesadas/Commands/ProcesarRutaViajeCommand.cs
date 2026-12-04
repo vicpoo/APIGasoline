@@ -15,7 +15,7 @@ namespace APIGasoline.Application.Features.RutasProcesadas.Commands;
 /// </summary>
 public sealed record ProcesarRutaViajeCommand(Guid ViajeId) : ICommand<RutaProcesadaDto>;
 
-public sealed class ProcesarRutaViajeCommandHandler : ICommandHandler<ProcesarRutaViajeCommand, RutaProcesadaDto>
+internal sealed class ProcesarRutaViajeCommandHandler : ICommandHandler<ProcesarRutaViajeCommand, RutaProcesadaDto>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;
@@ -42,7 +42,7 @@ public sealed class ProcesarRutaViajeCommandHandler : ICommandHandler<ProcesarRu
         var resultado = CalculoRutaViaje.Calcular(viaje, puntos, litros);
 
         var existente = await _unitOfWork.RutasProcesadas.GetByViajeAsync(viaje.ViajeId, cancellationToken);
-        var ruta = CalculoRutaViaje.CrearOActualizar(existente, viaje.EmpresaId, viaje.ViajeId, resultado, _dateTime.Now);
+        var ruta = CalculoRutaViaje.CrearOActualizar(existente, viaje.EmpresaId, viaje.ViajeId, resultado, _dateTime.UtcNow);
 
         if (existente is null)
             await _unitOfWork.RutasProcesadas.AddAsync(ruta, cancellationToken);

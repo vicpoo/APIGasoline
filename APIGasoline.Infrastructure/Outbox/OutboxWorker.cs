@@ -9,7 +9,7 @@ namespace APIGasoline.Infrastructure.Outbox;
 /// Corre en segundo plano mientras la API está encendida. Cada vuelta crea un scope nuevo
 /// (un DbContext limpio) y le pide al ProcesadorOutbox que envíe un lote.
 /// </summary>
-public class OutboxWorker : BackgroundService
+internal sealed class OutboxWorker : BackgroundService
 {
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly OutboxSettings _settings;

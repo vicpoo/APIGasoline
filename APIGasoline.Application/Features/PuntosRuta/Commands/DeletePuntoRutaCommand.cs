@@ -6,7 +6,7 @@ namespace APIGasoline.Application.Features.PuntosRuta.Commands;
 
 public sealed record DeletePuntoRutaCommand(Guid PuntoRutaId) : ICommand;
 
-public sealed class DeletePuntoRutaCommandHandler : ICommandHandler<DeletePuntoRutaCommand>
+internal sealed class DeletePuntoRutaCommandHandler : ICommandHandler<DeletePuntoRutaCommand>
 {
     private readonly IUnitOfWork _unitOfWork;
 

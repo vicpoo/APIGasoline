@@ -11,7 +11,7 @@
 /// esas tablas: para consultar a mano hay que ejecutar antes
 /// <c>EXEC sys.sp_set_session_context N'apigasoline.ve_todas', 1;</c>
 /// </summary>
-public static class SeguridadPorFilas
+internal static class SeguridadPorFilas
 {
     /// <summary>binary(16): empresa a la que se limita la conexión.</summary>
     public const string ClaveEmpresa = "apigasoline.empresa_id";

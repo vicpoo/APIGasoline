@@ -1,4 +1,5 @@
-﻿using APIGasoline.Application.Common.Exceptions;
+﻿using APIGasoline.Application.Common.Storage;
+using APIGasoline.Application.Common.Exceptions;
 using APIGasoline.Application.Common.Interfaces;
 using APIGasoline.Domain.Interfaces;
 using APIGasoline.Application.Common.Messaging;
@@ -10,15 +11,15 @@ namespace APIGasoline.Application.Features.Carros.Commands;
 /// </summary>
 public sealed record EliminarFotoVehiculoCommand(Guid CarroId) : ICommand;
 
-public sealed class EliminarFotoVehiculoCommandHandler : ICommandHandler<EliminarFotoVehiculoCommand>
+internal sealed class EliminarFotoVehiculoCommandHandler : ICommandHandler<EliminarFotoVehiculoCommand>
 {
     private readonly IUnitOfWork _unitOfWork;
-    private readonly IFileStorageService _storage;
+    private readonly IDateTimeProvider _dateTime;
 
-    public EliminarFotoVehiculoCommandHandler(IUnitOfWork unitOfWork, IFileStorageService storage)
+    public EliminarFotoVehiculoCommandHandler(IUnitOfWork unitOfWork, IDateTimeProvider dateTime)
     {
         _unitOfWork = unitOfWork;
-        _storage = storage;
+        _dateTime = dateTime;
     }
 
     public async Task Handle(EliminarFotoVehiculoCommand request, CancellationToken cancellationToken)
@@ -32,8 +33,9 @@ public sealed class EliminarFotoVehiculoCommandHandler : ICommandHandler<Elimina
         var foto = carro.FotoVehiculo;
 
         carro.CambiarFotoVehiculo(null);
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-        await _storage.IntentarEliminarAsync(foto);
+        // H-30a: el archivo se borra después del commit, con reintentos (outbox)
+        await EliminacionArchivos.ProgramarAsync(_unitOfWork, carro.EmpresaId, carro.CarroId, foto, _dateTime.UtcNow, cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
     }
 }

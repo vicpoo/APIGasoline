@@ -1,4 +1,5 @@
-﻿using APIGasoline.Application.Features.Viajes.Commands;
+﻿using APIGasoline.Application.Common.Exceptions;
+using APIGasoline.Application.Features.Viajes.Commands;
 using APIGasoline.Application.Features.Viajes.Common;
 using APIGasoline.Application.Features.Viajes.DTOs;
 using APIGasoline.Application.Features.Viajes.Queries;
@@ -17,7 +18,7 @@ namespace APIGasoline.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-public class ViajesController : ControllerBase
+public sealed class ViajesController : ControllerBase
 {
     private readonly ISender _sender;
 
@@ -71,7 +72,7 @@ public class ViajesController : ControllerBase
             request.FechaInicio!.Value,
             request.UbicacionInicioLat,
             request.UbicacionInicioLng,
-            request.KilometrajeInicial,
+            request.KilometrajeInicial!.Value,
             request.CentroCostoId,
             request.ViajeId);
 
@@ -146,7 +147,7 @@ public class ViajesController : ControllerBase
             request.FechaInicio!.Value,
             request.UbicacionInicioLat,
             request.UbicacionInicioLng,
-            request.KilometrajeInicial,
+            request.KilometrajeInicial!.Value,
             request.Estado,
             request.FechaFin,
             request.UbicacionFinLat,
@@ -177,7 +178,7 @@ public class ViajesController : ControllerBase
     public async Task<ActionResult<ViajeDto>> SubirFotoTablero(Guid viajeId, string momento, [FromForm] SubirArchivoRequest request, CancellationToken cancellationToken)
     {
         if (!Enum.TryParse<MomentoTablero>(momento, ignoreCase: true, out var momentoTablero) || !Enum.IsDefined(momentoTablero))
-            return BadRequest(new ProblemDetails { Title = "Solicitud inválida", Detail = "El momento debe ser 'inicial' o 'final'.", Status = StatusCodes.Status400BadRequest });
+            throw new BadRequestException("El momento debe ser 'inicial' o 'final'.");
 
         await using var contenido = request.Archivo!.OpenReadStream();
 

@@ -77,6 +77,7 @@ CREATE TABLE [sesion_usuario] (
     [empresa_id] binary(16) NULL,
     [token_hash] char(64) NOT NULL,
     [token_hash_anterior] char(64) NULL,
+    [token_cifrado] varchar(512) NULL,
     [plataforma] varchar(7) NULL,
     [nombre_dispositivo] nvarchar(100) NULL,
     [ip] nvarchar(45) NULL,
@@ -509,13 +510,10 @@ CREATE INDEX [ix_privilegio_modulo] ON [privilegio] ([modulo]);
 
 CREATE UNIQUE INDEX [uq_privilegio_clave] ON [privilegio] ([clave]);
 
-CREATE INDEX [ix_punto_ruta_empresa_id] ON [punto_ruta] ([empresa_id]);
-
 CREATE INDEX [ix_punto_ruta_empresa_id_viaje_id] ON [punto_ruta] ([empresa_id], [viaje_id]);
 
 CREATE INDEX [ix_punto_ruta_viaje_id_timestamp_captura] ON [punto_ruta] ([viaje_id], [timestamp_captura]);
 
-CREATE UNIQUE INDEX [uq_punto_ruta_empresa_id_punto_ruta_id] ON [punto_ruta] ([empresa_id], [punto_ruta_id]);
 
 CREATE INDEX [ix_revision_auditoria_empresa_id] ON [revision_auditoria] ([empresa_id]);
 

@@ -49,9 +49,12 @@ public sealed record SincronizarViajeCommand(
     public string PrivilegioParaOtros => Permisos.ViajeCorregirCerrado;
 }
 
-public sealed class SincronizarViajeCommandHandler : ICommandHandler<SincronizarViajeCommand, ViajeDto>
+internal sealed class SincronizarViajeCommandHandler : ICommandHandler<SincronizarViajeCommand, ViajeDto>
 {
-    private readonly IUnitOfWork _unitOfWork;
+    private readonly IUnidadDeTrabajo _unidad;
+    private readonly IViajePausaRepository _viajePausas;
+    private readonly IViajeRepository _viajes;
+    private readonly ViajeValidator _viajeValidator;
     private readonly IMapper _mapper;
     private readonly IFileStorageService _storage;
     private readonly IPublisher _publisher;
@@ -59,14 +62,20 @@ public sealed class SincronizarViajeCommandHandler : ICommandHandler<Sincronizar
     private readonly IUsuarioActual _usuarioActual;
 
     public SincronizarViajeCommandHandler(
-        IUnitOfWork unitOfWork,
+        IUnidadDeTrabajo unidad,
+        IViajePausaRepository viajePausas,
+        IViajeRepository viajes,
+        ViajeValidator viajeValidator,
         IMapper mapper,
         IFileStorageService storage,
         IPublisher publisher,
         IDateTimeProvider dateTime,
         IUsuarioActual usuarioActual)
     {
-        _unitOfWork = unitOfWork;
+        _unidad = unidad;
+        _viajePausas = viajePausas;
+        _viajes = viajes;
+        _viajeValidator = viajeValidator;
         _mapper = mapper;
         _storage = storage;
         _publisher = publisher;
@@ -78,13 +87,10 @@ public sealed class SincronizarViajeCommandHandler : ICommandHandler<Sincronizar
     {
         // Reintento (o el viaje ya se había creado en línea): se regresa como está en el servidor
         if (request.ViajeId is { } viajeId
-            && await _unitOfWork.Viajes.GetByIdAsync(viajeId, cancellationToken) is { } existente)
+            && await _viajes.GetByIdAsync(viajeId, cancellationToken) is { } existente)
         {
             ReintentoRegistro.ValidarViaje(existente, request.EmpresaId, request.CarroId, request.EmpleadoOperadorId);
-            await AccesoViaje.ValidarOperadorAsync(_usuarioActual, existente, cancellationToken);
-
-            var dtoExistente = await _mapper.Map<ViajeDto>(existente).ConUrlsAsync(_storage, cancellationToken);
-            return await dtoExistente.ConPausasAsync(_unitOfWork, _mapper, _dateTime.Now, cancellationToken);
+            return await ExistenteAsync(existente, cancellationToken);
         }
 
         var viaje = Viaje.Iniciar(
@@ -120,20 +126,32 @@ public sealed class SincronizarViajeCommandHandler : ICommandHandler<Sincronizar
         // Pausas hechas sin conexión: el dominio valida que caigan dentro del viaje y no se encimen
         var pausas = viaje.RegistrarPausasSincronizadas(request.Pausas ?? []);
 
-        var carro = await ViajeValidator.ValidarInicioAsync(_unitOfWork, viaje, esSincronizacion: true, cancellationToken);
+        var carro = await _viajeValidator.ValidarSincronizacionAsync(viaje, cancellationToken);
 
         if (viaje.KilometrajeFinal is not null)
             carro.AvanzarKilometraje(viaje.KilometrajeFinal.Value);
 
-        await _unitOfWork.Viajes.AddAsync(viaje, cancellationToken);
-        await _unitOfWork.ViajePausas.AddRangeAsync(pausas, cancellationToken);
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        await _viajes.AddAsync(viaje, cancellationToken);
+        await _viajePausas.AddRangeAsync(pausas, cancellationToken);
+
+        // Otra petición guardó al mismo tiempo (el mismo reintento, u otro viaje en curso en el carro)
+        if (!await _unidad.SaveChangesSalvoConcurrenciaAsync(cancellationToken))
+            return await ExistenteAsync(await _viajeValidator.ResolverChoqueAlRegistrarAsync(viaje, carro, cancellationToken), cancellationToken);
 
         // Si llegó ya cerrado se procesa su ruta (y se vuelve a procesar cuando suban sus puntos)
         if (!viaje.EstaEnCurso)
             await _publisher.Publish(new RutaViajeModificadaNotification(viaje.ViajeId), cancellationToken);
 
         var dto = await _mapper.Map<ViajeDto>(viaje).ConUrlsAsync(_storage, cancellationToken);
-        return await dto.ConPausasAsync(_unitOfWork, _mapper, _dateTime.Now, cancellationToken);
+        return await dto.ConPausasAsync(_viajePausas, _mapper, _dateTime.UtcNow, cancellationToken);
+    }
+
+    /// <summary>Respuesta de un reintento: el viaje como está en el servidor.</summary>
+    private async Task<ViajeDto> ExistenteAsync(Viaje existente, CancellationToken cancellationToken)
+    {
+        await AccesoViaje.ValidarOperadorAsync(_usuarioActual, existente, cancellationToken);
+
+        var dto = await _mapper.Map<ViajeDto>(existente).ConUrlsAsync(_storage, cancellationToken);
+        return await dto.ConPausasAsync(_viajePausas, _mapper, _dateTime.UtcNow, cancellationToken);
     }
 }

@@ -14,7 +14,7 @@ namespace APIGasoline.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-public class CarrosController : ControllerBase
+public sealed class CarrosController : ControllerBase
 {
     private readonly ISender _sender;
 
@@ -59,10 +59,11 @@ public class CarrosController : ControllerBase
             request.Color,
             request.Placas,
             request.CapacidadTanque,
-            request.KilometrajeActual,
+            request.KilometrajeActual!.Value,
             request.Estado,
             request.TipoVehiculo,
-            request.FechaEdicion);
+            request.FechaEdicion,
+            request.CarroId);
 
         var carro = await _sender.Send(command, cancellationToken);
 
@@ -82,7 +83,7 @@ public class CarrosController : ControllerBase
             request.Color,
             request.Placas,
             request.CapacidadTanque,
-            request.KilometrajeActual,
+            request.KilometrajeActual!.Value,
             request.TipoVehiculo,
             request.FechaEdicion);
 

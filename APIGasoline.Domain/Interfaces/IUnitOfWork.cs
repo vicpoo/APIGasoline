@@ -1,6 +1,12 @@
 ﻿namespace APIGasoline.Domain.Interfaces;
 
-public interface IUnitOfWork : IDisposable
+/// <summary>
+/// Acceso a todos los repositorios más guardar y transacciones (<see cref="IUnidadDeTrabajo"/>).
+/// H-12: los handlers nuevos o migrados NO lo usan: reciben solo los repositorios que necesitan y
+/// <see cref="IUnidadDeTrabajo"/> para guardar. DependenciasUnitOfWorkTests lleva la lista de los que
+/// todavía lo usan, y esa lista solo puede bajar.
+/// </summary>
+public interface IUnitOfWork : IUnidadDeTrabajo, IDisposable
 {
     IUsuarioRepository Usuarios { get; }
     IRolRepository Roles { get; }
@@ -33,19 +39,4 @@ public interface IUnitOfWork : IDisposable
 
     /// <summary>Lecturas para los reportes de la flota (PDF / Excel).</summary>
     IReporteFlotaRepository ReportesFlota { get; }
-
-    Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// Como <see cref="SaveChangesAsync"/>, pero si choca con otra petición simultánea devuelve false
-    /// y descarta los cambios pendientes, para que el handler vuelva a leer y lo intente otra vez
-    /// (por ejemplo, responder como reintento idempotente). Choques que cubre:
-    /// - Un índice único lo rechazó (otra petición guardó lo mismo un instante antes).
-    /// - SQL Server eligió esta transacción como víctima de un interbloqueo (error 1205) y la deshizo.
-    /// Cualquier otro error se lanza igual que en <see cref="SaveChangesAsync"/>.
-    /// </summary>
-    Task<bool> SaveChangesSalvoConcurrenciaAsync(CancellationToken cancellationToken = default);
-    Task BeginTransactionAsync(CancellationToken cancellationToken = default);
-    Task CommitTransactionAsync(CancellationToken cancellationToken = default);
-    Task RollbackTransactionAsync(CancellationToken cancellationToken = default);
 }

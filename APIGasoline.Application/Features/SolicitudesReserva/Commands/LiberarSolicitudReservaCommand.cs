@@ -15,6 +15,8 @@ namespace APIGasoline.Application.Features.SolicitudesReserva.Commands;
 /// el cambio queda en la bitácora de estatus como "liberacion".
 /// Cada quien libera solo SU reserva; la de otro empleado, solo con asignacion.gestionar
 /// (para eso la app usa "Desvincular", que además pide motivo y avisa al empleado).
+/// Idempotente (H-05): si la reserva ya está liberada con esa misma fecha (o sin fecha en la petición),
+/// responde 200 con la reserva. En otro estado: 409 RESERVA_NO_APROBADA.
 /// </summary>
 /// <param name="FechaLiberacion">Hora del celular (puede registrarse offline). Si no viene, la del servidor.</param>
 public sealed record LiberarSolicitudReservaCommand(
@@ -22,7 +24,7 @@ public sealed record LiberarSolicitudReservaCommand(
     DateTime? FechaLiberacion,
     string? Observaciones) : ICommand<SolicitudReservaDto>;
 
-public sealed class LiberarSolicitudReservaCommandHandler : ICommandHandler<LiberarSolicitudReservaCommand, SolicitudReservaDto>
+internal sealed class LiberarSolicitudReservaCommandHandler : ICommandHandler<LiberarSolicitudReservaCommand, SolicitudReservaDto>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;
@@ -49,7 +51,11 @@ public sealed class LiberarSolicitudReservaCommandHandler : ICommandHandler<Libe
             Permisos.AsignacionGestionar,
             cancellationToken);
 
-        var fecha = request.FechaLiberacion ?? _dateTime.Now;
+        // Reintento: el carro ya se dejó pero la respuesta no llegó al teléfono
+        if (solicitud.YaLiberadaCon(request.FechaLiberacion))
+            return _mapper.Map<SolicitudReservaDto>(solicitud);
+
+        var fecha = request.FechaLiberacion ?? _dateTime.UtcNow;
 
         // La bitácora queda a nombre del solicitante (es quien deja el carro)
         await LiberacionReserva.LiberarAsync(

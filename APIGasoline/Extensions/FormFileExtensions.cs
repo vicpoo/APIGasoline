@@ -13,6 +13,7 @@ public static class FormFileExtensions
     /// </summary>
     public const long LimiteCuerpoBytes = 6 * 1024 * 1024;
 
+    /// <param name="archivo">El archivo recibido en el formulario.</param>
     /// <param name="contenido">Stream abierto con <see cref="IFormFile.OpenReadStream"/>; lo cierra quien lo abrió.</param>
     public static ArchivoEntrada ToArchivoEntrada(this IFormFile archivo, Stream contenido)
         => new(contenido, archivo.FileName, archivo.ContentType, archivo.Length);

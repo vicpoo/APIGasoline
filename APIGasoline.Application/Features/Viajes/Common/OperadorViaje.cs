@@ -9,7 +9,7 @@ namespace APIGasoline.Application.Features.Viajes.Common;
 /// Una sola consulta de empleados para toda la lista; así quien tiene viaje.ver_todos
 /// ve quién manejó sin necesitar empleado.ver.
 /// </summary>
-public static class OperadorViaje
+internal static class OperadorViaje
 {
     public static async Task<IReadOnlyList<ViajeDto>> ConOperadorAsync(
         this IReadOnlyList<ViajeDto> viajes,

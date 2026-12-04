@@ -19,7 +19,7 @@ public sealed record CreatePrivilegioCommand(
     AmbitoPrivilegio Ambito,
     bool Activo) : ICommand<PrivilegioDto>;
 
-public sealed class CreatePrivilegioCommandHandler : ICommandHandler<CreatePrivilegioCommand, PrivilegioDto>
+internal sealed class CreatePrivilegioCommandHandler : ICommandHandler<CreatePrivilegioCommand, PrivilegioDto>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;

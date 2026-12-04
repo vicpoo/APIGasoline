@@ -18,6 +18,7 @@ public sealed class UsuarioActual : IUsuarioActual
     private const string ClaimEmpresaId = "empresa_id";
     private const string ClaimRol = "role";
     private const string ClaimSesionId = "sid";
+    private const string ClaimOrigen = "origen";
 
     private static readonly IReadOnlySet<string> SinPrivilegios = new HashSet<string>();
 
@@ -55,7 +56,12 @@ public sealed class UsuarioActual : IUsuarioActual
             if (Contexto is null)
                 return OrigenAuditoria.Sistema;
 
-            var origen = Contexto.Request.Headers[HeaderOrigen].ToString();
+            // H-16: manda el origen de la sesión (claim "origen", puesto por la API al iniciar sesión).
+            // El encabezado X-Origen solo se usa si el token no lo trae (login sin plataforma, o tokens
+            // emitidos antes de este cambio): es un dato informativo que el cliente puede cambiar.
+            var origen = EstaAutenticado ? Contexto.User.FindFirst(ClaimOrigen)?.Value : null;
+            if (string.IsNullOrEmpty(origen))
+                origen = Contexto.Request.Headers[HeaderOrigen].ToString();
 
             return origen.Equals("movil", StringComparison.OrdinalIgnoreCase)
                 || origen.Equals("móvil", StringComparison.OrdinalIgnoreCase)

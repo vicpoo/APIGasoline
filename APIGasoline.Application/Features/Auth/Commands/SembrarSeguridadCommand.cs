@@ -20,7 +20,7 @@ namespace APIGasoline.Application.Features.Auth.Commands;
 /// </summary>
 public sealed record SembrarSeguridadCommand(string? AdminEmail = null, string? AdminPassword = null) : ICommand;
 
-public sealed class SembrarSeguridadCommandHandler : ICommandHandler<SembrarSeguridadCommand>
+internal sealed class SembrarSeguridadCommandHandler : ICommandHandler<SembrarSeguridadCommand>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IPasswordHasher _passwordHasher;
@@ -38,21 +38,12 @@ public sealed class SembrarSeguridadCommandHandler : ICommandHandler<SembrarSegu
 
     public async Task Handle(SembrarSeguridadCommand request, CancellationToken cancellationToken)
     {
-        await _unitOfWork.BeginTransactionAsync(cancellationToken);
-
-        try
+        await _unitOfWork.EjecutarEnTransaccionAsync(async _ =>
         {
             await SembrarCatalogoAsync(cancellationToken);
             var administrador = await SembrarRolAdministradorAsync(cancellationToken);
             await SembrarUsuarioAdministradorAsync(request, administrador, cancellationToken);
-
-            await _unitOfWork.CommitTransactionAsync(cancellationToken);
-        }
-        catch
-        {
-            await _unitOfWork.RollbackTransactionAsync(cancellationToken);
-            throw;
-        }
+        }, cancellationToken);
     }
 
     private async Task SembrarCatalogoAsync(CancellationToken cancellationToken)
@@ -124,6 +115,9 @@ public sealed class SembrarSeguridadCommandHandler : ICommandHandler<SembrarSegu
 
         if (usuario is null)
         {
+            // H-11: la misma política que cualquier otra contraseña (antes se hasheaba sin revisarla)
+            PasswordPolicy.Validar(request.AdminPassword);
+
             usuario = Usuario.Crear(email, _passwordHasher.Hash(request.AdminPassword));
 
             await _unitOfWork.Usuarios.AddAsync(usuario, cancellationToken);

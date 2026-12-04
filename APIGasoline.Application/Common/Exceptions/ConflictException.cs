@@ -1,4 +1,6 @@
-﻿namespace APIGasoline.Application.Common.Exceptions;
+﻿using APIGasoline.Domain.Exceptions;
+
+namespace APIGasoline.Application.Common.Exceptions;
 
 /// <summary>
 /// 409. <see cref="Codigo"/> y <see cref="Datos"/> viajan en el ProblemDetails (extensiones "codigo" y los
@@ -39,4 +41,37 @@ public static class CodigosConflicto
     /// aplica. La app descarta su cambio y se queda con el del servidor.
     /// </summary>
     public const string CambioMasReciente = "CAMBIO_MAS_RECIENTE";
+
+    /// <summary>H-06: el empleado ya tiene una solicitud pendiente para ese carro. Datos: solicitudReservaId.</summary>
+    public const string SolicitudPendiente = "SOLICITUD_PENDIENTE";
+
+    /// <summary>H-06: ya hay otro carro con esas placas en la empresa. Datos: carroId.</summary>
+    public const string PlacasDuplicadas = "PLACAS_DUPLICADAS";
+
+    /// <summary>
+    /// H-07: la reserva no permitía usar el carro cuando empezó el viaje (no estaba aprobada, o se liberó o
+    /// canceló antes del inicio). Datos: solicitudReservaId, estado.
+    /// </summary>
+    public const string ReservaNoVigente = "RESERVA_NO_VIGENTE";
+
+    /// <summary>Iniciar un viaje sin reserva con el carro ocupado, en mantenimiento o dado de baja. Datos: estado.</summary>
+    public const string CarroNoDisponible = "CARRO_NO_DISPONIBLE";
+
+    // Conflictos de estado que lanza el dominio (ConflictoDominioException); se repiten aquí para tener
+    // el catálogo completo en un solo lugar.
+
+    /// <summary>Finalizar o interrumpir un viaje ya cerrado de otra forma. Datos: estado.</summary>
+    public const string ViajeYaCerrado = CodigosDominio.ViajeYaCerrado;
+
+    /// <summary>Pausar o reanudar un viaje que ya no está en curso. Datos: estado.</summary>
+    public const string ViajeNoEnCurso = CodigosDominio.ViajeNoEnCurso;
+
+    /// <summary>Pausar con OTRA pausa abierta.</summary>
+    public const string YaEnPausa = CodigosDominio.YaEnPausa;
+
+    /// <summary>Reanudar un viaje que no está en pausa.</summary>
+    public const string NoEnPausa = CodigosDominio.NoEnPausa;
+
+    /// <summary>Liberar una reserva que no está aprobada. Datos: estado.</summary>
+    public const string ReservaNoAprobada = CodigosDominio.ReservaNoAprobada;
 }

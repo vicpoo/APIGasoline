@@ -20,5 +20,11 @@ public interface IOutboxMensajeRepository
     /// </summary>
     Task<IReadOnlyList<OutboxMensaje>> TomarPendientesAsync(int cantidad, DateTime ahora, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// true si ya hay un mensaje de ese tipo para ese registro esperando su turno (pendiente, sin tomar).
+    /// Uno que ya se está procesando no cuenta: lo que llegó después todavía no lo incluye.
+    /// </summary>
+    Task<bool> ExistePendienteAsync(string tipo, Guid agregadoId, CancellationToken cancellationToken = default);
+
     Task AddAsync(OutboxMensaje mensaje, CancellationToken cancellationToken = default);
 }

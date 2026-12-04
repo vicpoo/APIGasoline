@@ -12,6 +12,8 @@
 #
 #  Las variables ${...} se leen del archivo .env del servidor
 #  (copia .env.production.example como .env y llénalo).
+#  Las obligatorias usan ${VAR:?mensaje}: si falta una, "docker compose" se detiene y dice cuál (H-11).
+#  Además, la API no arranca en Production con valores de ejemplo (ver ValidacionProduccion).
 # ============================================================
 
 name: apigasoline
@@ -20,10 +22,17 @@ services:
 
   # ---------- API ----------
   api:
-    build: .
-    image: apigasoline-api:latest
+    build:
+      context: .
+      args:
+        VERSION: ${API_VERSION:-dev}
+    # H-35: una etiqueta por versión (API_VERSION=2.1.0, o el commit) permite volver a la anterior
+    image: apigasoline-api:${API_VERSION:-dev}
     container_name: apigasoline-api
     restart: unless-stopped
+    # H-35: límites para que la API y SQL Server no se dejen sin memoria en el mismo servidor
+    mem_limit: ${API_MEM_LIMIT:-768m}
+    cpus: ${API_CPUS:-1.0}
     depends_on:
       db-init:
         condition: service_completed_successfully
@@ -32,47 +41,69 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Production
       # Opera con un login que solo lee y escribe datos...
-      ConnectionStrings__DefaultConnection: "Server=db,1433;Database=${MSSQL_DATABASE:-apigasoline};User Id=apigasoline_app;Password=${MSSQL_APP_PASSWORD};TrustServerCertificate=True;"
+      ConnectionStrings__DefaultConnection: "Server=db,1433;Database=${MSSQL_DATABASE:-apigasoline};User Id=apigasoline_app;Password=${MSSQL_APP_PASSWORD:?Falta MSSQL_APP_PASSWORD en .env};TrustServerCertificate=True;"
       # ...y aplica las migraciones al arrancar con otro que puede cambiar el esquema de su base
-      ConnectionStrings__Migraciones: "Server=db,1433;Database=${MSSQL_DATABASE:-apigasoline};User Id=apigasoline_migrador;Password=${MSSQL_MIGRADOR_PASSWORD};TrustServerCertificate=True;"
-      Jwt__Key: ${JWT_KEY}
+      ConnectionStrings__Migraciones: "Server=db,1433;Database=${MSSQL_DATABASE:-apigasoline};User Id=apigasoline_migrador;Password=${MSSQL_MIGRADOR_PASSWORD:?Falta MSSQL_MIGRADOR_PASSWORD en .env};TrustServerCertificate=True;"
+      Jwt__Key: ${JWT_KEY:?Falta JWT_KEY en .env (openssl rand -base64 48)}
       Minio__Endpoint: minio:9000
-      # "auto" = las URLs de las fotos se firman con el host que usó el cliente (IP pública de EC2) + puerto 9000.
-      # Mejor fijarlo (MINIO_PUBLIC_ENDPOINT=13.222.72.73:9000 o el dominio): el host lo manda el cliente (A003).
-      Minio__PublicEndpoint: ${MINIO_PUBLIC_ENDPOINT:-auto}
-      Minio__AccessKey: ${MINIO_ROOT_USER}
-      Minio__SecretKey: ${MINIO_ROOT_PASSWORD}
+      # IP pública o dominio del servidor + puerto 9000 (A003, H-11). "auto" no se acepta en Production.
+      Minio__PublicEndpoint: ${MINIO_PUBLIC_ENDPOINT:?Falta MINIO_PUBLIC_ENDPOINT en .env (ej. 3.140.10.20:9000)}
+      Minio__AccessKey: ${MINIO_ROOT_USER:?Falta MINIO_ROOT_USER en .env}
+      Minio__SecretKey: ${MINIO_ROOT_PASSWORD:?Falta MINIO_ROOT_PASSWORD en .env}
       Minio__Bucket: ${MINIO_BUCKET:-apigasoline}
       Minio__UseSsl: "false"
+      # H-30c: HTTPS en las URLs de fotos que recibe la app (p. ej. MinIO detrás de un proxy con certificado)
+      Minio__PublicUseSsl: ${MINIO_PUBLIC_USE_SSL:-false}
       # AutoMapper 15+ (licencia de Lucky Penny Software). Sin ella solo escribe un aviso en el log.
       AUTOMAPPER_LICENSE_KEY: ${AUTOMAPPER_LICENSE_KEY:-}
-      # Hosts aceptados en el encabezado Host (A003); los demás reciben 400. "*" = cualquiera.
-      # En producción: ALLOWED_HOSTS=13.222.72.73;localhost (agrega el dominio cuando haya uno).
-      AllowedHosts: ${ALLOWED_HOSTS:-*}
+      # Hosts aceptados en el encabezado Host (A003); los demás reciben 400. "*" no se acepta en Production (H-11).
+      # Ej.: ALLOWED_HOSTS=13.222.72.73;localhost (agrega el dominio cuando haya uno).
+      AllowedHosts: ${ALLOWED_HOSTS:?Falta ALLOWED_HOSTS en .env (ej. 3.140.10.20;localhost)}
       Push__Proveedor: ${PUSH_PROVEEDOR:-NoOp}
       Push__Firebase__CredencialesPath: /app/secrets/apigasoline-firebase.json
       BaseDatos__MigrarAlIniciar: "true"
       Seguridad__SembrarAlIniciar: "true"
-      Seguridad__AdminEmail: ${ADMIN_EMAIL}
-      Seguridad__AdminPassword: ${ADMIN_PASSWORD}
+      # Solo para crear el administrador la primera vez; después se pueden dejar vacías
+      Seguridad__AdminEmail: ${ADMIN_EMAIL:-}
+      Seguridad__AdminPassword: ${ADMIN_PASSWORD:-}
+      # H-02: llaves de Data Protection (cifran el refresh vigente). En un volumen para que sobrevivan a los reinicios.
+      Sesiones__DirectorioLlaves: /app/llaves
       TZ: America/Mexico_City
     volumes:
       - ./secrets:/app/secrets:ro
+      - api-llaves:/app/llaves
     ports:
       - "${API_PORT:-80}:8080"
+    # H-35: /salud responde 200 solo si la API alcanza la BD (la imagen trae el mismo HEALTHCHECK)
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /salud HTTP/1.0\\r\\n\\r\\n' >&3 && head -n 1 <&3 | grep -q ' 200 '"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
 
   # ---------- Base de datos (sin puerto público) ----------
   # db-init crea la base y los logins; la API crea las tablas al arrancar (BaseDatos__MigrarAlIniciar = true).
   db:
-    image: mcr.microsoft.com/mssql/server:2022-latest
+    # H-35: versión fija (CU exacta); en .env se puede fijar además por digest (MSSQL_IMAGE=...@sha256:...).
+    # Para subir de CU: cambiarla aquí, en docker-compose.yml, ci.yml, Escenario.cs y AppHost.cs, y probar.
+    image: ${MSSQL_IMAGE:-mcr.microsoft.com/mssql/server:2022-CU28-ubuntu-22.04}
     container_name: apigasoline-db
     restart: unless-stopped
+    # H-35/RLS: SESSION_CONTEXT puede dar resultados incorrectos o volcados (AV) en planes paralelos cuando la
+    # conexión se reutiliza del pool (problema conocido de SQL Server 2019 CU14+, 2022 y 2025, sigue en CU28).
+    # La seguridad por filas lo usa en cada consulta. Mitigación de Microsoft: 11042 (SESSION_CONTEXT en serie)
+    # junto con 9432. Comprobar: DBCC TRACESTATUS(-1) debe listar 11042 y 9432 con Global = 1.
+    command: ["/opt/mssql/bin/sqlservr", "-T11042", "-T9432"]
+    # H-35: SQL Server toma toda la memoria que encuentra; con el límite propio y el del contenedor deja espacio a la API
+    mem_limit: ${DB_MEM_LIMIT:-2560m}
     environment:
       ACCEPT_EULA: "Y"
       # Express = gratis para producción (límite: 10 GB por BD, 1 socket / 4 núcleos, 1.4 GB de RAM para el buffer).
       # Developer NO tiene licencia para producción.
       MSSQL_PID: ${MSSQL_PID:-Express}
-      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD}
+      MSSQL_MEMORY_LIMIT_MB: ${MSSQL_MEMORY_LIMIT_MB:-2048}
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?Falta MSSQL_SA_PASSWORD en .env}
       TZ: America/Mexico_City
     # Solo accesible desde el propio servidor (útil para un túnel SSH)
     ports:
@@ -89,16 +120,16 @@ services:
   # ---------- Crea la base y los logins de la API (se ejecuta en cada arranque y termina) ----------
   # Idempotente: si ya existen, solo actualiza las contraseñas con las del .env.
   db-init:
-    image: mcr.microsoft.com/mssql/server:2022-latest
+    image: ${MSSQL_IMAGE:-mcr.microsoft.com/mssql/server:2022-CU28-ubuntu-22.04}
     container_name: apigasoline-db-init
     depends_on:
       db:
         condition: service_healthy
     environment:
-      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD}
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?Falta MSSQL_SA_PASSWORD en .env}
       MSSQL_DATABASE: ${MSSQL_DATABASE:-apigasoline}
-      MSSQL_APP_PASSWORD: ${MSSQL_APP_PASSWORD}
-      MSSQL_MIGRADOR_PASSWORD: ${MSSQL_MIGRADOR_PASSWORD}
+      MSSQL_APP_PASSWORD: ${MSSQL_APP_PASSWORD:?Falta MSSQL_APP_PASSWORD en .env}
+      MSSQL_MIGRADOR_PASSWORD: ${MSSQL_MIGRADOR_PASSWORD:?Falta MSSQL_MIGRADOR_PASSWORD en .env}
     volumes:
       - ./BD/produccion:/scripts:ro
     entrypoint: >
@@ -111,13 +142,14 @@ services:
 
   # ---------- Almacenamiento de objetos (imágenes) ----------
   minio:
-    image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z
+    # Imagen de un tercero, fijada por digest (H-35): si alguien vuelve a publicar la etiqueta, no se descarga otra cosa
+    image: ${MINIO_IMAGE:-pgsty/minio:RELEASE.2026-08-04T00-00-00Z@sha256:b6bfe7239bfc83fb90d31612d9704d86039dd714f7904b3f1ad68f211e602372}
     container_name: apigasoline-minio
     restart: unless-stopped
     command: server /data --console-address ":9001"
     environment:
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?Falta MINIO_ROOT_USER en .env}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?Falta MINIO_ROOT_PASSWORD en .env}
       TZ: America/Mexico_City
     ports:
       - "9000:9000"              # API S3: los celulares descargan las fotos por aquí (URLs firmadas)
@@ -133,7 +165,7 @@ services:
 
   # ---------- Crea el bucket privado (se ejecuta una vez y termina) ----------
   minio-init:
-    image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z
+    image: ${MINIO_IMAGE:-pgsty/minio:RELEASE.2026-08-04T00-00-00Z@sha256:b6bfe7239bfc83fb90d31612d9704d86039dd714f7904b3f1ad68f211e602372}
     container_name: apigasoline-minio-init
     depends_on:
       minio:
@@ -154,3 +186,4 @@ services:
 volumes:
   mssql-data:
   minio-data:
+  api-llaves:

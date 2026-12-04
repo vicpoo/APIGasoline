@@ -10,7 +10,7 @@ namespace APIGasoline.Application.Features.Corporativos.Commands;
 /// <summary>El corporativo pertenece a una empresa (Fase 8).</summary>
 public sealed record CreateCorporativoCommand(Guid EmpresaId, string Nombre, bool Activo) : ICommand<CorporativoDto>;
 
-public sealed class CreateCorporativoCommandHandler : ICommandHandler<CreateCorporativoCommand, CorporativoDto>
+internal sealed class CreateCorporativoCommandHandler : ICommandHandler<CreateCorporativoCommand, CorporativoDto>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;

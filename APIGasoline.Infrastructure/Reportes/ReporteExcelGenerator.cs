@@ -12,7 +12,7 @@ namespace APIGasoline.Infrastructure.Reportes;
 /// 3. Cargas de gasolina: cada carga con su centro de costos (con filtro, para ver un centro de costos).
 /// Los números se guardan como números (no como texto) para que se puedan sumar, filtrar y graficar.
 /// </summary>
-public sealed class ReporteExcelGenerator : IReporteExcelGenerator
+internal sealed class ReporteExcelGenerator : IReporteExcelGenerator
 {
     private static readonly XLColor Azul = XLColor.FromHtml("#476D9E");
     private static readonly XLColor Marino = XLColor.FromHtml("#080D38");
@@ -145,7 +145,7 @@ public sealed class ReporteExcelGenerator : IReporteExcelGenerator
                 (double)carro.Gasto,
                 carro.RendimientoKmPorLitro is { } rendimiento ? (double)rendimiento : Blank.Value,
                 carro.CostoPorKm is { } costo ? (double)costo : Blank.Value,
-                carro.UltimoViaje is { } ultimo ? ultimo : Blank.Value,
+                carro.UltimoViaje is { } ultimo ? Local(ultimo) : Blank.Value,
             };
             Valores(hoja, fila, valores, columnas.Select(c => c.Formato).ToArray());
             fila++;
@@ -190,7 +190,7 @@ public sealed class ReporteExcelGenerator : IReporteExcelGenerator
         {
             var valores = new XLCellValue[]
             {
-                carga.FechaCarga,
+                Local(carga.FechaCarga),
                 carga.Placas,
                 carga.Vehiculo,
                 (double)carga.Litros,

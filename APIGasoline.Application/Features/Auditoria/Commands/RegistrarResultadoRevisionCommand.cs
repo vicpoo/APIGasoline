@@ -20,7 +20,7 @@ public sealed record RegistrarResultadoRevisionCommand(
     string? Observaciones,
     bool Cerrar) : ICommand<RevisionAuditoriaDto>;
 
-public sealed class RegistrarResultadoRevisionCommandHandler : ICommandHandler<RegistrarResultadoRevisionCommand, RevisionAuditoriaDto>
+internal sealed class RegistrarResultadoRevisionCommandHandler : ICommandHandler<RegistrarResultadoRevisionCommand, RevisionAuditoriaDto>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;
@@ -49,7 +49,7 @@ public sealed class RegistrarResultadoRevisionCommandHandler : ICommandHandler<R
         revision.Registrar(request.EstadoRevision, request.Observaciones);
 
         if (request.Cerrar)
-            revision.Cerrar(_dateTime.Now);
+            revision.Cerrar(_dateTime.UtcNow);
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 

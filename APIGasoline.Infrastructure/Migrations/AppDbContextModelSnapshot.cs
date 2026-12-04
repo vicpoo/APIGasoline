@@ -53,7 +53,7 @@ namespace APIGasoline.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2(0)")
                         .HasColumnName("fecha_hora")
-                        .HasDefaultValueSql("SYSDATETIME()");
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
 
                     b.Property<string>("Motivo")
                         .HasMaxLength(500)
@@ -78,6 +78,9 @@ namespace APIGasoline.Infrastructure.Migrations
                         .HasColumnName("valores_nuevos");
 
                     b.HasKey("AuditoriaEventoId");
+
+                    b.HasIndex("FechaHora")
+                        .HasDatabaseName("ix_auditoria_evento_fecha_hora");
 
                     b.HasIndex("EmpresaId", "FechaHora")
                         .HasDatabaseName("ix_auditoria_evento_empresa_id_fecha_hora");
@@ -135,13 +138,13 @@ namespace APIGasoline.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2(0)")
                         .HasColumnName("fecha_cambio")
-                        .HasDefaultValueSql("SYSDATETIME()");
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
 
                     b.Property<DateTime?>("FechaRecepcion")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2(0)")
                         .HasColumnName("fecha_recepcion")
-                        .HasDefaultValueSql("SYSDATETIME()");
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
 
                     b.Property<string>("FotoEvidencia")
                         .HasMaxLength(255)
@@ -220,7 +223,7 @@ namespace APIGasoline.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2(0)")
                         .HasColumnName("fecha_recepcion")
-                        .HasDefaultValueSql("SYSDATETIME()");
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
 
                     b.Property<DateTime?>("FechaSubidaComprobante")
                         .HasColumnType("datetime2(0)")
@@ -252,6 +255,13 @@ namespace APIGasoline.Infrastructure.Migrations
                         .HasColumnType("decimal(9,6)")
                         .HasColumnName("ubicacion_lng");
 
+                    b.Property<byte[]>("Version")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion")
+                        .HasColumnName("version");
+
                     b.Property<byte[]>("ViajeId")
                         .IsRequired()
                         .HasColumnType("binary(16)")
@@ -268,6 +278,9 @@ namespace APIGasoline.Infrastructure.Migrations
 
                     b.HasIndex("EmpresaId", "CentroCostoId")
                         .HasDatabaseName("ix_carga_combustible_empresa_id_centro_costo_id");
+
+                    b.HasIndex("EmpresaId", "FechaCarga")
+                        .HasDatabaseName("ix_carga_combustible_empresa_id_fecha_carga");
 
                     b.HasIndex("EmpresaId", "ViajeId")
                         .HasDatabaseName("ix_carga_combustible_empresa_id_viaje_id");
@@ -316,7 +329,7 @@ namespace APIGasoline.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2(0)")
                         .HasColumnName("fecha_alta")
-                        .HasDefaultValueSql("SYSDATETIME()");
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
 
                     b.Property<DateTime?>("FechaBaja")
                         .HasColumnType("datetime2(0)")
@@ -420,7 +433,7 @@ namespace APIGasoline.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2(0)")
                         .HasColumnName("fecha_registro")
-                        .HasDefaultValueSql("SYSDATETIME()");
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
 
                     b.Property<string>("Nombre")
                         .IsRequired()
@@ -469,7 +482,7 @@ namespace APIGasoline.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2(0)")
                         .HasColumnName("fecha_registro")
-                        .HasDefaultValueSql("SYSDATETIME()");
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
 
                     b.Property<string>("Nombre")
                         .IsRequired()
@@ -514,7 +527,7 @@ namespace APIGasoline.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2(0)")
                         .HasColumnName("fecha_registro")
-                        .HasDefaultValueSql("SYSDATETIME()");
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
 
                     b.HasKey("CorporativoDivisionId");
 
@@ -555,7 +568,7 @@ namespace APIGasoline.Infrastructure.Migrations
                     b.Property<DateTime>("FechaRegistro")
                         .HasColumnType("datetime2(0)")
                         .HasColumnName("fecha_registro")
-                        .HasDefaultValueSql("SYSDATETIME()");
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
 
                     b.Property<DateTime?>("FechaUltimoUso")
                         .HasColumnType("datetime2(0)")
@@ -617,7 +630,7 @@ namespace APIGasoline.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2(0)")
                         .HasColumnName("fecha_registro")
-                        .HasDefaultValueSql("SYSDATETIME()");
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
 
                     b.Property<string>("Nombre")
                         .IsRequired()
@@ -657,7 +670,7 @@ namespace APIGasoline.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2(0)")
                         .HasColumnName("fecha_alta")
-                        .HasDefaultValueSql("SYSDATETIME()");
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
 
                     b.Property<DateTime?>("FechaCargaLicencia")
                         .HasColumnType("datetime2(0)")
@@ -719,7 +732,7 @@ namespace APIGasoline.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2(0)")
                         .HasColumnName("fecha_registro")
-                        .HasDefaultValueSql("SYSDATETIME()");
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
 
                     b.Property<string>("Nombre")
                         .IsRequired()
@@ -752,7 +765,7 @@ namespace APIGasoline.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2(0)")
                         .HasColumnName("fecha_envio")
-                        .HasDefaultValueSql("SYSDATETIME()");
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
 
                     b.Property<bool>("Leida")
                         .HasColumnType("bit")
@@ -819,7 +832,7 @@ namespace APIGasoline.Infrastructure.Migrations
                     b.Property<DateTime>("FechaCreacion")
                         .HasColumnType("datetime2(0)")
                         .HasColumnName("fecha_creacion")
-                        .HasDefaultValueSql("SYSDATETIME()");
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
 
                     b.Property<DateTime?>("FechaProcesado")
                         .HasColumnType("datetime2(0)")
@@ -838,7 +851,7 @@ namespace APIGasoline.Infrastructure.Migrations
                     b.Property<DateTime>("ProximoIntento")
                         .HasColumnType("datetime2(0)")
                         .HasColumnName("proximo_intento")
-                        .HasDefaultValueSql("SYSDATETIME()");
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
 
                     b.Property<string>("Tipo")
                         .IsRequired()
@@ -949,7 +962,7 @@ namespace APIGasoline.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2(0)")
                         .HasColumnName("fecha_recepcion")
-                        .HasDefaultValueSql("SYSDATETIME()");
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
 
                     b.Property<decimal>("Latitud")
                         .HasPrecision(9, 6)
@@ -981,13 +994,6 @@ namespace APIGasoline.Infrastructure.Migrations
                         .HasColumnName("viaje_id");
 
                     b.HasKey("PuntoRutaId");
-
-                    b.HasIndex("EmpresaId")
-                        .HasDatabaseName("ix_punto_ruta_empresa_id");
-
-                    b.HasIndex("EmpresaId", "PuntoRutaId")
-                        .IsUnique()
-                        .HasDatabaseName("uq_punto_ruta_empresa_id_punto_ruta_id");
 
                     b.HasIndex("EmpresaId", "ViajeId")
                         .HasDatabaseName("ix_punto_ruta_empresa_id_viaje_id");
@@ -1033,7 +1039,7 @@ namespace APIGasoline.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2(0)")
                         .HasColumnName("fecha_revision")
-                        .HasDefaultValueSql("SYSDATETIME()");
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
 
                     b.Property<string>("Observaciones")
                         .HasMaxLength(1000)
@@ -1190,7 +1196,7 @@ namespace APIGasoline.Infrastructure.Migrations
                     b.Property<DateTime>("FechaProceso")
                         .HasColumnType("datetime2(0)")
                         .HasColumnName("fecha_proceso")
-                        .HasDefaultValueSql("SYSDATETIME()");
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
 
                     b.Property<decimal>("LitrosCargados")
                         .HasPrecision(8, 2)
@@ -1326,6 +1332,11 @@ namespace APIGasoline.Infrastructure.Migrations
                         .HasColumnType("binary(16)")
                         .HasColumnName("revocada_por_usuario_id");
 
+                    b.Property<string>("TokenCifrado")
+                        .HasMaxLength(512)
+                        .HasColumnType("varchar(512)")
+                        .HasColumnName("token_cifrado");
+
                     b.Property<string>("TokenHash")
                         .IsConcurrencyToken()
                         .IsRequired()
@@ -1417,7 +1428,7 @@ namespace APIGasoline.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2(0)")
                         .HasColumnName("fecha_solicitud")
-                        .HasDefaultValueSql("SYSDATETIME()");
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
 
                     b.Property<string>("MotivoResolucion")
                         .HasMaxLength(255)
@@ -1433,6 +1444,13 @@ namespace APIGasoline.Infrastructure.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)")
                         .HasColumnName("observaciones_liberacion");
+
+                    b.Property<byte[]>("Version")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion")
+                        .HasColumnName("version");
 
                     b.HasKey("SolicitudReservaId");
 
@@ -1453,6 +1471,9 @@ namespace APIGasoline.Infrastructure.Migrations
 
                     b.HasIndex("EmpresaId", "CarroId", "Estado")
                         .HasDatabaseName("ix_solicitud_reserva_empresa_id_carro_id_estado");
+
+                    b.HasIndex("EmpresaId", "Estado", "FechaSolicitud")
+                        .HasDatabaseName("ix_solicitud_reserva_empresa_id_estado_fecha_solicitud");
 
                     b.ToTable("solicitud_reserva", null, t =>
                         {
@@ -1486,7 +1507,7 @@ namespace APIGasoline.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2(0)")
                         .HasColumnName("fecha_registro")
-                        .HasDefaultValueSql("SYSDATETIME()");
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
 
                     b.Property<string>("PasswordHash")
                         .IsRequired()
@@ -1593,7 +1614,7 @@ namespace APIGasoline.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2(0)")
                         .HasColumnName("fecha_recepcion")
-                        .HasDefaultValueSql("SYSDATETIME()");
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
 
                     b.Property<string>("FotoTableroFinal")
                         .HasMaxLength(255)
@@ -1644,6 +1665,13 @@ namespace APIGasoline.Infrastructure.Migrations
                         .HasColumnType("decimal(9,6)")
                         .HasColumnName("ubicacion_inicio_lng");
 
+                    b.Property<byte[]>("Version")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion")
+                        .HasColumnName("version");
+
                     b.HasKey("ViajeId");
 
                     b.HasAlternateKey("EmpresaId", "ViajeId")
@@ -1663,14 +1691,17 @@ namespace APIGasoline.Infrastructure.Migrations
                     b.HasIndex("EmpresaId", "CentroCostoId")
                         .HasDatabaseName("ix_viaje_empresa_id_centro_costo_id");
 
-                    b.HasIndex("EmpresaId", "EmpleadoOperadorId")
-                        .HasDatabaseName("ix_viaje_empresa_id_empleado_operador_id");
-
                     b.HasIndex("EmpresaId", "SolicitudReservaId")
                         .HasDatabaseName("ix_viaje_empresa_id_solicitud_reserva_id");
 
                     b.HasIndex("EmpresaId", "CarroId", "FechaInicio")
                         .HasDatabaseName("ix_viaje_empresa_id_carro_id_fecha_inicio");
+
+                    b.HasIndex("EmpresaId", "EmpleadoOperadorId", "FechaInicio")
+                        .HasDatabaseName("ix_viaje_empresa_id_empleado_operador_id_fecha_inicio");
+
+                    b.HasIndex("EmpresaId", "Estado", "FechaInicio")
+                        .HasDatabaseName("ix_viaje_empresa_id_estado_fecha_inicio");
 
                     b.ToTable("viaje", null, t =>
                         {
@@ -2016,14 +2047,14 @@ namespace APIGasoline.Infrastructure.Migrations
                     b.HasOne("APIGasoline.Domain.Entities.Privilegio", null)
                         .WithMany()
                         .HasForeignKey("PrivilegioId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_rol_privilegio_privilegio");
 
                     b.HasOne("APIGasoline.Domain.Entities.Rol", null)
                         .WithMany()
                         .HasForeignKey("RolId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_rol_privilegio_rol");
                 });
@@ -2103,14 +2134,14 @@ namespace APIGasoline.Infrastructure.Migrations
                     b.HasOne("APIGasoline.Domain.Entities.Rol", null)
                         .WithMany()
                         .HasForeignKey("RolId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_usuario_rol_rol");
 
                     b.HasOne("APIGasoline.Domain.Entities.Usuario", null)
                         .WithMany()
                         .HasForeignKey("UsuarioId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_usuario_rol_usuario");
                 });

@@ -12,7 +12,7 @@ namespace APIGasoline.Application.Features.CentrosCosto.Commands;
 /// <param name="DivisionId">Opcional: división de la misma empresa (ligada al corporativo si vienen los dos).</param>
 public sealed record CreateCentroCostoCommand(Guid EmpresaId, string Nombre, string Clave, bool Activo, Guid? CorporativoId = null, Guid? DivisionId = null) : ICommand<CentroCostoDto>;
 
-public sealed class CreateCentroCostoCommandHandler : ICommandHandler<CreateCentroCostoCommand, CentroCostoDto>
+internal sealed class CreateCentroCostoCommandHandler : ICommandHandler<CreateCentroCostoCommand, CentroCostoDto>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;

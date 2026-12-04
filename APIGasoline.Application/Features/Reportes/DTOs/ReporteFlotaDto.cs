@@ -11,16 +11,21 @@ public record ReporteFlotaDto(
     string Empresa,
     /// <summary>null = toda la flota.</summary>
     Guid? CarroId,
-    /// <summary>null = desde el primer registro.</summary>
-    DateTime? Desde,
-    /// <summary>null = hasta hoy.</summary>
-    DateTime? Hasta,
+    /// <summary>Inicio efectivo del periodo (siempre viene; sin fechas en la petición es un mes antes de "hasta").</summary>
+    DateTime Desde,
+    /// <summary>Fin efectivo del periodo (sin "hasta" en la petición es el momento de generarlo).</summary>
+    DateTime Hasta,
     DateTime GeneradoEn,
     ResumenFlotaDto Resumen,
     /// <summary>Ordenados del que más gastó al que menos.</summary>
     IReadOnlyList<CarroReporteDto> Carros,
     /// <summary>Cada carga del periodo con su centro de costos (de la más antigua a la más reciente).</summary>
-    IReadOnlyList<CargaReporteDto>? DetalleCargas = null);
+    IReadOnlyList<CargaReporteDto>? DetalleCargas = null,
+    /// <summary>
+    /// H-08: true si la petición no traía "desde" y se usó el periodo por defecto (un mes). La API no
+    /// calcula "todo el historial": el máximo es 366 días. El cliente debe mostrar Desde y Hasta.
+    /// </summary>
+    bool PeriodoPorDefecto = false);
 
 /// <summary>Una carga de gasolina en el detalle del reporte.</summary>
 public record CargaReporteDto(

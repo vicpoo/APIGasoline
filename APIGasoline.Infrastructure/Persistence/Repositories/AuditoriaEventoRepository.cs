@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace APIGasoline.Infrastructure.Persistence.Repositories;
 
-public class AuditoriaEventoRepository : IAuditoriaEventoRepository
+internal sealed class AuditoriaEventoRepository : IAuditoriaEventoRepository
 {
     private readonly AppDbContext _context;
 

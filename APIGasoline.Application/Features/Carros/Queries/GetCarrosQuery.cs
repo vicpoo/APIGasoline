@@ -14,7 +14,7 @@ namespace APIGasoline.Application.Features.Carros.Queries;
 /// </summary>
 public sealed record GetCarrosQuery(Guid? EmpresaId = null, EstadoCarro? Estado = null, int? Pagina = null, int? TamanoPagina = null) : IQuery<PaginaDe<CarroDto>>;
 
-public sealed class GetCarrosQueryHandler : IQueryHandler<GetCarrosQuery, PaginaDe<CarroDto>>
+internal sealed class GetCarrosQueryHandler : IQueryHandler<GetCarrosQuery, PaginaDe<CarroDto>>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;

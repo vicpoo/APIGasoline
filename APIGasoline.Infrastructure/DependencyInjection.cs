@@ -13,8 +13,11 @@ using APIGasoline.Infrastructure.Services;
 using APIGasoline.Infrastructure.Storage;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using APIGasoline.Infrastructure.Mantenimiento;
 using APIGasoline.Application.Features.Reportes.Common;
 using APIGasoline.Infrastructure.Reportes;
+using Microsoft.AspNetCore.DataProtection;
 
 namespace APIGasoline.Infrastructure;
 
@@ -35,7 +38,7 @@ public static class DependencyInjection
         services.AddScoped<ContextoSesionSqlInterceptor>();
 
         // SQL Server. Los Guid se guardan como binary(16) en orden RFC 4122 (ver AppDbContext.ConfigureConventions).
-        // Sin EnableRetryOnFailure: la API abre transacciones manuales (IUnitOfWork.BeginTransactionAsync)
+        // Sin EnableRetryOnFailure: la API abre transacciones manuales (IUnitOfWork.EjecutarEnTransaccionAsync)
         // y la estrategia de reintentos de EF no las permite.
         services.AddDbContext<AppDbContext>((serviceProvider, options) =>
             options
@@ -46,9 +49,18 @@ public static class DependencyInjection
                     serviceProvider.GetRequiredService<AuditoriaInterceptor>()));
 
         services.AddScoped<IUnitOfWork, UnitOfWork>();
+
+        // H-12: los handlers migrados reciben solo lo que usan. IUnidadDeTrabajo y cada repositorio salen de la
+        // MISMA unidad de trabajo del scope: comparten el DbContext, los cambios pendientes y la transacción.
+        services.AddScoped<IUnidadDeTrabajo>(sp => sp.GetRequiredService<IUnitOfWork>());
+        foreach (var repositorio in typeof(IUnitOfWork).GetProperties())
+        {
+            services.AddScoped(repositorio.PropertyType, sp => repositorio.GetValue(sp.GetRequiredService<IUnitOfWork>())!);
+        }
         // Migraciones: con "ConnectionStrings:Migraciones" usan su propio login (F013); si no, el de la API
         services.AddScoped<IMigradorBaseDatos>(sp => new MigradorBaseDatos(sp.GetRequiredService<AppDbContext>(), connectionStringMigraciones));
         services.AddSingleton<IDateTimeProvider, DateTimeProvider>();
+        services.AddSingleton<IEsperaReintentos, EsperaReintentosExponencial>();
 
         // Seguridad
         jwtSettings.Validar();
@@ -61,15 +73,33 @@ public static class DependencyInjection
         services.AddSingleton(sesionesSettings);
         services.AddHostedService<LimpiezaSesionesWorker>();
 
+        // H-02: el refresh vigente se guarda cifrado para repetir una renovación cuya respuesta se perdió
+        var dataProtection = services.AddDataProtection().SetApplicationName("APIGasoline");
+        if (!string.IsNullOrWhiteSpace(sesionesSettings.DirectorioLlaves))
+            dataProtection.PersistKeysToFileSystem(new DirectoryInfo(sesionesSettings.DirectorioLlaves));
+        services.AddSingleton<ICifradoTokens, CifradoTokensDataProtection>();
+
         // Autorización basada en permisos: privilegios efectivos del usuario (BD + caché corta)
         services.AddMemoryCache();
         services.AddScoped<IConsultaPrivilegios, ConsultaPrivilegios>();
 
+        // H-15: pausa progresiva por cuenta tras contraseñas incorrectas
+        services.AddSingleton<IIntentosLogin, IntentosLoginEnMemoria>();
+
         // Almacenamiento de archivos (MinIO). En BD solo se guarda la llave del archivo.
         minioSettings.Validar();
         services.AddSingleton(minioSettings);
-        services.AddSingleton<IFileStorageService, MinioFileStorageService>();
+        services.AddSingleton<MinioFileStorageService>();
+        services.AddSingleton<IFileStorageService>(sp => sp.GetRequiredService<MinioFileStorageService>());
         services.AddHostedService<MinioBucketInitializer>();
+
+        // H-30a: qué archivos siguen en uso (borrado diferido) y conciliación periódica bucket contra BD
+        services.AddScoped<IReferenciasArchivo, ReferenciasArchivo>();
+        services.AddHostedService<ConciliacionArchivosWorker>();
+
+        // H-32: purga por lotes del outbox procesado y de las notificaciones leídas viejas
+        services.TryAddSingleton(new RetencionSettings());
+        services.AddHostedService<RetencionDatosWorker>();
 
         // Notificaciones push con patrón Outbox. El proveedor se elige en Push:Proveedor:
         // "NoOp" (simulado, para desarrollo y pruebas) o "Firebase" (envío real con FCM).

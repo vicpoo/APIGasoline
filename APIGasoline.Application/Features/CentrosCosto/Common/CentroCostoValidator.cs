@@ -9,12 +9,12 @@ namespace APIGasoline.Application.Features.CentrosCosto.Common;
 /// </summary>
 internal static class CentroCostoValidator
 {
-    public static async Task ValidarAsync(IUnitOfWork unitOfWork, Guid empresaId, Guid? centroCostoId, CancellationToken cancellationToken)
+    public static async Task ValidarAsync(ICentroCostoRepository centrosCosto, Guid empresaId, Guid? centroCostoId, CancellationToken cancellationToken)
     {
         if (centroCostoId is null)
             return;
 
-        var centro = await unitOfWork.CentrosCosto.GetByIdAsync(centroCostoId.Value, cancellationToken)
+        var centro = await centrosCosto.GetByIdAsync(centroCostoId.Value, cancellationToken)
             ?? throw new NotFoundException($"No existe un centro de costo con el id {centroCostoId}.");
 
         if (centro.EmpresaId != empresaId)

@@ -24,7 +24,7 @@ public sealed record SubirFotoEmpleadoCommand(Guid EmpleadoId, TipoFotoEmpleado 
     public string PrivilegioParaOtros => Permisos.EmpleadoGestionar;
 }
 
-public sealed class SubirFotoEmpleadoCommandHandler : ICommandHandler<SubirFotoEmpleadoCommand, EmpleadoDto>
+internal sealed class SubirFotoEmpleadoCommandHandler : ICommandHandler<SubirFotoEmpleadoCommand, EmpleadoDto>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;
@@ -64,18 +64,16 @@ public sealed class SubirFotoEmpleadoCommandHandler : ICommandHandler<SubirFotoE
         }
 
         // Sube el archivo y guarda la llave en una transacción (con compensación si falla)
-        await ArchivoTransaccion.SubirYGuardarAsync(_unitOfWork, _storage, request.Archivo, llave, _ =>
+        // El archivo anterior se borra después del commit, con reintentos (H-30a, outbox en la misma transacción)
+        await ArchivoTransaccion.SubirYGuardarAsync(_unitOfWork, _storage, request.Archivo, llave, async ct =>
         {
             if (request.Tipo == TipoFotoEmpleado.Licencia)
-                empleado.CambiarFotoLicencia(llave, _dateTime.Now); // HU-LOG-01: fecha de carga
+                empleado.CambiarFotoLicencia(llave, _dateTime.UtcNow); // HU-LOG-01: fecha de carga
             else
                 empleado.CambiarFotoPerfil(llave);
 
-            return Task.CompletedTask;
+            await EliminacionArchivos.ProgramarAsync(_unitOfWork, empleado.EmpresaId, empleado.EmpleadoId, archivoAnterior, _dateTime.UtcNow, ct);
         }, cancellationToken);
-
-        // Ya confirmado en BD: se borra el archivo anterior
-        await _storage.IntentarEliminarAsync(archivoAnterior);
 
         return await _mapper.Map<EmpleadoDto>(empleado).ConUrlsAsync(_storage, cancellationToken);
     }

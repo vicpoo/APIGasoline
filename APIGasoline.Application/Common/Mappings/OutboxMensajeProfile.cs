@@ -4,7 +4,7 @@ using AutoMapper;
 
 namespace APIGasoline.Application.Common.Mappings;
 
-public class OutboxMensajeProfile : Profile
+internal sealed class OutboxMensajeProfile : Profile
 {
     public OutboxMensajeProfile()
     {

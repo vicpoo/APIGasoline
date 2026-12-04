@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace APIGasoline.Infrastructure.Persistence.Repositories;
 
-public class RolRepository : IRolRepository
+internal sealed class RolRepository : IRolRepository
 {
     private readonly AppDbContext _context;
 

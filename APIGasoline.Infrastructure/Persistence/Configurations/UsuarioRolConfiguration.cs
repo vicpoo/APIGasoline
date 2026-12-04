@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace APIGasoline.Infrastructure.Persistence.Configurations;
 
-public class UsuarioRolConfiguration : IEntityTypeConfiguration<UsuarioRol>
+internal sealed class UsuarioRolConfiguration : IEntityTypeConfiguration<UsuarioRol>
 {
     public void Configure(EntityTypeBuilder<UsuarioRol> builder)
     {
@@ -29,13 +29,13 @@ public class UsuarioRolConfiguration : IEntityTypeConfiguration<UsuarioRol>
             .WithMany()
             .HasForeignKey(ur => ur.UsuarioId)
             .HasConstraintName("fk_usuario_rol_usuario")
-            .OnDelete(DeleteBehavior.Cascade);
+            .OnDelete(DeleteBehavior.Restrict); // H-32: se borran explícitamente (y se auditan) antes del padre
 
         builder.HasOne<Rol>()
             .WithMany()
             .HasForeignKey(ur => ur.RolId)
             .HasConstraintName("fk_usuario_rol_rol")
-            .OnDelete(DeleteBehavior.Cascade);
+            .OnDelete(DeleteBehavior.Restrict); // H-32: se borran explícitamente (y se auditan) antes del padre
 
         builder.HasIndex(ur => ur.UsuarioId)
             .HasDatabaseName("ix_usuario_rol_usuario_id");

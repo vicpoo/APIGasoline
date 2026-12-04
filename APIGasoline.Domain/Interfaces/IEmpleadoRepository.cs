@@ -1,4 +1,5 @@
-﻿using APIGasoline.Domain.Entities;
+﻿using APIGasoline.Domain.Common;
+using APIGasoline.Domain.Entities;
 
 namespace APIGasoline.Domain.Interfaces;
 
@@ -16,6 +17,9 @@ public interface IEmpleadoRepository
 
     Task<Empleado?> GetByUsuarioIdAsync(Guid usuarioId, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<Empleado>> GetAllAsync(Guid? empresaId = null, CancellationToken cancellationToken = default);
+
+    /// <summary>Una página del listado de empleados (H-24).</summary>
+    Task<PaginaDe<Empleado>> GetPaginaAsync(Paginacion pagina, Guid? empresaId = null, CancellationToken cancellationToken = default);
     Task<bool> ExistsAsync(Guid empleadoId, CancellationToken cancellationToken = default);
 
     /// <summary>Incluye eliminados: el usuario_id es único en toda la tabla.</summary>

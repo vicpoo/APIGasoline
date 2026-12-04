@@ -1,4 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿using APIGasoline.Domain.Entities;
+using System.ComponentModel.DataAnnotations;
 
 namespace APIGasoline.Contracts.Empleados;
 
@@ -11,6 +12,6 @@ public class UpdateEmpleadoRequest
     public Guid UsuarioId { get; set; }
 
     [Required]
-    [StringLength(150)]
+    [StringLength(Empleado.NombreCompletoMaxLength)]
     public string NombreCompleto { get; set; } = string.Empty;
 }

@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace APIGasoline.Infrastructure.Persistence.Configurations;
 
-public class SesionUsuarioConfiguration : IEntityTypeConfiguration<SesionUsuario>
+internal sealed class SesionUsuarioConfiguration : IEntityTypeConfiguration<SesionUsuario>
 {
     public void Configure(EntityTypeBuilder<SesionUsuario> builder)
     {
@@ -34,6 +34,13 @@ public class SesionUsuarioConfiguration : IEntityTypeConfiguration<SesionUsuario
             .HasColumnName("token_hash_anterior")
             .HasColumnType("char(64)")
             .HasMaxLength(SesionUsuario.TokenHashLength);
+
+        // H-02: el refresh vigente cifrado con Data Protection (nunca en claro), para repetir la última
+        // respuesta de /auth/refresh si se perdió. Texto base64url: varchar basta.
+        builder.Property(s => s.TokenCifrado)
+            .HasColumnName("token_cifrado")
+            .HasColumnType($"varchar({SesionUsuario.TokenCifradoMaxLength})")
+            .HasMaxLength(SesionUsuario.TokenCifradoMaxLength);
 
         // Valores fijos: 'android','ios','web' (varchar + CHECK) (igual que dispositivo_empleado)
         builder.Property(s => s.Plataforma)

@@ -13,28 +13,30 @@ namespace APIGasoline.Application.Features.CargasCombustible.Common;
 internal static class CargaCombustibleValidator
 {
     public static async Task ValidarAsync(
-        IUnitOfWork unitOfWork,
+        ICarroRepository carros,
+        ICentroCostoRepository centrosCosto,
+        ICargaCombustibleRepository cargas,
         IDateTimeProvider dateTime,
         Viaje viaje,
         CargaCombustible carga,
         CancellationToken cancellationToken)
     {
-        if (!VentanaViaje.Contiene(carga.FechaCarga, viaje.FechaInicio, viaje.FechaFin, dateTime.Now))
+        if (!VentanaViaje.Contiene(carga.FechaCarga, viaje.FechaInicio, viaje.FechaFin, dateTime.UtcNow))
             throw new BadRequestException("La fecha de carga está fuera del periodo del viaje.");
 
         // No se pueden cargar más litros de los que caben en el tanque
-        var carro = await unitOfWork.Carros.GetByIdAsync(viaje.CarroId, cancellationToken)
+        var carro = await carros.GetByIdAsync(viaje.CarroId, cancellationToken)
             ?? throw new NotFoundException($"No existe un carro con el id {viaje.CarroId}.");
 
         if (ReglaCapacidadTanque.Excede(carga.Litros, carro.CapacidadTanque))
             throw new BadRequestException(
                 $"Los litros ({carga.Litros}) exceden la capacidad del tanque del carro ({carro.CapacidadTanque}).");
 
-        await CentroCostoValidator.ValidarAsync(unitOfWork, viaje.EmpresaId, carga.CentroCostoId, cancellationToken);
+        await CentroCostoValidator.ValidarAsync(centrosCosto, viaje.EmpresaId, carga.CentroCostoId, cancellationToken);
 
         var excludeId = carga.CargaCombustibleId;
 
-        if (await unitOfWork.CargasCombustible.ExisteEnFechaAsync(viaje.ViajeId, carga.FechaCarga, excludeId, cancellationToken))
+        if (await cargas.ExisteEnFechaAsync(viaje.ViajeId, carga.FechaCarga, excludeId, cancellationToken))
             throw new ConflictException(
                 "Ya existe una carga registrada para este viaje en la misma fecha y hora.",
                 CodigosConflicto.CargaMismaFecha);

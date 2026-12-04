@@ -1,4 +1,5 @@
-﻿using APIGasoline.Domain.Enums;
+﻿using APIGasoline.Domain.Common;
+using APIGasoline.Domain.Enums;
 using APIGasoline.Domain.Exceptions;
 
 namespace APIGasoline.Domain.Entities;
@@ -13,7 +14,7 @@ public class Carro
     public const int MotivoBajaMaxLength = 255;
     public const int AnioMinimo = 1900;
     public const decimal CapacidadTanqueMaxima = 9999.99m;      // decimal(6,2)
-    public const decimal KilometrajeMaximo = 99999999.99m;      // decimal(10,2)
+    public const decimal KilometrajeMaximo = Kilometraje.Maximo;
 
     public Guid CarroId { get; private set; } = Guid.CreateVersion7();
     public Guid EmpresaId { get; private set; }
@@ -42,7 +43,7 @@ public class Carro
     public DateTime? FechaAlta { get; private set; }
 
     /// <summary>
-    /// Cuándo se hizo el último cambio de los datos del carro (alta o edición), en hora local del servidor.
+    /// Cuándo se hizo el último cambio de los datos del carro (alta o edición), en UTC (H-09).
     /// Varios celulares pueden editar el mismo carro sin red y mandar sus cambios después: gana el cambio
     /// MÁS RECIENTE (por la hora en que se hizo), no el último que llega. Null en carros anteriores a esta regla.
     /// </summary>
@@ -65,10 +66,14 @@ public class Carro
         decimal kilometrajeActual,
         int anioActual,
         EstadoCarro estado = EstadoCarro.Disponible,
-        TipoVehiculo tipoVehiculo = TipoVehiculo.Carro)
+        TipoVehiculo tipoVehiculo = TipoVehiculo.Carro,
+        Guid? carroId = null)
     {
-        if (kilometrajeActual < 0 || kilometrajeActual > KilometrajeMaximo)
-            throw new DomainException($"El kilometraje debe estar entre 0 y {KilometrajeMaximo}.");
+        // H-06: UUID generado en el teléfono (opcional); un reintento se reconoce como el mismo carro
+        if (carroId == Guid.Empty)
+            throw new DomainException("El id del carro no es válido.");
+
+        Kilometraje.Validar(kilometrajeActual);
 
         var carro = new Carro { KilometrajeActual = kilometrajeActual };
         carro.CambiarEmpresa(empresaId);
@@ -79,7 +84,40 @@ public class Carro
         carro.CambiarEstado(estado);
         carro.CambiarTipoVehiculo(tipoVehiculo);
 
+        if (carroId is { } id)
+            carro.CarroId = id;
+
         return carro;
+    }
+
+    /// <summary>
+    /// H-27: edición completa del carro desde el catálogo, en un solo paso del dominio. El odómetro solo
+    /// avanza (H-10: una edición hecha sobre una copia vieja no lo regresa; para bajarlo está la corrección
+    /// del viaje) y el estado no se toca (va por cambios de estatus, que dejan bitácora).
+    /// </summary>
+    public void Actualizar(
+        Guid empresaId,
+        string marca,
+        string modelo,
+        int? anio,
+        string? color,
+        string placas,
+        decimal? capacidadTanque,
+        decimal kilometraje,
+        TipoVehiculo? tipoVehiculo,
+        DateTime fechaEdicion,
+        int anioActual)
+    {
+        CambiarEmpresa(empresaId);
+        CambiarDatos(marca, modelo, anio, color, anioActual);
+        CambiarPlacas(placas);
+        CambiarCapacidadTanque(capacidadTanque);
+        AvanzarKilometraje(kilometraje);
+
+        if (tipoVehiculo is { } tipo)
+            CambiarTipoVehiculo(tipo);
+
+        RegistrarEdicion(fechaEdicion);
     }
 
     public void CambiarEmpresa(Guid empresaId)
@@ -126,22 +164,10 @@ public class Carro
     }
 
 
-    public void ActualizarKilometraje(decimal nuevoKilometraje)
-    {
-        if (nuevoKilometraje > KilometrajeMaximo)
-            throw new DomainException($"El kilometraje no puede exceder {KilometrajeMaximo}.");
-
-        if (nuevoKilometraje < KilometrajeActual)
-            throw new DomainException($"El kilometraje no puede ser menor al actual ({KilometrajeActual}).");
-
-        KilometrajeActual = nuevoKilometraje;
-    }
-
-
+    /// <summary>Sube el odómetro si el valor es mayor al actual; uno menor (viaje offline viejo) se ignora.</summary>
     public void AvanzarKilometraje(decimal kilometraje)
     {
-        if (kilometraje > KilometrajeMaximo)
-            throw new DomainException($"El kilometraje no puede exceder {KilometrajeMaximo}.");
+        Kilometraje.Validar(kilometraje);
 
         if (kilometraje > KilometrajeActual)
             KilometrajeActual = kilometraje;
@@ -153,8 +179,7 @@ public class Carro
     /// </summary>
     public void CorregirKilometraje(decimal kilometraje)
     {
-        if (kilometraje < 0 || kilometraje > KilometrajeMaximo)
-            throw new DomainException($"El kilometraje debe estar entre 0 y {KilometrajeMaximo}.");
+        Kilometraje.Validar(kilometraje);
 
         KilometrajeActual = kilometraje;
     }

@@ -1,30 +1,28 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-
+﻿using APIGasoline.Application.Common.Messaging;
 using APIGasoline.Application.Features.Usuarios.DTOs;
+using APIGasoline.Domain.Common;
 using APIGasoline.Domain.Interfaces;
-using AutoMapper;
-using APIGasoline.Application.Common.Messaging;
 
 namespace APIGasoline.Application.Features.Usuarios.Queries;
 
-public sealed record GetUsuariosQuery : IQuery<IReadOnlyList<UsuarioDto>>;
+/// <summary>
+/// H-24: el listado de usuarios pagina y lee solo las columnas que muestra (antes cargaba las
+/// entidades completas, con el hash de la contraseña, y mapeaba después).
+/// </summary>
+public sealed record GetUsuariosQuery(int? Pagina = null, int? TamanoPagina = null) : IQuery<PaginaDe<UsuarioDto>>;
 
-public sealed class GetUsuariosQueryHandler : IQueryHandler<GetUsuariosQuery, IReadOnlyList<UsuarioDto>>
+internal sealed class GetUsuariosQueryHandler : IQueryHandler<GetUsuariosQuery, PaginaDe<UsuarioDto>>
 {
     private readonly IUnitOfWork _unitOfWork;
-    private readonly IMapper _mapper;
 
-    public GetUsuariosQueryHandler(IUnitOfWork unitOfWork, IMapper mapper)
-    {
-        _unitOfWork = unitOfWork;
-        _mapper = mapper;
-    }
+    public GetUsuariosQueryHandler(IUnitOfWork unitOfWork) => _unitOfWork = unitOfWork;
 
-    public async Task<IReadOnlyList<UsuarioDto>> Handle(GetUsuariosQuery request, CancellationToken cancellationToken)
+    public async Task<PaginaDe<UsuarioDto>> Handle(GetUsuariosQuery request, CancellationToken cancellationToken)
     {
-        var usuarios = await _unitOfWork.Usuarios.GetAllAsync(cancellationToken);
-        return _mapper.Map<IReadOnlyList<UsuarioDto>>(usuarios);
+        var usuarios = await _unitOfWork.Usuarios.GetPaginaAsync(Paginacion.Catalogo(request.Pagina, request.TamanoPagina), cancellationToken);
+
+        return usuarios.Con<UsuarioDto>(usuarios.Elementos
+            .Select(u => new UsuarioDto(u.UsuarioId, u.Email, u.Estado, u.FechaRegistro, u.EmpresaId))
+            .ToList());
     }
 }

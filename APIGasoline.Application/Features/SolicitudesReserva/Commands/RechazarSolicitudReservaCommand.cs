@@ -14,7 +14,7 @@ namespace APIGasoline.Application.Features.SolicitudesReserva.Commands;
 /// <summary>Rechaza la solicitud. El confirmador es el empleado del token (F008).</summary>
 public sealed record RechazarSolicitudReservaCommand(Guid SolicitudReservaId, string Motivo) : ICommand<SolicitudReservaDto>;
 
-public sealed class RechazarSolicitudReservaCommandHandler : ICommandHandler<RechazarSolicitudReservaCommand, SolicitudReservaDto>
+internal sealed class RechazarSolicitudReservaCommandHandler : ICommandHandler<RechazarSolicitudReservaCommand, SolicitudReservaDto>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;
@@ -39,7 +39,7 @@ public sealed class RechazarSolicitudReservaCommandHandler : ICommandHandler<Rec
         var confirmadorId = _usuarioActual.EmpleadoActor("rechazar solicitudes");
         await SolicitudReservaValidator.ValidarConfirmadorAsync(_unitOfWork, solicitud.EmpresaId, confirmadorId, cancellationToken);
 
-        solicitud.Rechazar(confirmadorId, _dateTime.Now, request.Motivo);
+        solicitud.Rechazar(confirmadorId, _dateTime.UtcNow, request.Motivo);
 
         await _notificador.AgregarAsync(Notificacion.Crear(
             solicitud.EmpresaId,

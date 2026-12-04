@@ -16,7 +16,7 @@ public sealed record CreateEmpleadoCommand(
     Guid UsuarioId,
     string NombreCompleto) : ICommand<EmpleadoDto>;
 
-public sealed class CreateEmpleadoCommandHandler : ICommandHandler<CreateEmpleadoCommand, EmpleadoDto>
+internal sealed class CreateEmpleadoCommandHandler : ICommandHandler<CreateEmpleadoCommand, EmpleadoDto>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;

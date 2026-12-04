@@ -11,7 +11,7 @@ namespace APIGasoline.Controllers;
 /// Celulares que reciben notificaciones push (token de Firebase Cloud Messaging).
 /// </summary>
 [ApiController]
-public class DispositivosController : ControllerBase
+public sealed class DispositivosController : ControllerBase
 {
     private readonly ISender _sender;
 

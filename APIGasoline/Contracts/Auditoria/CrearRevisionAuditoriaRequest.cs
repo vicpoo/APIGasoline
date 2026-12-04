@@ -1,4 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿using APIGasoline.Domain.Entities;
+using System.ComponentModel.DataAnnotations;
 
 namespace APIGasoline.Contracts.Auditoria;
 
@@ -18,6 +19,6 @@ public class CrearRevisionAuditoriaRequest
 
     public DateOnly? PeriodoHasta { get; set; }
 
-    [StringLength(1000)]
+    [StringLength(RevisionAuditoria.ObservacionesMaxLength)]
     public string? Observaciones { get; set; }
 }

@@ -1,4 +1,7 @@
-﻿namespace APIGasoline.Application.Features.Auth.DTOs;
+﻿using System.Text.Json.Serialization;
+using APIGasoline.Application.Common.Fechas;
+
+namespace APIGasoline.Application.Features.Auth.DTOs;
 
 /// <summary>
 /// Respuesta de POST /api/auth/refresh: JWT de acceso nuevo + refresh token nuevo (rotación).
@@ -8,8 +11,8 @@
 public record SesionTokensDto(
     string Token,
     string TipoToken,
-    DateTime ExpiraEnUtc,
+    [property: JsonConverter(typeof(FechaUtcJsonConverter))] DateTime ExpiraEnUtc,
     string RefreshToken,
-    DateTime RefreshExpiraEnUtc,
+    [property: JsonConverter(typeof(FechaUtcJsonConverter))] DateTime RefreshExpiraEnUtc,
     Guid SesionId,
     string VersionPrivilegios);

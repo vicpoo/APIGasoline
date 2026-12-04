@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace APIGasoline.Infrastructure.Persistence.Repositories;
 
-public static class PaginacionExtensions
+internal static class PaginacionExtensions
 {
     /// <summary>
     /// Cuenta el total y trae solo la página pedida (OFFSET/FETCH en SQL Server).

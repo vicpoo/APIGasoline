@@ -19,7 +19,7 @@ var builder = DistributedApplication.CreateBuilder(args);
 // La contraseña de sa la genera Aspire la primera vez y la guarda en los user-secrets del AppHost.
 // Persistent: el contenedor sigue vivo entre ejecuciones (arranca más rápido y no pierde datos).
 var sql = builder.AddSqlServer("sql")
-    .WithImageTag("2022-latest")
+    .WithImageTag("2022-CU28-ubuntu-22.04") // H-35: la misma CU que producción
     .WithEnvironment("TZ", "America/Mexico_City")
     .WithDataVolume("apigasoline-sql")
     .WithLifetime(ContainerLifetime.Persistent);
@@ -36,6 +36,7 @@ var minioUsuario = builder.AddParameter("minio-usuario", "minioadmin");
 var minioPassword = builder.AddParameter("minio-password", "minioadmin123", secret: true);
 
 var minio = builder.AddContainer("minio", "pgsty/minio", "RELEASE.2026-08-04T00-00-00Z")
+    .WithImageSHA256("b6bfe7239bfc83fb90d31612d9704d86039dd714f7904b3f1ad68f211e602372") // H-35: el mismo digest que docker-compose
     .WithArgs("server", "/data", "--console-address", ":9001")
     .WithEnvironment("MINIO_ROOT_USER", minioUsuario)
     .WithEnvironment("MINIO_ROOT_PASSWORD", minioPassword)

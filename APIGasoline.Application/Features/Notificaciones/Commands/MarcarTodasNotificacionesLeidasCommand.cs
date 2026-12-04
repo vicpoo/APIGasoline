@@ -18,7 +18,7 @@ public sealed record MarcarTodasNotificacionesLeidasCommand(Guid EmpleadoDestina
     public string PrivilegioParaOtros => Permisos.NotificacionEnviar;
 }
 
-public sealed class MarcarTodasNotificacionesLeidasCommandHandler : ICommandHandler<MarcarTodasNotificacionesLeidasCommand, int>
+internal sealed class MarcarTodasNotificacionesLeidasCommandHandler : ICommandHandler<MarcarTodasNotificacionesLeidasCommand, int>
 {
     private readonly IUnitOfWork _unitOfWork;
 

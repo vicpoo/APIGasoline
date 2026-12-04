@@ -116,32 +116,30 @@ public class CarroTests
         Assert.Throws<DomainException>(() => ConstruirCarro(kilometraje: -1m));
     }
 
-    [Fact]
-    public void ActualizarKilometraje_MenorAlActual_LanzaDomainException()
-    {
-        var carro = ConstruirCarro(kilometraje: 15000m);
-
-        Assert.Throws<DomainException>(() => carro.ActualizarKilometraje(14999m));
-    }
-
     [Theory]
-    [InlineData(15000)]  // igual al actual: permitido
-    [InlineData(15480)]
-    public void ActualizarKilometraje_IgualOMayor_SeActualiza(decimal nuevo)
-    {
-        var carro = ConstruirCarro(kilometraje: 15000m);
-
-        carro.ActualizarKilometraje(nuevo);
-
-        Assert.Equal(nuevo, carro.KilometrajeActual);
-    }
-
-    [Fact]
-    public void ActualizarKilometraje_MayorAlMaximo_LanzaDomainException()
+    [InlineData(-1)]
+    [InlineData(99999999.999)]
+    public void AvanzarKilometraje_FueraDeRango_LanzaDomainException(decimal kilometraje)
     {
         var carro = ConstruirCarro();
 
-        Assert.Throws<DomainException>(() => carro.ActualizarKilometraje(Carro.KilometrajeMaximo + 1));
+        Assert.Throws<DomainException>(() => carro.AvanzarKilometraje(kilometraje));
+    }
+
+    [Fact]
+    public void Actualizar_AplicaTodosLosDatosYNoBajaElOdometro()
+    {
+        var carro = ConstruirCarro(kilometraje: 15300m);
+        var empresa = Guid.NewGuid();
+        var fecha = new DateTime(2026, 11, 30, 12, 0, 0);
+
+        carro.Actualizar(empresa, " Nissan ", "Versa", 2024, "Rojo", "abc-123", 41m, 15000m, TipoVehiculo.Camioneta, fecha, anioActual: 2026);
+
+        Assert.Equal(empresa, carro.EmpresaId);
+        Assert.Equal("Nissan", carro.Marca);
+        Assert.Equal(41m, carro.CapacidadTanque);
+        Assert.Equal(15300m, carro.KilometrajeActual);
+        Assert.Equal(TipoVehiculo.Camioneta, carro.TipoVehiculo);
     }
 
     [Fact]
@@ -387,4 +385,19 @@ public class CarroTests
         decimal kilometraje = 15000m,
         EstadoCarro estado = EstadoCarro.Disponible)
         => Carro.Crear(Id(1), marca, modelo, anio, color, placas, foto, capacidadTanque, kilometraje, AnioActual, estado);
+
+    // --- UUID del teléfono (H-06) ---
+
+    [Fact]
+    public void Crear_ConIdDelTelefono_LoConserva()
+    {
+        var carro = Carro.Crear(Id(1), "Nissan", "NP300", 2023, "Blanco", "DFG-123-A", null, 80m, 15000m, 2026, carroId: Id(55));
+
+        Assert.Equal(Id(55), carro.CarroId);
+    }
+
+    [Fact]
+    public void Crear_ConIdVacio_LanzaDomainException()
+        => Assert.Throws<DomainException>(() =>
+            Carro.Crear(Id(1), "Nissan", "NP300", 2023, "Blanco", "DFG-123-A", null, 80m, 15000m, 2026, carroId: Guid.Empty));
 }

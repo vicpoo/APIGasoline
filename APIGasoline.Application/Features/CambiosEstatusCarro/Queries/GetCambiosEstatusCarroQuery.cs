@@ -1,4 +1,5 @@
-﻿using APIGasoline.Application.Common.Interfaces;
+﻿using APIGasoline.Domain.Common;
+using APIGasoline.Application.Common.Interfaces;
 using APIGasoline.Application.Common.Storage;
 using APIGasoline.Application.Features.CambiosEstatusCarro.DTOs;
 using APIGasoline.Domain.Interfaces;
@@ -14,9 +15,11 @@ public sealed record GetCambiosEstatusCarroQuery(
     Guid? EmpresaId = null,
     Guid? CarroId = null,
     DateTime? Desde = null,
-    DateTime? Hasta = null) : IQuery<IReadOnlyList<CambioEstatusCarroDto>>;
+    DateTime? Hasta = null,
+    int? Pagina = null,
+    int? TamanoPagina = null) : IQuery<PaginaDe<CambioEstatusCarroDto>>;
 
-public sealed class GetCambiosEstatusCarroQueryHandler : IQueryHandler<GetCambiosEstatusCarroQuery, IReadOnlyList<CambioEstatusCarroDto>>
+internal sealed class GetCambiosEstatusCarroQueryHandler : IQueryHandler<GetCambiosEstatusCarroQuery, PaginaDe<CambioEstatusCarroDto>>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;
@@ -29,11 +32,13 @@ public sealed class GetCambiosEstatusCarroQueryHandler : IQueryHandler<GetCambio
         _storage = storage;
     }
 
-    public async Task<IReadOnlyList<CambioEstatusCarroDto>> Handle(GetCambiosEstatusCarroQuery request, CancellationToken cancellationToken)
+    public async Task<PaginaDe<CambioEstatusCarroDto>> Handle(GetCambiosEstatusCarroQuery request, CancellationToken cancellationToken)
     {
-        var cambios = await _unitOfWork.CambiosEstatusCarro.GetAllAsync(
+        // H-24: antes devolvía todo el historial, con una URL firmada por fila
+        var cambios = await _unitOfWork.CambiosEstatusCarro.GetPaginaAsync(
+            new Paginacion(request.Pagina, request.TamanoPagina),
             request.EmpresaId, request.CarroId, request.Desde, request.Hasta, cancellationToken);
 
-        return await _mapper.Map<IReadOnlyList<CambioEstatusCarroDto>>(cambios).ConUrlsAsync(_storage, cancellationToken);
+        return cambios.Con(await _mapper.Map<IReadOnlyList<CambioEstatusCarroDto>>(cambios.Elementos).ConUrlsAsync(_storage, cancellationToken));
     }
 }

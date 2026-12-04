@@ -14,12 +14,17 @@ namespace APIGasoline.Infrastructure.Persistence;
 /// Se manda en CADA apertura porque el pool de conexiones limpia el contexto al reutilizarlas.
 /// Si hay un usuario y su empresa todavía no se conoce, <see cref="IContextoEmpresa"/> lanza
 /// excepción y la conexión no se usa (falla cerrado).
+///
+/// H-34: los dos valores van con <c>@read_only = 1</c>: en esa conexión lógica nadie los puede cambiar
+/// después (por ejemplo, una inyección SQL que intentara poner apigasoline.ve_todas = 1). El pool abre una
+/// conexión lógica nueva en cada apertura, así que el siguiente uso sí los puede volver a poner.
+/// Las migraciones (que ponen su propio contexto) no pasan por aquí: ver <see cref="MigradorBaseDatos"/>.
 /// </summary>
-public sealed class ContextoSesionSqlInterceptor : DbConnectionInterceptor
+internal sealed class ContextoSesionSqlInterceptor : DbConnectionInterceptor
 {
     private static readonly string Sql =
-        $"EXEC sys.sp_set_session_context @key = N'{SeguridadPorFilas.ClaveEmpresa}', @value = @empresa; " +
-        $"EXEC sys.sp_set_session_context @key = N'{SeguridadPorFilas.ClaveVeTodas}', @value = @veTodas;";
+        $"EXEC sys.sp_set_session_context @key = N'{SeguridadPorFilas.ClaveEmpresa}', @value = @empresa, @read_only = 1; " +
+        $"EXEC sys.sp_set_session_context @key = N'{SeguridadPorFilas.ClaveVeTodas}', @value = @veTodas, @read_only = 1;";
 
     private readonly IContextoEmpresa _contextoEmpresa;
 

@@ -1,6 +1,8 @@
 ﻿using APIGasoline.Application.Common.Exceptions;
+using APIGasoline.Application.Common.Fechas;
 using APIGasoline.Application.Common.Interfaces;
 using APIGasoline.Application.Common.Storage;
+using APIGasoline.Application.Features.Carros.Common;
 using APIGasoline.Application.Features.Carros.DTOs;
 using APIGasoline.Domain.Entities;
 using APIGasoline.Domain.Enums;
@@ -30,7 +32,7 @@ public sealed record UpdateCarroCommand(
     TipoVehiculo? TipoVehiculo = null,
     DateTime? FechaEdicion = null) : ICommand<CarroDto>;
 
-public sealed class UpdateCarroCommandHandler : ICommandHandler<UpdateCarroCommand, CarroDto>
+internal sealed class UpdateCarroCommandHandler : ICommandHandler<UpdateCarroCommand, CarroDto>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;
@@ -51,28 +53,32 @@ public sealed class UpdateCarroCommandHandler : ICommandHandler<UpdateCarroComma
             ?? throw new NotFoundException($"No existe un carro con el id {request.CarroId}.");
 
         // Gana el cambio más reciente: si otro celular ya guardó uno posterior, este no se aplica
-        var fechaEdicion = Carro.NormalizarFechaEdicion(request.FechaEdicion, _dateTime.Now);
+        var fechaEdicion = Carro.NormalizarFechaEdicion(request.FechaEdicion, _dateTime.UtcNow);
         if (carro.EsCambioAnterior(fechaEdicion))
             throw new ConflictException(
                 "Otro dispositivo guardó un cambio más reciente de este carro.",
                 CodigosConflicto.CambioMasReciente);
 
-        // El dominio valida y normaliza los datos
-        carro.CambiarEmpresa(request.EmpresaId);
-        carro.CambiarDatos(request.Marca, request.Modelo, request.Anio, request.Color, _dateTime.Now.Year);
-        carro.CambiarPlacas(request.Placas);
-        carro.CambiarCapacidadTanque(request.CapacidadTanque);
-        carro.ActualizarKilometraje(request.KilometrajeActual);
-        if (request.TipoVehiculo is { } tipo)
-            carro.CambiarTipoVehiculo(tipo);
-        carro.RegistrarEdicion(fechaEdicion);
-        // El estado NO se cambia aquí: usa /api/cambios-estatus-carro (queda en la bitácora)
+        // El dominio valida y normaliza los datos (el odómetro solo avanza y el estado no se toca:
+        // va por /api/cambios-estatus-carro, que deja bitácora)
+        carro.Actualizar(
+            request.EmpresaId,
+            request.Marca,
+            request.Modelo,
+            request.Anio,
+            request.Color,
+            request.Placas,
+            request.CapacidadTanque,
+            request.KilometrajeActual,
+            request.TipoVehiculo,
+            fechaEdicion,
+            ZonaNegocio.Hoy(_dateTime.UtcNow).Year); // H-09: el año en curso en México, no en UTC
 
         if (!await _unitOfWork.Empresas.ExistsAsync(carro.EmpresaId, cancellationToken))
             throw new NotFoundException($"No existe una empresa con el id {carro.EmpresaId}.");
 
-        if (await _unitOfWork.Carros.PlacasExistsAsync(carro.EmpresaId, carro.Placas, carro.CarroId, cancellationToken))
-            throw new ConflictException($"Ya existe otro carro con las placas '{carro.Placas}' en la empresa.");
+        if (await _unitOfWork.Carros.GetIdPorPlacasAsync(carro.EmpresaId, carro.Placas, carro.CarroId, cancellationToken) is { } otroId)
+            throw PlacasDuplicadas.Crear($"Ya existe otro carro con las placas '{carro.Placas}' en la empresa.", otroId);
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 

@@ -9,7 +9,7 @@ namespace APIGasoline.Application.Features.SolicitudesReserva.Commands;
 /// </summary>
 public sealed record DeleteSolicitudReservaCommand(Guid SolicitudReservaId) : ICommand;
 
-public sealed class DeleteSolicitudReservaCommandHandler : ICommandHandler<DeleteSolicitudReservaCommand>
+internal sealed class DeleteSolicitudReservaCommandHandler : ICommandHandler<DeleteSolicitudReservaCommand>
 {
     private readonly IUnitOfWork _unitOfWork;
 

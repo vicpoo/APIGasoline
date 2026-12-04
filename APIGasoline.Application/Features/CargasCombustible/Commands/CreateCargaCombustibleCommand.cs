@@ -33,9 +33,13 @@ public sealed record CreateCargaCombustibleCommand(
     Guid? CentroCostoId = null,
     Guid? CargaCombustibleId = null) : ICommand<CargaCombustibleDto>;
 
-public sealed class CreateCargaCombustibleCommandHandler : ICommandHandler<CreateCargaCombustibleCommand, CargaCombustibleDto>
+internal sealed class CreateCargaCombustibleCommandHandler : ICommandHandler<CreateCargaCombustibleCommand, CargaCombustibleDto>
 {
-    private readonly IUnitOfWork _unitOfWork;
+    private readonly IUnidadDeTrabajo _unidad;
+    private readonly ICargaCombustibleRepository _cargas;
+    private readonly ICarroRepository _carros;
+    private readonly ICentroCostoRepository _centrosCosto;
+    private readonly IViajeRepository _viajes;
     private readonly IMapper _mapper;
     private readonly IDateTimeProvider _dateTime;
     private readonly IFileStorageService _storage;
@@ -43,14 +47,22 @@ public sealed class CreateCargaCombustibleCommandHandler : ICommandHandler<Creat
     private readonly IUsuarioActual _usuarioActual;
 
     public CreateCargaCombustibleCommandHandler(
-        IUnitOfWork unitOfWork,
+        IUnidadDeTrabajo unidad,
+        ICargaCombustibleRepository cargas,
+        ICarroRepository carros,
+        ICentroCostoRepository centrosCosto,
+        IViajeRepository viajes,
         IMapper mapper,
         IDateTimeProvider dateTime,
         IFileStorageService storage,
         IPublisher publisher,
         IUsuarioActual usuarioActual)
     {
-        _unitOfWork = unitOfWork;
+        _unidad = unidad;
+        _cargas = cargas;
+        _carros = carros;
+        _centrosCosto = centrosCosto;
+        _viajes = viajes;
         _mapper = mapper;
         _dateTime = dateTime;
         _storage = storage;
@@ -62,7 +74,7 @@ public sealed class CreateCargaCombustibleCommandHandler : ICommandHandler<Creat
     {
         var extension = await ArchivoValidator.ValidarAsync(request.FotoComprobante, TiposArchivo.Imagenes, "el comprobante", cancellationToken);
 
-        var viaje = await _unitOfWork.Viajes.GetByIdAsync(request.ViajeId, cancellationToken)
+        var viaje = await _viajes.GetByIdAsync(request.ViajeId, cancellationToken)
             ?? throw new NotFoundException($"No existe un viaje con el id {request.ViajeId}.");
 
         // Misma empresa y, para el viaje de otro, viaje.corregir_cerrado (igual que pausar o finalizar)
@@ -70,7 +82,7 @@ public sealed class CreateCargaCombustibleCommandHandler : ICommandHandler<Creat
 
         // Reintento: la carga ya se guardó pero la respuesta no llegó al teléfono
         if (request.CargaCombustibleId is { } idCliente
-            && await _unitOfWork.CargasCombustible.GetByIdAsync(idCliente, cancellationToken) is { } existente)
+            && await _cargas.GetByIdAsync(idCliente, cancellationToken) is { } existente)
         {
             ReintentoRegistro.ValidarCarga(existente, viaje.ViajeId);
             return await _mapper.Map<CargaCombustibleDto>(existente).ConUrlsAsync(_storage, cancellationToken);
@@ -95,14 +107,14 @@ public sealed class CreateCargaCombustibleCommandHandler : ICommandHandler<Creat
             request.CentroCostoId);
 
         // Primero todas las validaciones: así no se sube un archivo que después se rechaza
-        await CargaCombustibleValidator.ValidarAsync(_unitOfWork, _dateTime, viaje, carga, cancellationToken);
+        await CargaCombustibleValidator.ValidarAsync(_carros, _centrosCosto, _cargas, _dateTime, viaje, carga, cancellationToken);
 
         // El comprobante se sube junto con los datos; si la subida falla, no se guarda la carga
-        carga.MarcarComprobanteSubido(_dateTime.Now);
+        carga.MarcarComprobanteSubido(_dateTime.UtcNow);
 
         // Sube el comprobante y guarda la carga en una transacción (con compensación si falla)
-        await ArchivoTransaccion.SubirYGuardarAsync(_unitOfWork, _storage, request.FotoComprobante, llave,
-            ct => _unitOfWork.CargasCombustible.AddAsync(carga, ct),
+        await ArchivoTransaccion.SubirYGuardarAsync(_unidad, _storage, request.FotoComprobante, llave,
+            ct => _cargas.AddAsync(carga, ct),
             cancellationToken);
 
         // Los litros cambian el rendimiento km/L de un viaje ya cerrado

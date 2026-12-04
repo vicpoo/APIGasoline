@@ -1,7 +1,8 @@
 ﻿using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Authorization.Policy;
-using Microsoft.AspNetCore.Mvc;
+using APIGasoline.Application.Common.Exceptions;
+using APIGasoline.Middleware;
 
 namespace APIGasoline.Authorization;
 
@@ -24,15 +25,11 @@ public sealed class RespuestaAutorizacionHandler : IAuthorizationMiddlewareResul
             // Deja que JwtBearer agregue el encabezado WWW-Authenticate y luego escribe el cuerpo
             await context.ChallengeAsync();
 
-            if (!context.Response.HasStarted)
-            {
-                await context.Response.WriteAsJsonAsync(new ProblemDetails
-                {
-                    Status = StatusCodes.Status401Unauthorized,
-                    Title = "No autorizado",
-                    Detail = "Debes iniciar sesión (encabezado Authorization: Bearer <token>)."
-                });
-            }
+            await RespuestaProblema.EscribirAsync(context, RespuestaProblema.Crear(
+                StatusCodes.Status401Unauthorized,
+                "No autorizado",
+                "Debes iniciar sesión (encabezado Authorization: Bearer <token>).",
+                CodigosError.NoAutenticado));
 
             return;
         }
@@ -44,13 +41,11 @@ public sealed class RespuestaAutorizacionHandler : IAuthorizationMiddlewareResul
                 .FirstOrDefault(m => !string.IsNullOrWhiteSpace(m))
                 ?? "Tu perfil no tiene permiso para realizar esta acción.";
 
-            context.Response.StatusCode = StatusCodes.Status403Forbidden;
-            await context.Response.WriteAsJsonAsync(new ProblemDetails
-            {
-                Status = StatusCodes.Status403Forbidden,
-                Title = "Acceso denegado",
-                Detail = motivo
-            });
+            await RespuestaProblema.EscribirAsync(context, RespuestaProblema.Crear(
+                StatusCodes.Status403Forbidden,
+                "Acceso denegado",
+                motivo,
+                CodigosError.AccesoDenegado));
 
             return;
         }

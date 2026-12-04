@@ -1,3 +1,4 @@
+using APIGasoline.Domain.Common;
 using APIGasoline.Application.Features.Reportes.DTOs;
 using APIGasoline.Domain.ReadModels;
 
@@ -7,14 +8,14 @@ namespace APIGasoline.Application.Features.Reportes.Common;
 /// Arma el reporte de la flota con los totales que ya agrupó la base de datos.
 /// Es lógica pura (sin base de datos), por eso se prueba sola (ReporteFlotaCalculoTests).
 /// </summary>
-public static class ReporteFlotaCalculo
+internal static class ReporteFlotaCalculo
 {
     public static ReporteFlotaDto Armar(
         Guid? empresaId,
         string empresa,
         Guid? carroId,
-        DateTime? desde,
-        DateTime? hasta,
+        DateTime desde,
+        DateTime hasta,
         DateTime generadoEn,
         IReadOnlyList<CarroReporte> carros,
         IReadOnlyList<ViajesPorCarro> viajes,
@@ -122,5 +123,5 @@ public static class ReporteFlotaCalculo
     private static decimal? Dividir(decimal numerador, decimal denominador)
         => numerador > 0m && denominador > 0m ? Redondear(numerador / denominador) : null;
 
-    private static decimal Redondear(decimal valor) => Math.Round(valor, 2, MidpointRounding.AwayFromZero);
+    private static decimal Redondear(decimal valor) => Redondeo.DosDecimales(valor);
 }

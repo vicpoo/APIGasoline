@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace APIGasoline.Infrastructure.Persistence.Repositories;
 
-public class OutboxMensajeRepository : IOutboxMensajeRepository
+internal sealed class OutboxMensajeRepository : IOutboxMensajeRepository
 {
     private readonly AppDbContext _context;
 
@@ -50,6 +50,11 @@ public class OutboxMensajeRepository : IOutboxMensajeRepository
                 ORDER BY proximo_intento
                 """)
             .ToListAsync(cancellationToken);
+
+    public Task<bool> ExistePendienteAsync(string tipo, Guid agregadoId, CancellationToken cancellationToken = default)
+        => _context.OutboxMensajes.AnyAsync(
+            m => m.Tipo == tipo && m.AgregadoId == agregadoId && m.Estado == EstadoOutbox.Pendiente,
+            cancellationToken);
 
     public async Task AddAsync(OutboxMensaje mensaje, CancellationToken cancellationToken = default)
         => await _context.OutboxMensajes.AddAsync(mensaje, cancellationToken);

@@ -4,7 +4,7 @@ using AutoMapper;
 
 namespace APIGasoline.Application.Common.Mappings;
 
-public class UsuarioRolProfile : Profile
+internal sealed class UsuarioRolProfile : Profile
 {
     public UsuarioRolProfile()
     {

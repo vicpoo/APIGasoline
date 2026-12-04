@@ -12,7 +12,7 @@ namespace APIGasoline.Application.Features.Asignaciones.Common;
 /// - Una asignación es una reserva aprobada; si el carro tuviera más de una (dato inconsistente)
 ///   se toma la más reciente.
 /// </summary>
-public static class ArmadoAsignaciones
+internal static class ArmadoAsignaciones
 {
     /// <param name="reservasAprobadas">Reservas en estado aprobada de la empresa.</param>
     /// <param name="reservasConViajeEnCurso">Ids de las reservas que tienen un viaje en curso (o en pausa).</param>

@@ -4,7 +4,7 @@ using AutoMapper;
 
 namespace APIGasoline.Application.Common.Mappings;
 
-public class NotificacionProfile : Profile
+internal sealed class NotificacionProfile : Profile
 {
     public NotificacionProfile()
     {

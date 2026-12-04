@@ -23,7 +23,7 @@ public sealed record GetCargasCombustibleQuery(
     int? Pagina = null,
     int? TamanoPagina = null) : IQuery<PaginaDe<CargaCombustibleDto>>;
 
-public sealed class GetCargasCombustibleQueryHandler : IQueryHandler<GetCargasCombustibleQuery, PaginaDe<CargaCombustibleDto>>
+internal sealed class GetCargasCombustibleQueryHandler : IQueryHandler<GetCargasCombustibleQuery, PaginaDe<CargaCombustibleDto>>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;

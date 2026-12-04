@@ -18,7 +18,7 @@ namespace APIGasoline.Application.Features.Empresas.Commands;
 /// <param name="Activo">Activa o inactiva. null = no cambia.</param>
 public sealed record UpdateEmpresaCommand(Guid EmpresaId, string Nombre, bool? Activo = null) : ICommand<EmpresaDto>;
 
-public sealed class UpdateEmpresaCommandHandler : ICommandHandler<UpdateEmpresaCommand, EmpresaDto>
+internal sealed class UpdateEmpresaCommandHandler : ICommandHandler<UpdateEmpresaCommand, EmpresaDto>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;
@@ -55,7 +55,7 @@ public sealed class UpdateEmpresaCommandHandler : ICommandHandler<UpdateEmpresaC
         if (cambiaEstado && !empresa.Activo)
         {
             await _unitOfWork.RevocarDeEmpresaAsync(
-                empresa.EmpresaId, MotivoRevocacionSesion.EmpresaDesactivada, _dateTime.Now, _usuarioActual.UsuarioId,
+                empresa.EmpresaId, MotivoRevocacionSesion.EmpresaDesactivada, _dateTime.UtcNow, _usuarioActual.UsuarioId,
                 cancellationToken);
         }
 

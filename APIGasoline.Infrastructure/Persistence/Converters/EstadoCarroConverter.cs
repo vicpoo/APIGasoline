@@ -7,7 +7,7 @@ namespace APIGasoline.Infrastructure.Persistence.Converters;
 /// EstadoCarro ⇄ 'disponible' | 'ocupado' | 'en_mantenimiento'.
 /// Se reutiliza en carro y en cambio_estatus_carro.
 /// </summary>
-public class EstadoCarroConverter : ValueConverter<EstadoCarro, string>
+internal sealed class EstadoCarroConverter : ValueConverter<EstadoCarro, string>
 {
     /// <summary>Valores permitidos en la columna (varchar + CHECK, ver TiposSql.EsEnum).</summary>
     public static readonly string[] Valores = ["disponible", "ocupado", "en_mantenimiento"];

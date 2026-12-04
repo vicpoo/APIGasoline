@@ -1,10 +1,11 @@
-﻿using APIGasoline.Domain.Entities;
+﻿using APIGasoline.Domain.Common;
+using APIGasoline.Domain.Entities;
 using APIGasoline.Domain.Interfaces;
 using Microsoft.EntityFrameworkCore;
 
 namespace APIGasoline.Infrastructure.Persistence.Repositories;
 
-public class CambioEstatusCarroRepository : ICambioEstatusCarroRepository
+internal sealed class CambioEstatusCarroRepository : ICambioEstatusCarroRepository
 {
     private readonly AppDbContext _context;
 
@@ -22,7 +23,8 @@ public class CambioEstatusCarroRepository : ICambioEstatusCarroRepository
         => _context.CambiosEstatusCarro
             .FirstOrDefaultAsync(c => c.CambioEstatusCarroId == cambioEstatusCarroId, cancellationToken);
 
-    public async Task<IReadOnlyList<CambioEstatusCarro>> GetAllAsync(
+    public async Task<PaginaDe<CambioEstatusCarro>> GetPaginaAsync(
+        Paginacion pagina,
         Guid? empresaId = null,
         Guid? carroId = null,
         DateTime? desde = null,
@@ -46,7 +48,7 @@ public class CambioEstatusCarroRepository : ICambioEstatusCarroRepository
         return await query
             .OrderByDescending(c => c.FechaCambio)
             .ThenByDescending(c => c.CambioEstatusCarroId)
-            .ToListAsync(cancellationToken);
+            .APaginaAsync(pagina, cancellationToken);
     }
 
     public Task<bool> ExistsByCarroAsync(Guid carroId, CancellationToken cancellationToken = default)

@@ -10,7 +10,7 @@ namespace APIGasoline.Application.Features.Outbox.Commands;
 /// <summary>Vuelve a poner en cola un mensaje fallido (el worker lo toma en la siguiente vuelta).</summary>
 public sealed record ReintentarOutboxMensajeCommand(Guid OutboxMensajeId) : ICommand<OutboxMensajeDto>;
 
-public sealed class ReintentarOutboxMensajeCommandHandler : ICommandHandler<ReintentarOutboxMensajeCommand, OutboxMensajeDto>
+internal sealed class ReintentarOutboxMensajeCommandHandler : ICommandHandler<ReintentarOutboxMensajeCommand, OutboxMensajeDto>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;
@@ -28,7 +28,7 @@ public sealed class ReintentarOutboxMensajeCommandHandler : ICommandHandler<Rein
         var mensaje = await _unitOfWork.OutboxMensajes.GetByIdAsync(request.OutboxMensajeId, cancellationToken)
             ?? throw new NotFoundException($"No existe un mensaje del outbox con el id {request.OutboxMensajeId}.");
 
-        mensaje.Reintentar(_dateTime.Now);
+        mensaje.Reintentar(_dateTime.UtcNow);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         return _mapper.Map<OutboxMensajeDto>(mensaje);

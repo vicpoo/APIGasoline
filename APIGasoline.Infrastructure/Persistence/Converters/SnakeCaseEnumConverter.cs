@@ -7,7 +7,7 @@ namespace APIGasoline.Infrastructure.Persistence.Converters;
 /// Guarda un enum de C# como texto en snake_case (CambiarEstado ⇄ 'cambiar_estado'),
 /// para columnas de texto con valores fijos (varchar + CHECK, ver TiposSql.EsEnum).
 /// </summary>
-public class SnakeCaseEnumConverter<TEnum> : ValueConverter<TEnum, string>
+internal sealed class SnakeCaseEnumConverter<TEnum> : ValueConverter<TEnum, string>
     where TEnum : struct, Enum
 {
     public SnakeCaseEnumConverter()

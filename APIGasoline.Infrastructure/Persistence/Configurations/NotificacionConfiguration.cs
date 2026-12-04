@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace APIGasoline.Infrastructure.Persistence.Configurations;
 
-public class NotificacionConfiguration : IEntityTypeConfiguration<Notificacion>
+internal sealed class NotificacionConfiguration : IEntityTypeConfiguration<Notificacion>
 {
     public void Configure(EntityTypeBuilder<Notificacion> builder)
     {

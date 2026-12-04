@@ -8,8 +8,17 @@
     <!-- 15.1.4: corrige GHSA-rvv3-g6hj-g44x, GHSA-6vhm-j9h7-f9gh y GHSA-gpwp-5797-mjff (N005).
          Desde la 15 pide licencia: se lee de la variable de entorno AUTOMAPPER_LICENSE_KEY. -->
     <PackageReference Include="AutoMapper" Version="15.1.4" />
-    <PackageReference Include="MediatR" Version="12.5.0" />
+    <!-- H-36: 12.5.0 es la última versión con licencia abierta (Apache 2.0); de la 13 en adelante es
+         comercial. [12.5.0] la fija exacta para que ninguna actualización la suba por accidente. -->
+    <PackageReference Include="MediatR" Version="[12.5.0]" />
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- H-12 / H-26: los handlers y helpers son internos; las pruebas los ven sin obligar a hacerlos públicos -->
+    <InternalsVisibleTo Include="APIGasoline.Application.Tests" />
+    <InternalsVisibleTo Include="APIGasoline.Architecture.Tests" />
+    <InternalsVisibleTo Include="APIGasoline.Api.IntegrationTests" />
   </ItemGroup>
 
   <PropertyGroup>

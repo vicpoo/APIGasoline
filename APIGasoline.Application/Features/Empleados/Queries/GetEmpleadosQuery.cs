@@ -1,4 +1,5 @@
-﻿using APIGasoline.Application.Common.Security;
+﻿using APIGasoline.Domain.Common;
+using APIGasoline.Application.Common.Security;
 using APIGasoline.Application.Common.Interfaces;
 using APIGasoline.Application.Common.Storage;
 using APIGasoline.Application.Features.Empleados.DTOs;
@@ -11,9 +12,9 @@ namespace APIGasoline.Application.Features.Empleados.Queries;
 /// <summary>
 /// Lista los empleados no eliminados. Se puede filtrar por empresa.
 /// </summary>
-public sealed record GetEmpleadosQuery(Guid? EmpresaId = null) : IQuery<IReadOnlyList<EmpleadoDto>>;
+public sealed record GetEmpleadosQuery(Guid? EmpresaId = null, int? Pagina = null, int? TamanoPagina = null) : IQuery<PaginaDe<EmpleadoDto>>;
 
-public sealed class GetEmpleadosQueryHandler : IQueryHandler<GetEmpleadosQuery, IReadOnlyList<EmpleadoDto>>
+internal sealed class GetEmpleadosQueryHandler : IQueryHandler<GetEmpleadosQuery, PaginaDe<EmpleadoDto>>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;
@@ -28,11 +29,12 @@ public sealed class GetEmpleadosQueryHandler : IQueryHandler<GetEmpleadosQuery, 
         _usuarioActual = usuarioActual;
     }
 
-    public async Task<IReadOnlyList<EmpleadoDto>> Handle(GetEmpleadosQuery request, CancellationToken cancellationToken)
+    public async Task<PaginaDe<EmpleadoDto>> Handle(GetEmpleadosQuery request, CancellationToken cancellationToken)
     {
         var empresaId = await _usuarioActual.ResolverEmpresaAsync(request.EmpresaId, cancellationToken);
 
-        var empleados = await _unitOfWork.Empleados.GetAllAsync(empresaId, cancellationToken);
-        return await _mapper.Map<IReadOnlyList<EmpleadoDto>>(empleados).ConUrlsAsync(_storage, cancellationToken);
+        var empleados = await _unitOfWork.Empleados.GetPaginaAsync(Paginacion.Catalogo(request.Pagina, request.TamanoPagina), empresaId, cancellationToken);
+        // Fotos firmadas solo de la página que se devuelve
+        return empleados.Con(await _mapper.Map<IReadOnlyList<EmpleadoDto>>(empleados.Elementos).ConUrlsAsync(_storage, cancellationToken));
     }
 }

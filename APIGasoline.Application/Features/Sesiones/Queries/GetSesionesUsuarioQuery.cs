@@ -17,7 +17,7 @@ public sealed record GetSesionesUsuarioQuery(Guid UsuarioId) : IQuery<IReadOnlyL
     public string PrivilegioParaOtros => Permisos.UsuarioGestionar;
 }
 
-public sealed class GetSesionesUsuarioQueryHandler : IQueryHandler<GetSesionesUsuarioQuery, IReadOnlyList<SesionUsuarioDto>>
+internal sealed class GetSesionesUsuarioQueryHandler : IQueryHandler<GetSesionesUsuarioQuery, IReadOnlyList<SesionUsuarioDto>>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IUsuarioActual _usuarioActual;
@@ -36,7 +36,7 @@ public sealed class GetSesionesUsuarioQueryHandler : IQueryHandler<GetSesionesUs
         if (request.UsuarioId != _usuarioActual.UsuarioId && !await _unitOfWork.Usuarios.ExistsAsync(request.UsuarioId, cancellationToken))
             throw new NotFoundException($"No existe un usuario con el id {request.UsuarioId}.");
 
-        var sesiones = await _unitOfWork.Sesiones.GetActivasByUsuarioAsync(request.UsuarioId, _dateTime.Now, cancellationToken);
+        var sesiones = await _unitOfWork.Sesiones.GetActivasByUsuarioAsync(request.UsuarioId, _dateTime.UtcNow, cancellationToken);
         var sesionActual = _usuarioActual.SesionId;
 
         return sesiones

@@ -14,17 +14,19 @@ namespace APIGasoline.Application.Features.Carros.Commands;
 /// </summary>
 public sealed record SubirFotoVehiculoCommand(Guid CarroId, ArchivoEntrada Archivo) : ICommand<CarroDto>;
 
-public sealed class SubirFotoVehiculoCommandHandler : ICommandHandler<SubirFotoVehiculoCommand, CarroDto>
+internal sealed class SubirFotoVehiculoCommandHandler : ICommandHandler<SubirFotoVehiculoCommand, CarroDto>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;
     private readonly IFileStorageService _storage;
+    private readonly IDateTimeProvider _dateTime;
 
-    public SubirFotoVehiculoCommandHandler(IUnitOfWork unitOfWork, IMapper mapper, IFileStorageService storage)
+    public SubirFotoVehiculoCommandHandler(IUnitOfWork unitOfWork, IMapper mapper, IFileStorageService storage, IDateTimeProvider dateTime)
     {
         _unitOfWork = unitOfWork;
         _mapper = mapper;
         _storage = storage;
+        _dateTime = dateTime;
     }
 
     public async Task<CarroDto> Handle(SubirFotoVehiculoCommand request, CancellationToken cancellationToken)
@@ -38,14 +40,12 @@ public sealed class SubirFotoVehiculoCommandHandler : ICommandHandler<SubirFotoV
         var llave = LlavesArchivo.FotoVehiculo(carro.EmpresaId, carro.CarroId, extension, Guid.NewGuid());
 
         // Sube el archivo y guarda la llave en una transacción (con compensación si falla)
-        await ArchivoTransaccion.SubirYGuardarAsync(_unitOfWork, _storage, request.Archivo, llave, _ =>
+        // La foto anterior se borra después del commit, con reintentos (H-30a, outbox en la misma transacción)
+        await ArchivoTransaccion.SubirYGuardarAsync(_unitOfWork, _storage, request.Archivo, llave, async ct =>
         {
             carro.CambiarFotoVehiculo(llave); // el dominio valida la longitud
-            return Task.CompletedTask;
+            await EliminacionArchivos.ProgramarAsync(_unitOfWork, carro.EmpresaId, carro.CarroId, fotoAnterior, _dateTime.UtcNow, ct);
         }, cancellationToken);
-
-        // Ya confirmado en BD: se borra la foto anterior
-        await _storage.IntentarEliminarAsync(fotoAnterior);
 
         return await _mapper.Map<CarroDto>(carro).ConUrlsAsync(_storage, cancellationToken);
     }

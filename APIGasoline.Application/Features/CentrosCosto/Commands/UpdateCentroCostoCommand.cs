@@ -11,7 +11,7 @@ namespace APIGasoline.Application.Features.CentrosCosto.Commands;
 /// <param name="DivisionId">Opcional (null = sin división).</param>
 public sealed record UpdateCentroCostoCommand(Guid CentroCostoId, Guid EmpresaId, string Nombre, string Clave, bool Activo, Guid? CorporativoId = null, Guid? DivisionId = null) : ICommand<CentroCostoDto>;
 
-public sealed class UpdateCentroCostoCommandHandler : ICommandHandler<UpdateCentroCostoCommand, CentroCostoDto>
+internal sealed class UpdateCentroCostoCommandHandler : ICommandHandler<UpdateCentroCostoCommand, CentroCostoDto>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;

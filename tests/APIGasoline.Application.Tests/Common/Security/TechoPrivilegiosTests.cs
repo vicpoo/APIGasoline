@@ -1,5 +1,6 @@
 ﻿using APIGasoline.Application.Common.Exceptions;
 using APIGasoline.Application.Common.Security;
+using APIGasoline.Application.Tests.EnMemoria;
 using APIGasoline.Application.Tests.Features.Auth;
 
 namespace APIGasoline.Application.Tests.Common.Security;
@@ -15,10 +16,10 @@ public class TechoPrivilegiosTests
 
     public TechoPrivilegiosTests()
     {
-        var (unitOfWork, estado) = UnidadFalsa.Crear();
-        _unitOfWork = unitOfWork;
-        estado.ClavesPorRol[RolChico] = [Permisos.CarroVer];
-        estado.ClavesPorRol[RolGrande] = [Permisos.CarroVer, Permisos.ViajeEliminar];
+        var unidad = new UnidadDeTrabajoEnMemoria();
+        _unitOfWork = unidad;
+        unidad.Privilegios.ClavesPorRol[RolChico] = [Permisos.CarroVer];
+        unidad.Privilegios.ClavesPorRol[RolGrande] = [Permisos.CarroVer, Permisos.ViajeEliminar];
     }
 
     private static UsuarioActualFalso Gestor(params string[] privilegios)

@@ -11,7 +11,7 @@ namespace APIGasoline.Application.Common.Storage;
 /// Completa las URLs temporales de los DTOs después de mapearlos con AutoMapper.
 /// (AutoMapper solo copia datos; no debe llamar servicios externos.)
 /// </summary>
-public static class UrlsArchivoExtensions
+internal static class UrlsArchivoExtensions
 {
     // ---------- Carros ----------
     public static async Task<CarroDto> ConUrlsAsync(this CarroDto dto, IFileStorageService storage, CancellationToken cancellationToken)

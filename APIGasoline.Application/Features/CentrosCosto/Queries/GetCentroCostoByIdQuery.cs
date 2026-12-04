@@ -8,7 +8,7 @@ namespace APIGasoline.Application.Features.CentrosCosto.Queries;
 
 public sealed record GetCentroCostoByIdQuery(Guid CentroCostoId) : IQuery<CentroCostoDto>;
 
-public sealed class GetCentroCostoByIdQueryHandler : IQueryHandler<GetCentroCostoByIdQuery, CentroCostoDto>
+internal sealed class GetCentroCostoByIdQueryHandler : IQueryHandler<GetCentroCostoByIdQuery, CentroCostoDto>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;

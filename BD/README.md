@@ -326,6 +326,7 @@ Una fila por inicio de sesión en un dispositivo (refresh token rotativo, solo s
 | `empresa_id` | binary(16) |  |  | Empresa del empleado al iniciar sesión (NULL = usuario sin empleado). Sirve para revocar por empresa. Sin FK. |
 | `token_hash` | char(64) | NN, único |  | SHA-256 (hex, 64) del refresh token vigente. El token nunca se guarda. Es token de concurrencia: si llegan dos renovaciones a la vez, solo una gana. |
 | `token_hash_anterior` | char(64) |  |  | Hash del token reemplazado en la última rotación. Si alguien lo reutiliza se revoca toda la sesión (señal de robo). |
+| `token_cifrado` | varchar(512) |  |  | El refresh vigente cifrado con Data Protection (nunca en claro). Solo sirve para volver a entregarlo si la app repite la renovación con el token anterior dentro de la gracia (H-02). Se borra al cerrar la sesión. |
 | `plataforma` | enum('android','ios','web') |  |  | Sistema del dispositivo. |
 | `nombre_dispositivo` | varchar(100) |  |  | Nombre que manda la app (para la lista de sesiones). |
 | `ip` | varchar(45) |  |  | IP del cliente (IPv4 o IPv6). |
@@ -628,7 +629,7 @@ Puntos GPS crudos capturados por el celular (nunca se modifican).
 | `timestamp_captura` | timestamp | NN |  | Hora del celular. |
 | `fecha_recepcion` | timestamp |  | now() | Cuándo llegó al servidor (hora del servidor). |
 
-**Índices:** `ix_punto_ruta_empresa_id` (empresa_id); `ix_punto_ruta_empresa_id_viaje_id` (empresa_id, viaje_id); `uq_punto_ruta_viaje_id_timestamp_captura` (viaje_id, timestamp_captura) **único** (F010); `uq_punto_ruta_empresa_id_punto_ruta_id` (empresa_id, punto_ruta_id) **único**
+**Índices:** `ix_punto_ruta_empresa_id_viaje_id` (empresa_id, viaje_id); `uq_punto_ruta_viaje_id_timestamp_captura` (viaje_id, timestamp_captura) **único** (F010). Es la tabla con más inserciones, así que no lleva índices de más (H-33: se quitaron `ix_punto_ruta_empresa_id` y `uq_punto_ruta_empresa_id_punto_ruta_id`).
 
 **Llaves foráneas:** (empresa_id) → `empresa`(empresa_id) ON DELETE RESTRICT; (empresa_id, viaje_id) → `viaje`(empresa_id, viaje_id) ON DELETE CASCADE
 
@@ -831,7 +832,9 @@ Todo lo demás de la v9 (columnas, tipos, enums, FKs compuestas, CHECK de `revis
 | 11 | `EstructuraOrganizacional` (fase 8) | La empresa es la raíz: `corporativo.empresa_id` y `division.empresa_id`; **`corporativo_division`** (N:M); `centro_costo.corporativo_id`/`division_id` opcionales; `empresa` pierde `corporativo_id`/`division_id`; las tres tablas entran a la política de RLS; `corporativo.gestionar` pasa a ámbito empresa. Datos existentes: cada corporativo queda en la primera empresa que lo usaba (los que no usaba ninguna se borran con sus divisiones) y la relación división → corporativo se vuelve liga. |
 | 12 | `EmpresaDesactivada` (fase 9A) | Nuevo motivo de cierre de sesión `empresa_desactivada`: al desactivar una empresa se cierran sus sesiones y ya no puede iniciar sesión ni renovar el token. |
 | 13 | `IndicesUnicosConcurrencia` (fase 9B) | Índices únicos (F010): un viaje en curso por carro y una pausa abierta por viaje (filtrados) y `(viaje_id, timestamp_captura)` en `punto_ruta`. Antes de crearlos se limpian duplicados: puntos repetidos se borran, pausas abiertas de más se cierran y viajes en curso de más quedan interrumpidos. |
-| **14** | `CarroFechaEdicion` | `carro.fecha_edicion`: gana el cambio más reciente al editar un carro desde varios celulares (409 `CAMBIO_MAS_RECIENTE`). |
+| 14 | `CarroFechaEdicion` | `carro.fecha_edicion`: gana el cambio más reciente al editar un carro desde varios celulares (409 `CAMBIO_MAS_RECIENTE`). |
+| 15 | `SesionTokenCifrado` | `sesion_usuario.token_cifrado`: el refresh vigente cifrado, para repetir una renovación cuya respuesta se perdió (H-02). |
+| **16** | `PuntoRutaSinIndicesRedundantes` | Quita `ix_punto_ruta_empresa_id` y `uq_punto_ruta_empresa_id_punto_ruta_id`: la tabla de más inserciones mantiene 2 índices menos (H-33). |
 
 ---
 

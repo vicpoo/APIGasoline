@@ -1,6 +1,7 @@
 ﻿using APIGasoline.Application.Common.Exceptions;
 using APIGasoline.Application.Common.Interfaces;
 using APIGasoline.Domain.Entities;
+using APIGasoline.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -15,7 +16,7 @@ namespace APIGasoline.Infrastructure.Persistence;
 /// Las lecturas las limita el filtro global de <see cref="AppDbContext"/>; esto cubre lo que el
 /// filtro no ve: lo que se crea con el empresaId de otra empresa o colgado de un registro ajeno.
 /// </summary>
-public sealed class AislamientoEmpresaInterceptor : SaveChangesInterceptor
+internal sealed class AislamientoEmpresaInterceptor : SaveChangesInterceptor
 {
     /// <summary>
     /// Tablas sin aislamiento entre empresas. Hoy ninguna: la bitácora (auditoria_evento), el outbox
@@ -78,6 +79,10 @@ public sealed class AislamientoEmpresaInterceptor : SaveChangesInterceptor
         //    una propiedad que es parte de una llave (las FK compuestas empresa_id + id) y respondería 500.
         RevisarCambiosDeEmpresa(context, veTodas);
 
+        // 2) H-34c: un privilegio de plataforma nunca queda en un rol de empresa, lo escriba quien lo escriba
+        //    (antes solo lo validaba CreateRolPrivilegioCommand).
+        await RevisarPrivilegiosDePlataformaAsync(context, sincrono, cancellationToken);
+
         // Plataforma y procesos del sistema pueden escribir en cualquier empresa
         if (veTodas)
             return;
@@ -136,6 +141,52 @@ public sealed class AislamientoEmpresaInterceptor : SaveChangesInterceptor
             foreach (var valor in Valores<Guid?>(entrada, PropiedadEmpresa))
                 Exigir(valor, empresa);
         }
+    }
+
+    /// <summary>
+    /// H-34c: rechaza (400) asignar un privilegio de ámbito plataforma a un rol de empresa, y pasar a
+    /// plataforma un privilegio que ya está en roles de empresa.
+    /// </summary>
+    private static async Task RevisarPrivilegiosDePlataformaAsync(DbContext context, bool sincrono, CancellationToken cancellationToken)
+    {
+        context.ChangeTracker.DetectChanges();
+
+        foreach (var entrada in context.ChangeTracker.Entries<RolPrivilegio>().Where(e => e.State is EntityState.Added or EntityState.Modified).ToList())
+        {
+            var rp = entrada.Entity;
+
+            if (await AmbitoDePrivilegioAsync(context, rp.PrivilegioId, sincrono, cancellationToken) == AmbitoPrivilegio.Plataforma
+                && await EmpresaDeRolAsync(context, rp.RolId, sincrono, cancellationToken) is not null)
+            {
+                throw new BadRequestException("Un privilegio de plataforma solo se puede asignar a roles globales.");
+            }
+        }
+
+        foreach (var entrada in context.ChangeTracker.Entries<Privilegio>().Where(e => e.State == EntityState.Modified).ToList())
+        {
+            var ambito = entrada.Property(p => p.Ambito);
+            if (ambito.CurrentValue != AmbitoPrivilegio.Plataforma || Equals(ambito.OriginalValue, ambito.CurrentValue))
+                continue;
+
+            var privilegioId = entrada.Entity.PrivilegioId;
+            var enRolesDeEmpresa = context.Set<RolPrivilegio>().IgnoreQueryFilters()
+                .Where(rp => rp.PrivilegioId == privilegioId)
+                .Join(context.Set<Rol>().IgnoreQueryFilters(), rp => rp.RolId, r => r.RolId, (rp, r) => r.EmpresaId)
+                .Where(empresaId => empresaId != null);
+
+            if (sincrono ? enRolesDeEmpresa.Any() : await enRolesDeEmpresa.AnyAsync(cancellationToken))
+                throw new ConflictException("El privilegio está asignado a roles de empresa; quítalo de esos roles antes de pasarlo a plataforma.");
+        }
+    }
+
+    private static async Task<AmbitoPrivilegio?> AmbitoDePrivilegioAsync(DbContext context, Guid privilegioId, bool sincrono, CancellationToken cancellationToken)
+    {
+        var local = context.ChangeTracker.Entries<Privilegio>().FirstOrDefault(e => e.Entity.PrivilegioId == privilegioId);
+        if (local is not null)
+            return local.Entity.Ambito;
+
+        var consulta = context.Set<Privilegio>().IgnoreQueryFilters().Where(p => p.PrivilegioId == privilegioId).Select(p => (AmbitoPrivilegio?)p.Ambito);
+        return sincrono ? consulta.FirstOrDefault() : await consulta.FirstOrDefaultAsync(cancellationToken);
     }
 
     /// <summary>

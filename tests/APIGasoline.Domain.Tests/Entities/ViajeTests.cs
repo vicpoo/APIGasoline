@@ -127,21 +127,91 @@ public class ViajeTests
     }
 
     [Fact]
-    public void Finalizar_ViajeYaFinalizado_LanzaDomainException()
+    public void Finalizar_ViajeYaFinalizadoConOtroKilometraje_Lanza409ViajeYaCerrado()
     {
         var viaje = ConstruirViaje();
         viaje.Finalizar(Fin, null, null, 15500m);
 
-        Assert.Throws<DomainException>(() => viaje.Finalizar(Fin, null, null, 15600m));
+        var ex = Assert.Throws<ConflictoDominioException>(() => viaje.Finalizar(Fin, null, null, 15600m));
+
+        Assert.Equal(CodigosDominio.ViajeYaCerrado, ex.Codigo);
+        Assert.Equal(EstadoViaje.Finalizado, ex.Datos!["estado"]);
     }
 
     [Fact]
-    public void Finalizar_ViajeInterrumpido_LanzaDomainException()
+    public void Finalizar_ViajeInterrumpido_Lanza409ViajeYaCerrado()
     {
         var viaje = ConstruirViaje();
         viaje.Interrumpir("Ponchadura", Fin, null, null, null);
 
-        Assert.Throws<DomainException>(() => viaje.Finalizar(Fin, null, null, 15600m));
+        var ex = Assert.Throws<ConflictoDominioException>(() => viaje.Finalizar(Fin, null, null, 15600m));
+
+        Assert.Equal(CodigosDominio.ViajeYaCerrado, ex.Codigo);
+    }
+
+    // --- Reintentos de finalizar / interrumpir (H-01) ---
+
+    [Fact]
+    public void YaFinalizadoCon_ElMismoCierre_EsTrue_AunqueLaFechaTraigaMilisegundos()
+    {
+        var viaje = ConstruirViaje();
+        viaje.Finalizar(Fin, null, null, 15500m);
+
+        Assert.True(viaje.YaFinalizadoCon(Fin.AddMilliseconds(400), 15500m));
+    }
+
+    [Theory]
+    [InlineData(0, 15600)]
+    [InlineData(60, 15500)]
+    public void YaFinalizadoCon_OtroKilometrajeOOtraFecha_EsFalse(int segundos, int kilometraje)
+    {
+        var viaje = ConstruirViaje();
+        viaje.Finalizar(Fin, null, null, 15500m);
+
+        Assert.False(viaje.YaFinalizadoCon(Fin.AddSeconds(segundos), kilometraje));
+    }
+
+    [Fact]
+    public void YaFinalizadoCon_ViajeEnCursoOInterrumpido_EsFalse()
+    {
+        var enCurso = ConstruirViaje();
+        var interrumpido = ConstruirViaje();
+        interrumpido.Interrumpir("Ponchadura", Fin, null, null, 15500m);
+
+        Assert.False(enCurso.YaFinalizadoCon(Fin, 15500m));
+        Assert.False(interrumpido.YaFinalizadoCon(Fin, 15500m));
+    }
+
+    [Fact]
+    public void YaInterrumpidoCon_ElMismoMotivoKilometrajeYFecha_EsTrue()
+    {
+        var viaje = ConstruirViaje();
+        viaje.Interrumpir("  Ponchadura ", Fin, null, null, 15500m);
+
+        Assert.True(viaje.YaInterrumpidoCon("Ponchadura", Fin, 15500m));
+        Assert.True(viaje.YaInterrumpidoCon("Ponchadura", null, 15500m));
+    }
+
+    [Fact]
+    public void YaInterrumpidoCon_OtroMotivoOFechaOKilometraje_EsFalse()
+    {
+        var viaje = ConstruirViaje();
+        viaje.Interrumpir("Ponchadura", Fin, null, null, null);
+
+        Assert.False(viaje.YaInterrumpidoCon("Falla de motor", Fin, null));
+        Assert.False(viaje.YaInterrumpidoCon("Ponchadura", Fin.AddMinutes(1), null));
+        Assert.False(viaje.YaInterrumpidoCon("Ponchadura", Fin, 15500m));
+    }
+
+    [Fact]
+    public void Interrumpir_ViajeFinalizado_Lanza409ViajeYaCerrado()
+    {
+        var viaje = ConstruirViaje();
+        viaje.Finalizar(Fin, null, null, 15500m);
+
+        var ex = Assert.Throws<ConflictoDominioException>(() => viaje.Interrumpir("Ponchadura", Fin, null, null, null));
+
+        Assert.Equal(CodigosDominio.ViajeYaCerrado, ex.Codigo);
     }
 
     // --- Interrumpir ---

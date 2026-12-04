@@ -9,7 +9,7 @@ namespace APIGasoline.Infrastructure.Push;
 /// - un token que empieza con "invalido" se reporta como inválido (el dispositivo se desactiva);
 /// - un token que empieza con "error" simula que el servicio está caído (el mensaje se reintenta).
 /// </summary>
-public class NoOpPushService : IPushNotificationService
+internal sealed class NoOpPushService : IPushNotificationService
 {
     private readonly ILogger<NoOpPushService> _logger;
 

@@ -21,7 +21,7 @@ public class ReporteFlotaCalculoTests
         IReadOnlyList<CargasPorCarro>? cargas = null,
         IReadOnlyList<KmGpsPorCarro>? gps = null,
         IReadOnlyList<CargaDetalle>? detalle = null)
-        => new(ReporteFlotaCalculo.Armar(Id(100), "Grupo de prueba", null, null, null, Ahora,
+        => new(ReporteFlotaCalculo.Armar(Id(100), "Grupo de prueba", null, Ahora.AddMonths(-1), Ahora, Ahora,
             carros, viajes ?? [], cargas ?? [], gps ?? [], detalle));
 
     /// <summary>Envoltorio para leer el resultado más corto en las pruebas.</summary>

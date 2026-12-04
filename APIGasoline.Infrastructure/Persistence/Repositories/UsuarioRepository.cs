@@ -1,10 +1,12 @@
-﻿using APIGasoline.Domain.Entities;
+﻿using APIGasoline.Domain.Common;
+using APIGasoline.Domain.ReadModels;
+using APIGasoline.Domain.Entities;
 using APIGasoline.Domain.Interfaces;
 using Microsoft.EntityFrameworkCore;
 
 namespace APIGasoline.Infrastructure.Persistence.Repositories;
 
-public class UsuarioRepository : IUsuarioRepository
+internal sealed class UsuarioRepository : IUsuarioRepository
 {
     private readonly AppDbContext _context;
 
@@ -19,11 +21,12 @@ public class UsuarioRepository : IUsuarioRepository
     public Task<Usuario?> GetByEmailAsync(string email, CancellationToken cancellationToken = default)
         => _context.Usuarios.FirstOrDefaultAsync(u => u.Email == email, cancellationToken);
 
-    public async Task<IReadOnlyList<Usuario>> GetAllAsync(CancellationToken cancellationToken = default)
-        => await _context.Usuarios
+    public Task<PaginaDe<UsuarioListado>> GetPaginaAsync(Paginacion pagina, CancellationToken cancellationToken = default)
+        => _context.Usuarios
             .AsNoTracking()
             .OrderBy(u => u.UsuarioId)
-            .ToListAsync(cancellationToken);
+            .Select(u => new UsuarioListado(u.UsuarioId, u.Email, u.Estado, u.FechaRegistro, u.EmpresaId))
+            .APaginaAsync(pagina, cancellationToken);
 
     public Task<bool> ExistsAsync(Guid usuarioId, CancellationToken cancellationToken = default)
         => _context.Usuarios.AnyAsync(u => u.UsuarioId == usuarioId, cancellationToken);

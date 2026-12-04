@@ -11,7 +11,7 @@ namespace APIGasoline.Infrastructure.Authentication;
 /// Corre en segundo plano y borra las sesiones que expiraron o se cerraron hace más de
 /// Sesiones:LimpiezaRetencionDias días (ya no sirven para nada y la tabla crece con cada login).
 /// </summary>
-public class LimpiezaSesionesWorker : BackgroundService
+internal sealed class LimpiezaSesionesWorker : BackgroundService
 {
     // Espera inicial para no competir con las migraciones y la siembra al arrancar
     private static readonly TimeSpan EsperaInicial = TimeSpan.FromMinutes(1);
@@ -52,7 +52,7 @@ public class LimpiezaSesionesWorker : BackgroundService
                 var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
                 var dateTime = scope.ServiceProvider.GetRequiredService<IDateTimeProvider>();
 
-                var limite = dateTime.Now.AddDays(-_settings.LimpiezaRetencionDias);
+                var limite = dateTime.UtcNow.AddDays(-_settings.LimpiezaRetencionDias);
                 var borradas = await unitOfWork.Sesiones.EliminarObsoletasAsync(limite, stoppingToken);
 
                 if (borradas > 0)

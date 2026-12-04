@@ -1,11 +1,12 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿using APIGasoline.Domain.Entities;
+using System.ComponentModel.DataAnnotations;
 
 namespace APIGasoline.Contracts.Viajes;
 
 public class InterrumpirViajeRequest
 {
     [Required]
-    [StringLength(255)]
+    [StringLength(Viaje.MotivoMaxLength)]
     public string Motivo { get; set; } = string.Empty;
 
     /// <summary>Si no se manda, se usa la hora actual del servidor.</summary>

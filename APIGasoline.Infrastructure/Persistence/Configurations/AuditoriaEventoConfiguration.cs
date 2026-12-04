@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace APIGasoline.Infrastructure.Persistence.Configurations;
 
-public class AuditoriaEventoConfiguration : IEntityTypeConfiguration<AuditoriaEvento>
+internal sealed class AuditoriaEventoConfiguration : IEntityTypeConfiguration<AuditoriaEvento>
 {
     public void Configure(EntityTypeBuilder<AuditoriaEvento> builder)
     {
@@ -79,6 +79,10 @@ public class AuditoriaEventoConfiguration : IEntityTypeConfiguration<AuditoriaEv
 
         builder.HasIndex(a => new { a.EmpresaId, a.FechaHora })
             .HasDatabaseName("ix_auditoria_evento_empresa_id_fecha_hora");
+
+        // H-33: la bitácora de plataforma (todas las empresas) por fecha
+        builder.HasIndex(a => a.FechaHora)
+            .HasDatabaseName("ix_auditoria_evento_fecha_hora");
 
         builder.HasIndex(a => new { a.UsuarioId, a.FechaHora })
             .HasDatabaseName("ix_auditoria_evento_usuario_id_fecha_hora");

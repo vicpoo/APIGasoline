@@ -1,4 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿using APIGasoline.Domain.Entities;
+using System.ComponentModel.DataAnnotations;
 
 namespace APIGasoline.Contracts.SolicitudesReserva;
 
@@ -8,6 +9,6 @@ public class LiberarSolicitudReservaRequest
     public DateTime? FechaLiberacion { get; set; }
 
     /// <summary>Observaciones opcionales al devolver el carro (HU-USO-04).</summary>
-    [StringLength(500)]
+    [StringLength(SolicitudReserva.ObservacionesMaxLength)]
     public string? Observaciones { get; set; }
 }

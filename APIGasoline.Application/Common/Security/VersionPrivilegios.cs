@@ -9,7 +9,7 @@ namespace APIGasoline.Application.Common.Security;
 /// Cambia cuando se agrega o se QUITA un privilegio (filas borradas de rol_privilegio o
 /// usuario_rol), sin necesitar columnas de fecha en la BD.
 /// </summary>
-public static class VersionPrivilegios
+internal static class VersionPrivilegios
 {
     public static string Calcular(IEnumerable<string> claves)
     {

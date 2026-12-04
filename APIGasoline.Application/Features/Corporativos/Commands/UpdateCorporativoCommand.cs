@@ -9,7 +9,7 @@ namespace APIGasoline.Application.Features.Corporativos.Commands;
 /// <summary>La empresa del corporativo no cambia.</summary>
 public sealed record UpdateCorporativoCommand(Guid CorporativoId, string Nombre, bool Activo) : ICommand<CorporativoDto>;
 
-public sealed class UpdateCorporativoCommandHandler : ICommandHandler<UpdateCorporativoCommand, CorporativoDto>
+internal sealed class UpdateCorporativoCommandHandler : ICommandHandler<UpdateCorporativoCommand, CorporativoDto>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;

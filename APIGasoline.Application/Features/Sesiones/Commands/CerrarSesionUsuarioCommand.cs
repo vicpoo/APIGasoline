@@ -19,7 +19,7 @@ public sealed record CerrarSesionUsuarioCommand(Guid UsuarioId, Guid SesionId) :
     public string PrivilegioParaOtros => Permisos.UsuarioGestionar;
 }
 
-public sealed class CerrarSesionUsuarioCommandHandler : ICommandHandler<CerrarSesionUsuarioCommand>
+internal sealed class CerrarSesionUsuarioCommandHandler : ICommandHandler<CerrarSesionUsuarioCommand>
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IUsuarioActual _usuarioActual;
@@ -57,7 +57,7 @@ public sealed class CerrarSesionUsuarioCommandHandler : ICommandHandler<CerrarSe
             ? MotivoRevocacionSesion.CerradaPorUsuario
             : MotivoRevocacionSesion.CerradaPorAdministrador;
 
-        sesion.Revocar(motivo, _dateTime.Now, _usuarioActual.UsuarioId);
+        sesion.Revocar(motivo, _dateTime.UtcNow, _usuarioActual.UsuarioId);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
     }
 }

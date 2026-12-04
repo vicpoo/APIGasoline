@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace APIGasoline.Infrastructure.Persistence.Repositories;
 
-public class DivisionRepository : IDivisionRepository
+internal sealed class DivisionRepository : IDivisionRepository
 {
     private readonly AppDbContext _context;
 
