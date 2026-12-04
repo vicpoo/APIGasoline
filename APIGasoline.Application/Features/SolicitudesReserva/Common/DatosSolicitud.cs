@@ -15,19 +15,19 @@ internal static class DatosSolicitud
     /// <summary>Lista: agrega Solicitante (nombre y foto) y Carro (resumen) a cada solicitud.</summary>
     public static async Task<IReadOnlyList<SolicitudReservaDto>> ConDatosAsync(
         this IReadOnlyList<SolicitudReservaDto> solicitudes,
-        IEmpleadoRepository empleados,
-        ICarroRepository carros,
+        IEmpleadoRepository repositorioEmpleados,
+        ICarroRepository repositorioCarros,
         IFileStorageService storage,
         CancellationToken cancellationToken)
     {
         if (solicitudes.Count == 0)
             return solicitudes;
 
-        var empleados = (await empleados.GetByIdsAsync(
+        var empleados = (await repositorioEmpleados.GetByIdsAsync(
                 solicitudes.Select(s => s.EmpleadoSolicitanteId), cancellationToken))
             .ToDictionary(e => e.EmpleadoId);
 
-        var carros = (await carros.GetByIdsAsync(
+        var carros = (await repositorioCarros.GetByIdsAsync(
                 solicitudes.Select(s => s.CarroId), cancellationToken))
             .ToDictionary(c => c.CarroId);
 
@@ -54,17 +54,17 @@ internal static class DatosSolicitud
 
     public static async Task<SolicitudReservaDto> ConDatosAsync(
         this SolicitudReservaDto solicitud,
-        IEmpleadoRepository empleados,
-        ICarroRepository carros,
+        IEmpleadoRepository repositorioEmpleados,
+        ICarroRepository repositorioCarros,
         IFileStorageService storage,
         CancellationToken cancellationToken)
-        => (await new[] { solicitud }.ConDatosAsync(empleados, carros, storage, cancellationToken))[0];
+        => (await new[] { solicitud }.ConDatosAsync(repositorioEmpleados, repositorioCarros, storage, cancellationToken))[0];
 
     /// <summary>Detalle: solicitante con licencia, carro completo y confirmador.</summary>
     public static async Task<SolicitudReservaDetalleDto> DetalleAsync(
         SolicitudReserva solicitud,
-        IEmpleadoRepository empleados,
-        ICarroRepository carros,
+        IEmpleadoRepository repositorioEmpleados,
+        ICarroRepository repositorioCarros,
         IFileStorageService storage,
         CancellationToken cancellationToken)
     {
@@ -72,10 +72,10 @@ internal static class DatosSolicitud
         if (solicitud.EmpleadoConfirmadorId is { } confirmadorId)
             ids.Add(confirmadorId);
 
-        var empleados = (await empleados.GetByIdsAsync(ids, cancellationToken))
+        var empleados = (await repositorioEmpleados.GetByIdsAsync(ids, cancellationToken))
             .ToDictionary(e => e.EmpleadoId);
 
-        var carro = (await carros.GetByIdsAsync([solicitud.CarroId], cancellationToken)).FirstOrDefault();
+        var carro = (await repositorioCarros.GetByIdsAsync([solicitud.CarroId], cancellationToken)).FirstOrDefault();
         var urls = new UrlsCache(storage);
 
         SolicitanteDetalleDto? solicitante = null;
