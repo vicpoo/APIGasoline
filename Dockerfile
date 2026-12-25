@@ -23,7 +23,7 @@ COPY APIGasoline.Infrastructure/ APIGasoline.Infrastructure/
 RUN dotnet publish APIGasoline/APIGasoline.csproj -c Release -o /app/publish --no-restore /p:UseAppHost=false
 
 # ---------- Etapa 2: ejecutar ----------
-FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
+FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS final
 WORKDIR /app
 
 # Versión de la imagen (la pone el CI o "docker build --build-arg VERSION=..."); solo informativa
